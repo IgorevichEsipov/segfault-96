@@ -1,0 +1,88 @@
+{
+  "id": 1,
+  "title": "Off By One",
+  "file": "PRINTINV.C",
+  "time_limit": 360,
+  "clock_start_min": 960,
+  "ticket": {
+    "from": "Linda (Accounting)",
+    "subject": "URGENT!!! invoice printout is haunted",
+    "body": "Hi.\n\nYour invoice program prints our 5 invoices, then prints a 6th one for some garbage number and CRASHES. Accounting closes the books at 5:00.\n\nNo pressure. (Pressure.)\n\n- Linda\n\nP.S. Mr. Kowalski is 'walking the floor' today. Look busy."
+  },
+  "intro": "l1_intro",
+  "code": [
+    "// PRINTINV.C - prints this month's invoices",
+    "invoices = load(\"INVOICES.DAT\");  // 5 invoices: [0]..[4]",
+    "count = 5;",
+    "total = 0;",
+    "for (i = 0; i <= count; i++) {",
+    "    print(\"Invoice \", i + 1, \": $\", invoices[i]);",
+    "    total = total + invoices[i];",
+    "}",
+    "print(\"Grand totla: $\", total);"
+  ],
+  "bugs": [
+    {
+      "id": "main", "line": 5, "main": true,
+      "title": "Loop reads past the end of the array",
+      "fixes": ["for (i = 0; i < count; i++) {", "for (i = 0; i <= count - 1; i++) {", "for (i = 0; i < 5; i++) {"],
+      "hacks": ["for (i = 0; i <= count; i++) { if (i == 5) break;  // HACK"],
+      "options": [
+        "for (i = 1; i <= count; i++) {",
+        "for (i = 0; i < count; i++) {",
+        "for (i = 0; i <= count + 1; i++) {",
+        "for (i = 0; i <= count; i++) { if (i == 5) break;  // HACK"
+      ]
+    },
+    {
+      "id": "typo", "line": 9, "main": false,
+      "title": "Typo in the report",
+      "fixes": ["print(\"Grand total: $\", total);"],
+      "hacks": [],
+      "options": ["print(\"Grand total: $\", total);", "print(\"GRAND TOTLA!!: $\", total);"]
+    }
+  ],
+  "trace": [
+    [2, {"invoices": "[120,75,340,19,88]"}, ""],
+    [3, {"count": "5"}, ""],
+    [4, {"total": "0"}, ""],
+    [5, {"i": "0"}, ""], [6, {}, "Invoice 1: $120"], [7, {"total": "120"}, ""],
+    [5, {"i": "1"}, ""], [6, {}, "Invoice 2: $75"], [7, {"total": "195"}, ""],
+    [5, {"i": "2"}, ""], [6, {}, "Invoice 3: $340"], [7, {"total": "535"}, ""],
+    [5, {"i": "3"}, ""], [6, {}, "Invoice 4: $19"], [7, {"total": "554"}, ""],
+    [5, {"i": "4"}, ""], [6, {}, "Invoice 5: $88"], [7, {"total": "642"}, ""],
+    [5, {"i": "5"}, ""],
+    [6, {}, "Invoice 6: $-31337", "ACCESS VIOLATION: read past end of invoices[] (index 5, size 5)"]
+  ],
+  "fixed_trace": [
+    [2, {"invoices": "[120,75,340,19,88]"}, ""],
+    [3, {"count": "5"}, ""],
+    [4, {"total": "0"}, ""],
+    [5, {"i": "0"}, ""], [6, {}, "Invoice 1: $120"], [7, {"total": "120"}, ""],
+    [5, {"i": "1"}, ""], [6, {}, "Invoice 2: $75"], [7, {"total": "195"}, ""],
+    [5, {"i": "2"}, ""], [6, {}, "Invoice 3: $340"], [7, {"total": "535"}, ""],
+    [5, {"i": "3"}, ""], [6, {}, "Invoice 4: $19"], [7, {"total": "554"}, ""],
+    [5, {"i": "4"}, ""], [6, {}, "Invoice 5: $88"], [7, {"total": "642"}, ""],
+    [5, {"i": "5 (loop ends)"}, ""],
+    [9, {}, "Grand totla: $642"]
+  ],
+  "out_subst": {"typo": ["Grand totla", "Grand total"]},
+  "hints": [
+    "It crashes right after the LAST invoice. Watch the variable i near the end.",
+    "Arrays start at 0. Five invoices live in invoices[0] to invoices[4]. What is the biggest i the loop allows?",
+    "Line 5 uses <= count, so i reaches 5 and reads invoices[5], which doesn't exist. Use < instead."
+  ],
+  "duck": [5, 6, 7],
+  "pickups": [
+    {"type": "cigarette", "spot": "patio_ashtray"},
+    {"type": "coffee", "spot": "break_coffee"},
+    {"type": "books", "spot": "frank_books"},
+    {"type": "duck", "spot": "bath_sink"},
+    {"type": "headphones", "spot": "supply_shelf"},
+    {"type": "pager", "spot": "server_rack"},
+    {"type": "floppy", "spot": "conf_table"},
+    {"type": "floppy", "spot": "lobby_bench"}
+  ],
+  "boss": {"speed": 1.5, "chase_speed": 2.6, "view_range": 7.5, "fov": 70, "elevator_every": [80, 120], "tricks": []},
+  "npc_hint_topic": "l1"
+}

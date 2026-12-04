@@ -1,0 +1,81 @@
+{
+  "id": 2,
+  "title": "The Phantom Fax",
+  "file": "FAXSEND.C",
+  "time_limit": 330,
+  "clock_start_min": 960,
+  "ticket": {
+    "from": "Gary (IT)",
+    "subject": "RE: RE: FW: fax daemon segfaults at 06:00",
+    "body": "Core dump analysis attached (not really, the attachment was 9 MB and the modem gave up).\n\nFAXSEND crashes every morning when the overnight queue is EMPTY. Something reads a pointer that was never set. Classic uninitialized-variable scenario.\n\nPlease patch before the 5 PM batch, the regional office is faxing us their lunch orders.\n\n-- Gary\n\"There's no place like 127.0.0.1\""
+  },
+  "intro": "l2_intro",
+  "code": [
+    "// FAXSEND.C - sends the morning fax batch",
+    "struct Fax *fax;",
+    "int pages;",
+    "if (queue_has_jobs()) {",
+    "    fax = queue_next();",
+    "}",
+    "pages = fax->page_count;",
+    "dial(fax->number);",
+    "for (p = 1; p <= pages; p++) send_page(fax, p);",
+    "print(\"Sent \", pages, \" pages. Have a nice day!\");"
+  ],
+  "bugs": [
+    {
+      "id": "main", "line": 7, "main": true,
+      "title": "Using a pointer that was never set",
+      "fixes": [
+        "if (fax == NULL) { print(\"Queue empty.\"); return; } pages = fax->page_count;",
+        "if (!fax) { print(\"Queue empty.\"); return; } pages = fax->page_count;"
+      ],
+      "hacks": ["if (fax == NULL) fax = &DUMMY_FAX;  pages = fax->page_count;  // HACK"],
+      "options": [
+        "pages = 0;",
+        "if (fax == NULL) { print(\"Queue empty.\"); return; } pages = fax->page_count;",
+        "pages = fax->page_count;  // works on my machine",
+        "if (fax == NULL) fax = &DUMMY_FAX;  pages = fax->page_count;  // HACK"
+      ],
+      "requires": ["init"]
+    },
+    {
+      "id": "init", "line": 2, "main": false,
+      "title": "Pointer declared without a value",
+      "fixes": ["struct Fax *fax = NULL;"],
+      "hacks": [],
+      "options": ["struct Fax *fax = NULL;", "struct Fax *fax = 0xDEADBEEF;", "struct Fax fax;"]
+    }
+  ],
+  "requires_note": "Your NULL check can't work while fax holds random garbage. Initialize it first!",
+  "trace": [
+    [2, {"fax": "0xCDCDCDCD (garbage!)"}, ""],
+    [3, {"pages": "-858993460 (garbage!)"}, ""],
+    [4, {"queue_has_jobs()": "FALSE"}, ""],
+    [7, {}, "", "GENERAL PROTECTION FAULT reading address 0xCDCDCDCD (fax->page_count)"]
+  ],
+  "fixed_trace": [
+    [2, {"fax": "NULL"}, ""],
+    [3, {"pages": "-858993460 (garbage!)"}, ""],
+    [4, {"queue_has_jobs()": "FALSE"}, ""],
+    [7, {}, "Queue empty."]
+  ],
+  "hints": [
+    "It only crashes when the fax queue is empty. Which variable never gets a value then?",
+    "If queue_has_jobs() is FALSE, line 5 never runs, so fax is never set. Line 7 then reads garbage.",
+    "Two fixes: start fax out as NULL on line 2, then check for NULL on line 7 before using it."
+  ],
+  "duck": [2, 4, 5, 6, 7],
+  "pickups": [
+    {"type": "cigarette", "spot": "patio_ashtray"},
+    {"type": "coffee", "spot": "break_coffee"},
+    {"type": "books", "spot": "accounting_cab"},
+    {"type": "duck", "spot": "conf_table"},
+    {"type": "headphones", "spot": "copy_fax"},
+    {"type": "pager", "spot": "server_rack"},
+    {"type": "floppy", "spot": "bath_sink"},
+    {"type": "floppy", "spot": "break_table"}
+  ],
+  "boss": {"speed": 1.8, "chase_speed": 2.9, "view_range": 8.5, "fov": 76, "elevator_every": [65, 100], "tricks": ["phone"]},
+  "npc_hint_topic": "l2"
+}

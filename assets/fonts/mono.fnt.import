@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://l46qjrnljqi8"
+path="res://.godot/imported/mono.fnt-01c1e454f87055221c4be4d8a693b982.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/mono.fnt"
+dest_files=["res://.godot/imported/mono.fnt-01c1e454f87055221c4be4d8a693b982.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
