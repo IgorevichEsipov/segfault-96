@@ -1,0 +1,5 @@
+.godot/
+tools/test/out/
+*.blend1
+export/
+__pycache__/
