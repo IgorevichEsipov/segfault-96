@@ -9,7 +9,7 @@ Everything in this game was made for it, procedurally, with no third-party asset
 | 3D models (office, 40 props, 6 rigged characters, animations) | Blender Python scripts | `tools/blender/*.py`, `tools/blender/human_body.py` |
 | Character face textures | hand-placed pixels, painted procedurally | `tools/blender/human_body.py` |
 | Textures (carpet, ceiling, walls, poster, vending front...) | procedural, generated in Python | `tools/blender/make_textures.py` |
-| Dialog portraits | Blender Workbench renders of our own models | `tools/blender/render_portraits.py` |
+| Dialog portraits | Blender EEVEE renders of our own models | `tools/blender/render_portraits.py` |
 | Pixel fonts (UI, bold, mono) | hand-designed 5x7 glyphs | `tools/font/make_font.py` |
 | Music ("lounge" and "lounge_tense" loops) | composed and synthesized with numpy (FM electric piano, vibraphone, bass, brushed drums) | `tools/audio/make_audio.py` |
 | Sound effects (clicky keyboard, footsteps, modem, elevator ding, floppy, error chime...) | synthesized with numpy | `tools/audio/make_audio.py` |
