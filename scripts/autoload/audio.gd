@@ -11,3 +11,7 @@ func sfx(_name: String, _vol_db := 0.0, _pitch := 1.0) -> void:
 
 func set_music_mode(_mode: String) -> void:
 	pass
+
+
+func set_tension(_detection: float, _dist: float) -> void:
+	pass

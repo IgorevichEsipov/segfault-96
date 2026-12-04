@@ -12,6 +12,12 @@ static func run(o: Office, test_name: String) -> void:
 			await _m1(o)
 		"m3":
 			await _m3(o)
+		"m4":
+			await _m4(o)
+		"m5":
+			await _m5(o)
+		"anims":
+			await _anims(o)
 		_:
 			push_warning("unknown autotest " + test_name)
 	print("[test] done ", test_name)
@@ -113,6 +119,197 @@ static func _m3(o: Office) -> void:
 	ide._submit()
 	await wait(o, 2.5)
 	print("[test] state after submit=", o.state)
+
+
+## Advance any open dialog; pick `choice` when choices appear. Returns when the box closes.
+static func advance_dialog(o: Office, choice := 0, max_steps := 30, shot_name := "") -> void:
+	for i in max_steps:
+		await o.get_tree().create_timer(0.25).timeout
+		var db := o.dialog_box
+		if not db.visible:
+			return
+		if db.waiting_choice:
+			if shot_name != "":
+				await Game.screenshot(shot_name)
+				shot_name = ""
+			db._pick(choice)
+		else:
+			db.shown = db.full_text.length()
+			db.line_done.emit()
+
+
+static func teleport(o: Office, p: Vector3, face := Vector3.ZERO) -> void:
+	o.player.global_position = p + Vector3(0, 0.05, 0)
+	if face != Vector3.ZERO:
+		o.player.model.face_instant(face)
+	await o.get_tree().physics_frame
+	o.zone = {}
+	o._update_zone(true)
+
+
+static func check(cond: bool, what: String) -> void:
+	print("[test] ", "PASS " if cond else "FAIL ", what)
+
+
+static func _m4(o: Office) -> void:
+	var b := o.boss
+	await teleport(o, Vector3(-11.5, 0, 9.5), Vector3(-1, 0, 0))
+	b.arrive_by_elevator()
+	await wait(o, 1.6)
+	await shot(o, "m4_elevator_ding")
+	check(b.visible and b.state == "arriving", "boss arrives by elevator")
+	await wait(o, 2.0)
+	# line of sight: cubicle back panel between boss and player
+	b.global_position = Vector3(-0.5, 0, 9.2)
+	o.player.global_position = Vector3(-0.5, 0.05, 5.2)
+	await o.get_tree().physics_frame
+	check(not b._line_of_sight(), "cubicle panel blocks line of sight")
+	o.player.global_position = Vector3(-0.5, 0.05, 2.0)
+	b.global_position = Vector3(3.0, 0, 2.0)
+	await o.get_tree().physics_frame
+	check(b._line_of_sight(), "clear line of sight across the aisle")
+	# get spotted in the open aisle
+	await teleport(o, Vector3(1.0, 0, 2.0), Vector3(1, 0, 0))
+	b.global_position = Vector3(5.5, 0, 2.0)
+	b.model.face_instant(Vector3(-1, 0, 0))
+	b.state = "patrol"
+	b.path = PackedVector3Array([Vector3(-0.5, 0, 2.0)])
+	var t0 := o.time_left
+	for i in 90:
+		await o.get_tree().physics_frame
+		if i == 40:
+			await Game.screenshot("m4_spotted")
+		if o.state == "dialog":
+			break
+	await wait(o, 0.6)
+	await shot(o, "m4_caught_rant")
+	await advance_dialog(o)
+	check(o.catches == 1, "caught once (catches=%d)" % o.catches)
+	check(o.impossible_tasks.size() == 1, "impossible task added: %s" % str(o.impossible_tasks))
+	check(o.time_left < t0 - 40, "timer shortened (%.1f -> %.1f)" % [t0, o.time_left])
+	# hiding: boss walks right past the lobby plant
+	await wait(o, 1.0)
+	await teleport(o, Vector3(-15.0, 0, 11.0))
+	var spot: Dictionary = {}
+	for s in o.world.hide_spots:
+		if s.id == "plant_lobby":
+			spot = s
+	o._try_hide(spot)
+	b.immunity = 0.0
+	b.global_position = Vector3(-11.0, 0, 8.0)
+	b._investigate(Vector3(-14.8, 0, 10.8))
+	var maxd := 0.0
+	for i in 300:
+		await o.get_tree().physics_frame
+		maxd = maxf(maxd, b.detection)
+		if i == 150:
+			await Game.screenshot("m4_hidden")
+	check(o.player.is_hidden() and maxd == 0.0, "hidden behind plant: detection stayed 0 (max %.2f)" % maxd)
+	# dodge: partially detected, then break line of sight until it decays
+	b.detection = 0.6
+	b.peak = 0.6
+	var d0 := o.dodges
+	for i in 240:
+		await o.get_tree().physics_frame
+	check(o.dodges == d0 + 1, "dodge rewarded (+15 s)")
+	o._unhide()
+	# a hard catch at the desk for the phone trick is exercised in m6; three catches = review
+	o.catches = 2
+	b.immunity = 0.0
+	await teleport(o, Vector3(-11.0, 0, 7.0), Vector3(-1, 0, 0))
+	b.global_position = Vector3(-12.5, 0, 7.0)
+	b.model.face_instant(Vector3(1, 0, 0))
+	b.state = "pause"
+	b.pause_t = 20.0
+	for i in 200:
+		await o.get_tree().physics_frame
+		if o.state == "dialog":
+			break
+	await advance_dialog(o)
+	await wait(o, 0.5)
+	check(o.state == "over", "third catch ends the level (Performance Review)")
+
+
+static func _m5(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	# Gary: polite choice gives a real hint
+	await teleport(o, Vector3(-10.4, 0, -7.6), Vector3(-1, 0, 0))
+	var h0 := o.hint_level()
+	o.talk("gary")
+	await wait(o, 0.6)
+	await Game.screenshot("m5_dialog_gary")
+	await advance_dialog(o, 0, 30, "m5_dialog_choices")
+	check(o.hint_level() == h0 + 1, "Gary's hint raises hint level (%d -> %d)" % [h0, o.hint_level()])
+	# Linda: compliment gives a floppy, only once
+	await teleport(o, Vector3(-11.2, 0, -1.5), Vector3(-1, 0, 0))
+	var f0: int = o.items.floppy
+	o.talk("linda")
+	await advance_dialog(o, 1)
+	check(o.items.floppy == f0 + 1, "Linda gives a floppy")
+	# vending machine snack
+	o.player.stamina = 10.0
+	await teleport(o, Vector3(14.4, 0, -9), Vector3(1, 0, 0))
+	o.talk("vending")
+	await advance_dialog(o, 0)
+	check(o.player.stamina > 90.0, "snack restores stamina (%.0f)" % o.player.stamina)
+	# coffee & pager
+	for p in o.world.get_children():
+		if p is Pickup and p.kind in ["coffee", "pager", "duck", "headphones", "floppy", "books"]:
+			o.collect(p)
+	await wait(o, 2.6)
+	check(o.effects.has("coffee") and o.player.speed_mult > 1.3, "coffee speed boost")
+	check(o.effects.has("pager"), "pager active")
+	check(o.items.duck == 1, "duck collected")
+	await teleport(o, Vector3(11.5, 0, -6.5), Vector3(0, 0, 1))
+	o.boss.arrive_by_elevator()
+	await wait(o, 1.0)
+	await shot(o, "m5_hud_pager")
+	# smoking on the patio
+	await teleport(o, Vector3(20.0, 0, -8.6), Vector3(0, 0, -1))
+	var lungs0 := o.player.lungs
+	for p in o.world.get_children():
+		if p is Pickup and p.kind == "cigarette":
+			o.collect(p)
+	await wait(o, 2.0)
+	await Game.screenshot("m5_smoking")
+	await wait(o, 3.0)
+	check(o.nicotine_active() and o.player.lungs == lungs0 - 20.0, "nicotine focus + lungs cost (%.0f)" % o.player.lungs)
+	check(o.player.max_stamina() < 100.0, "max stamina reduced (%.0f)" % o.player.max_stamina())
+	await shot(o, "m5_after_smoke")
+	# coffee wears off into jitters
+	o.effects.coffee = 0.05
+	await wait(o, 0.3)
+	check(o.effects.has("jitters"), "coffee crash -> jitters")
+	# Priya's gamble always resolves to a floppy or a penalty
+	await teleport(o, Vector3(10.6, 0, 2.3), Vector3(0, 0, -1))
+	var f1: int = o.items.floppy
+	var pen0 := o.penalties
+	o.talk("priya")
+	await advance_dialog(o, 0)
+	check(o.items.floppy == f1 + 1 or o.penalties > pen0, "Priya helps (or 'helps')")
+
+
+## Contact sheet of every character animation (rig sanity check).
+static func _anims(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	o.cam_override = true
+	o.player.visible = false
+	var names := ["Idle", "Walk", "Run", "Talk", "Sit", "Type", "Smoke", "Crouch", "Rant"]
+	for who in ["dev", "boss", "linda", "priya"]:
+		var models := []
+		for i in names.size():
+			var cm := CharModel.new().setup("char_" + who)
+			cm.position = Vector3(-15.4 + i * 0.95, 0, 10.6)
+			o.world.add_child(cm)
+			cm.play(names[i], 1.0, 0.0)
+			cm.face_instant(Vector3(0, 0, -1))
+			models.append(cm)
+		o.cam.global_position = Vector3(-11.6, 1.2, 4.6)
+		o.cam.look_at(Vector3(-11.6, 0.85, 10.6))
+		await wait(o, 0.45)
+		await Game.screenshot("anims_" + who)
+		for m in models:
+			m.queue_free()
 
 
 static func _m1(o: Office) -> void:
