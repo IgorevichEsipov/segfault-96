@@ -299,6 +299,36 @@ def sfx_bank():
         else:
             w = np.sin(2 * np.pi * f * x) + 0.25 * np.sin(4 * np.pi * f * x)
         return w * np.exp(-x * decay) * np.minimum(1, x / 0.003)
+    # old-school clicky keyboard (buckling-spring style): spring ping + bottom-out thock + key-up clack
+    def clicky(seed, thock_f=210.0, ping_scale=1.0, loud=1.0, stab=False, up_at=0.11):
+        r = np.random.default_rng(seed)
+        n = int(0.26 * SR)
+        out = np.zeros(n)
+        def add(sig, at):
+            i = int(at * SR)
+            out[i:i + len(sig)] += sig[: n - i]
+        x = t(0.03)
+        ping = sum(a * np.sin(2 * np.pi * f * ping_scale * r.uniform(0.92, 1.08) * x) for f, a in
+                   ((2900, 0.5), (4350, 0.35), (6150, 0.2))) * np.exp(-x * 140)
+        add(fft_filter(noise(int(.003 * SR)), lo=3000) * 0.9 + 0, 0.0)
+        add(ping * 0.55, 0.0)
+        x = t(0.05)
+        thock = fft_filter(noise(len(x)), lo=150, hi=1400) * np.exp(-x * 90) * 0.7 \
+            + np.sin(2 * np.pi * thock_f * r.uniform(0.9, 1.1) * x) * np.exp(-x * 70) * 0.6
+        add(thock, 0.007 + r.uniform(0, 0.003))
+        if stab:  # spacebar stabiliser wire rattle
+            add(np.sin(2 * np.pi * 1150 * t(0.06)) * np.exp(-t(0.06) * 60) * 0.25, 0.012)
+            add(fft_filter(noise(int(.01 * SR)), lo=1500, hi=5000) * 0.5, 0.018)
+        x = t(0.025)
+        up = fft_filter(noise(len(x)), lo=1800, hi=6500) * np.exp(-x * 160) * 0.45 \
+            + np.sin(2 * np.pi * 3300 * ping_scale * x) * np.exp(-x * 200) * 0.15
+        add(up, up_at + r.uniform(-0.02, 0.03))
+        return out * loud * 0.85
+    for k in range(6):
+        S["kb_%d" % (k + 1)] = clicky(100 + k)
+    S["kb_space"] = clicky(200, thock_f=135, ping_scale=0.85, loud=1.1, stab=True, up_at=0.13)
+    S["kb_enter"] = clicky(300, thock_f=165, ping_scale=0.9, loud=1.2, stab=True, up_at=0.12)
+    S["key"] = S["kb_1"]
     S["error"] = np.concatenate([tone(mtof(81), .14, "square", 8), tone(mtof(76), .3, "square", 7)]) * 0.45
     S["ding_ui"] = tone(mtof(84), .35, "sine", 9) * 0.5
     S["success"] = np.concatenate([tone(mtof(n), .09 if i < 3 else .45, "sine", 6) for i, n in enumerate((72, 76, 79, 84))]) * 0.5

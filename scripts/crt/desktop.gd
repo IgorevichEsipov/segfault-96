@@ -386,6 +386,8 @@ func _input(event: InputEvent) -> void:
 			screensaver = null
 			get_viewport().set_input_as_handled()
 			return
+	if event is InputEventKey and event.pressed:
+		Audio.keyboard(event.keycode, -8.0 if event.echo else -3.0)
 	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:
 		_pad_click(event.pressed)
 		get_viewport().set_input_as_handled()

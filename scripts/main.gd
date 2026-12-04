@@ -1,13 +1,19 @@
 extends Node
-## Root of the game. Swaps between the title/boot screen, the office level and end screens,
-## and owns the global scanline overlay.
+## Root of the game. Swaps between the boot/title screen, office levels, the report card,
+## the BSOD game-over screen and the end-of-demo screen. Owns pause and the scanline overlay.
 
 var screen: Node = null
 var scanlines: ColorRect
+var overlay: CanvasLayer
+var pause_menu: PauseMenu = null
 
 
 func _ready() -> void:
 	Game.main = self
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	overlay = CanvasLayer.new()
+	overlay.layer = 50
+	add_child(overlay)
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -19,23 +25,49 @@ func _ready() -> void:
 	scanlines.material = m
 	layer.add_child(scanlines)
 	apply_settings()
-	var start: String = Game.args.get("start", "")
-	if Game.args.has("autotest") or start == "office":
-		start_level(int(Game.args.get("level", "1")))
-	else:
-		start_level(1)
+	var start: String = Game.args.get("start", "office" if Game.args.has("autotest") else "title")
+	match start:
+		"office":
+			start_level(int(Game.args.get("level", "1")))
+		"report":
+			level_complete({"level": 1, "title": "Off By One", "time_left": 141.0, "time_total": 360.0,
+				"compile_fails": 1, "hacks": 0, "bonus": 1, "bonus_total": 1, "catches": 1, "dodges": 2,
+				"smokes": 1, "lungs": 80.0})
+		"bsod":
+			game_over("review", "After careful consideration, management has decided to transition your role\ninto an exciting opportunity elsewhere.")
+		"demo_end":
+			show_demo_end()
+		_:
+			show_title()
+	if Game.args.has("shot"):
+		get_tree().create_timer(float(Game.args.get("shot_delay", "1.5"))).timeout.connect(func():
+			await Game.screenshot(str(Game.args.shot))
+			get_tree().quit())
 
 
 func apply_settings() -> void:
 	scanlines.visible = bool(Game.settings.scanlines)
+	if screen is Office:
+		(screen as Office).post_mat.set_shader_parameter("dither_on", bool(Game.settings.dither))
+		(screen as Office).player.tank_controls = bool(Game.settings.tank_controls)
 
 
 func set_screen(n: Node) -> void:
+	if pause_menu:
+		pause_menu.queue_free()
+		pause_menu = null
+	get_tree().paused = false
 	if screen:
 		screen.queue_free()
 	screen = n
+	n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(n)
 	move_child(n, 0)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func show_title() -> void:
+	set_screen(TitleScreen.new())
 
 
 func start_level(i: int) -> void:
@@ -43,3 +75,75 @@ func start_level(i: int) -> void:
 	var o := Office.new()
 	o.level_index = i
 	set_screen(o)
+
+
+func level_complete(stats: Dictionary) -> void:
+	var rc := ReportCard.new()
+	rc.setup(stats)
+	var lv := int(stats.level)
+	Game.save.unlocked = maxi(int(Game.save.unlocked), mini(lv + 1, Game.LEVEL_COUNT_PLAYABLE))
+	var best: Dictionary = Game.save.best
+	if not best.has(str(lv)) or int(best[str(lv)].score) < rc.score:
+		best[str(lv)] = {"score": rc.score, "rating": rc.rating}
+	Game.save_game()
+	Audio.set_music_mode("normal")
+	set_screen(rc)
+
+
+func game_over(reason: String, detail := "") -> void:
+	var b := BSOD.new()
+	b.reason = reason
+	b.detail = detail
+	set_screen(b)
+
+
+func show_demo_end() -> void:
+	var c := Control.new()
+	c.size = Vector2(640, 480)
+	c.theme = WinTheme.theme()
+	var bg := ColorRect.new()
+	bg.color = WinTheme.TEAL
+	bg.size = c.size
+	c.add_child(bg)
+	var w := WinWindow.new("README.TXT - Notepad", Rect2(70, 40, 500, 390), "info")
+	w.set_closable(false)
+	c.add_child(w)
+	var road: Dictionary = Game.load_json("res://data/levels/roadmap.json")
+	var txt := "Thanks for playing the SEGFAULT '96 vertical slice!\n\nYou survived three deadlines, one Mr. Kowalski, and the year 2000 (early).\n\nComing in the full version:\n"
+	for l in road.levels:
+		if not l.playable:
+			txt += "  Level %d - %s: %s\n" % [l.id, l.title, l.bug]
+	txt += "\nBest ratings so far: "
+	for k in Game.save.best:
+		txt += "L%s %s   " % [k, Game.save.best[k].rating]
+	var l := WinTheme.label(txt, "mono")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.position = Vector2(8, 8)
+	l.size = Vector2(w.content.size.x - 16, 300)
+	w.content.add_child(l)
+	var b := Button.new()
+	b.text = "Back to title"
+	b.position = Vector2(w.content.size.x - 130, w.content.size.y - 28)
+	b.size = Vector2(120, 23)
+	b.pressed.connect(show_title)
+	w.content.add_child(b)
+	set_screen(c)
+	b.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and screen is Office and pause_menu == null:
+		var o: Office = screen
+		if o.state == "over" or o.state == "transition":
+			return
+		get_viewport().set_input_as_handled()
+		pause_menu = PauseMenu.new()
+		overlay.add_child(pause_menu)
+		get_tree().paused = true
+		Audio.sfx("click")
+
+
+func on_unpaused() -> void:
+	pause_menu = null
+	if screen is Office and (screen as Office).state == "crt":
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
