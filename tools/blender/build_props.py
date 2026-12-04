@@ -65,7 +65,7 @@ def crt_monitor():
     m.face([(0.17, 0.12, z), (0.22, 0.12, z), (0.22, 0.42, z), (0.17, 0.42, z)], "beige")
     # screen surface: UV 0..1, Godot puts the desktop SubViewport here
     zs = 0.172
-    m.face([(-0.17, 0.12, zs), (0.17, 0.12, zs), (0.17, 0.42, zs), (-0.17, 0.42, zs)], "screen",
+    m.face([(-0.17, 0.12, zs), (0.17, 0.12, zs), (0.17, 0.42, zs), (-0.17, 0.42, zs)], "white",
            mat="screen", uvs=[(0, 1), (1, 1), (1, 0), (0, 0)])
     m.box((0.15, 0.095, 0.185), (0.02, 0.012, 0.01), "led_green", mat="emit_light", skip=("nz",))
     return m

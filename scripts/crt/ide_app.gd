@@ -145,7 +145,7 @@ func _action(id: String) -> void:
 			run_timer = 0.0
 			_set_status("Running...")
 		"step":
-			Audio.sfx("key")
+			Audio.keyboard()
 			running = false
 			if pc < 0 or pc >= trace.size():
 				_reset_run()
@@ -287,7 +287,7 @@ func _open_editor() -> void:
 	var opts := _options_for(ln)
 	for o in opts:
 		list.add_item(o)
-	list.item_selected.connect(func(i): edit.text = opts[i]; Audio.sfx("key", -8.0))
+	list.item_selected.connect(func(i): edit.text = opts[i]; Audio.keyboard(0, -8.0))
 	c.add_child(list)
 	var done := func(apply: bool, revert: bool):
 		if revert:

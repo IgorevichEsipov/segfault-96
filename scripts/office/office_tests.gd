@@ -20,10 +20,28 @@ static func run(o: Office, test_name: String) -> void:
 			await _anims(o)
 		"m6":
 			await _m6(o)
+		"pause":
+			o.boss.elevator_timer = 999.0
+			var ev := InputEventAction.new()
+			ev.action = "pause"
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			await Game.get_tree().create_timer(0.6, true).timeout
+			check(o.get_tree().paused and Game.main.pause_menu != null, "pause menu pauses the game")
+			var tl := o.time_left
+			await Game.get_tree().create_timer(1.0, true).timeout
+			check(o.time_left == tl, "deadline frozen while paused")
+			await Game.screenshot("m7_pause")
+			Game.main.pause_menu.resume()
+			await Game.get_tree().create_timer(0.5).timeout
+			check(not o.get_tree().paused and o.time_left < tl, "resumed")
+		"m7":
+			await _m7(o)
+			return  # _m7 hands over to the next level / quits by itself
 		_:
 			push_warning("unknown autotest " + test_name)
 	print("[test] done ", test_name)
-	o.get_tree().quit()
+	Game.get_tree().quit()
 
 
 static func walk_to(o: Office, target: Vector3, run := false, timeout := 12.0) -> bool:
@@ -119,14 +137,17 @@ static func _m3(o: Office) -> void:
 	o.desktop.screensaver.queue_free()
 	o.desktop.screensaver = null
 	ide._submit()
-	await wait(o, 2.5)
-	print("[test] state after submit=", o.state)
+	await Game.get_tree().create_timer(3.0).timeout
+	check(Game.main.screen is ReportCard, "submit shows the report card")
+	await Game.screenshot("m3_report")
 
 
 ## Advance any open dialog; pick `choice` when choices appear. Returns when the box closes.
 static func advance_dialog(o: Office, choice := 0, max_steps := 30, shot_name := "") -> void:
 	for i in max_steps:
-		await o.get_tree().create_timer(0.25).timeout
+		await Game.get_tree().create_timer(0.25).timeout
+		if not is_instance_valid(o):
+			return
 		var db := o.dialog_box
 		if not db.visible:
 			return
@@ -157,6 +178,7 @@ static func _m4(o: Office) -> void:
 	var b := o.boss
 	await teleport(o, Vector3(-11.5, 0, 9.5), Vector3(-1, 0, 0))
 	b.arrive_by_elevator()
+	b.elevator_timer = 999.0
 	await wait(o, 1.6)
 	await shot(o, "m4_elevator_ding")
 	check(b.visible and b.state == "arriving", "boss arrives by elevator")
@@ -228,8 +250,17 @@ static func _m4(o: Office) -> void:
 		if o.state == "dialog":
 			break
 	await advance_dialog(o)
-	await wait(o, 0.5)
-	check(o.state == "over", "third catch ends the level (Performance Review)")
+	await Game.get_tree().create_timer(1.0).timeout
+	check(Game.main.screen is BSOD, "third catch ends the level (Performance Review BSOD)")
+	await Game.screenshot("m4_bsod")
+	# a drifting analog stick must not dismiss the BSOD
+	var jm := InputEventJoypadMotion.new()
+	jm.axis = JOY_AXIS_TRIGGER_LEFT
+	jm.axis_value = -1.0
+	await Game.get_tree().create_timer(1.2).timeout
+	Input.parse_input_event(jm)
+	await Game.get_tree().create_timer(0.5).timeout
+	check(Game.main.screen is BSOD, "analog drift ignored on the BSOD")
 
 
 static func _m5(o: Office) -> void:
@@ -291,6 +322,72 @@ static func _m5(o: Office) -> void:
 	check(o.items.floppy == f1 + 1 or o.penalties > pen0, "Priya helps (or 'helps')")
 
 
+## Solves the current level's puzzle through the IDE, submits, and chains into the next level.
+static func _m7(o: Office) -> void:
+	var lv := o.level_index
+	o.boss.elevator_timer = 999.0
+	print("[test] level %d: %s (%s)" % [lv, o.level.title, o.level.file])
+	check(o.desktop.level.has("ticket"), "level %d ticket loaded" % lv)
+	if lv == 2:
+		o.phone_timer = 0.1
+		await wait(o, 0.5)
+		check(o.phone_deadline > 0.0, "L2: desk phone rings")
+		o.phone_deadline = 0.05
+		await wait(o, 0.5)
+		check(o.boss.state == "to_desk", "L2: missed call sends the boss to your desk")
+		o.boss.leave_and_return()
+		o.boss.elevator_timer = 999.0
+	if lv == 3:
+		await teleport(o, Vector3(1.0, 0, 2.0))
+		o.meeting_timer = 0.1
+		await wait(o, 0.5)
+		check(o.boss.state == "meeting", "L3: surprise meeting - boss hunts you")
+		o.boss.leave_and_return()
+		o.boss.elevator_timer = 999.0
+	await teleport(o, o.world.player_desk.interact_pos)
+	o.enter_crt()
+	await wait(o, 2.2)
+	var ide := o.desktop.ide()
+	click_msgbox(o)
+	ide._action("run")
+	await wait(o, 0.45 * ide.trace.size() + 1.0)
+	await shot(o, "m7_l%d_crash" % lv)
+	var bugs: Array = o.level.bugs
+	if lv == 2:
+		# only the NULL check: must be refused because fax is still garbage
+		ide.working[6] = bugs[0].fixes[0]
+		ide._compile()
+		await wait_idle(o)
+		check(not ide.main_fixed, "L2: NULL check alone is not enough (requires init)")
+		click_msgbox(o)
+	for b in bugs:
+		if lv == 3 and b.main:
+			ide.working[int(b.line) - 1] = b.hacks[0]   # ship the hack on purpose
+		else:
+			ide.working[int(b.line) - 1] = b.fixes[0]
+	ide._compile()
+	await wait_idle(o)
+	check(ide.main_fixed, "L%d: build green" % lv)
+	if lv == 3:
+		check(ide.hacks_used() == 1, "L3: hack detected")
+	click_msgbox(o)
+	ide._action("run")
+	await wait(o, 0.45 * ide.trace.size() + 1.0)
+	await shot(o, "m7_l%d_fixed" % lv)
+	ide._submit()
+	await Game.get_tree().create_timer(3.0).timeout
+	check(Game.main.screen is ReportCard, "L%d: report card shown" % lv)
+	await Game.screenshot("m7_l%d_report" % lv)
+	if lv < 3:
+		Game.main.start_level(lv + 1)
+	else:
+		Game.main.show_demo_end()
+		await Game.get_tree().create_timer(0.8).timeout
+		await Game.screenshot("m7_demo_end")
+		print("[test] done m7")
+		Game.get_tree().quit()
+
+
 static func _m6(o: Office) -> void:
 	o.boss.elevator_timer = 999.0
 	await wait(o, 1.0)
@@ -298,7 +395,7 @@ static func _m6(o: Office) -> void:
 	check(Audio.normal_player.stream.loop and Audio.tense_player.stream.loop, "music streams loop")
 	var names := ["step", "cough", "click", "key", "error", "ding_ui", "success", "disk", "quack", "chair", "crt_on",
 		"blip", "caught", "rustle", "ding", "phone", "intercom", "lighter", "slurp", "vend", "vend_beep", "page",
-		"pager", "bsod", "hum", "modem", "startup"]
+		"pager", "bsod", "hum", "modem", "startup", "kb_1", "kb_2", "kb_3", "kb_4", "kb_5", "kb_6", "kb_space", "kb_enter"]
 	var missing := []
 	for n in names:
 		if Audio._load(Audio.SFX_DIR + n + ".ogg") == null:
@@ -382,3 +479,18 @@ static func _m1(o: Office) -> void:
 	await walk_to(o, Vector3(-11, 0, -0.5))
 	await shot(o, "m1_accounting")
 	print("[test] stamina ", o.player.stamina)
+	# frame-rate sample while walking through the farm with the boss on screen
+	o.boss.arrive_by_elevator()
+	var frames := 0
+	var t0 := Time.get_ticks_usec()
+	var worst := 0.0
+	o.player.autopilot = Vector3(1, 0, 0.3)
+	while Time.get_ticks_usec() - t0 < 4_000_000:
+		var f0 := Time.get_ticks_usec()
+		await o.get_tree().process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - f0) / 1000.0)
+		frames += 1
+	o.player.autopilot = Vector3.ZERO
+	var fps := frames / 4.0
+	print("[test] average FPS %.1f (worst frame %.1f ms)" % [fps, worst])
+	check(fps >= 58.0, "holds 60 fps (%.1f)" % fps)

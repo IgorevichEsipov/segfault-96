@@ -1,0 +1,118 @@
+class_name ReportCard
+extends Control
+## Level-complete "Performance Review" styled as a 90s dialog: rating + funny review.
+
+var stats: Dictionary
+var rating := "C"
+var score := 0
+
+const REVIEWS := {
+	"A+": ["Employee of the Month! Your photo will hang next to the fax machine, where everyone will ignore it.",
+		"Flawless. Management is suspicious. Please be slightly worse so we don't have to pay you more."],
+	"A": ["Excellent work. You have been rewarded with more work.",
+		"Solid fix. Linda says it's 'not terrible', which is the highest honor Accounting can bestow."],
+	"B": ["Good job. Kowalski said 'synergy' approvingly, then left. We think it was approval.",
+		"It works on your machine AND theirs. A modern miracle."],
+	"C": ["Meets expectations. Expectations were low. Congratulations on clearing them.",
+		"The bug is fixed. Several feelings were hurt. Net positive."],
+	"D": ["Technically shipped. 'Technically' is doing a lot of heavy lifting in that sentence.",
+		"Your fix is held together with tape, hope, and one (1) HACK comment."],
+	"F": ["You shipped it, which is the bare minimum. The bare minimum is now under review.",
+		"HR would like a word. Several words. Mostly in capital letters."],
+}
+
+
+func setup(s: Dictionary) -> void:
+	stats = s
+	var tf: float = clampf(float(s.time_left) / float(s.time_total), 0.0, 1.0)
+	var clean := 1.0 if int(s.get("bonus_total", 0)) == 0 else float(s.bonus) / float(s.bonus_total)
+	score = int(round(tf * 45.0 + clean * 20.0 + (25.0 if int(s.hacks) == 0 else 8.0)
+		- 8.0 * int(s.compile_fails) - 10.0 * int(s.catches) + 3.0 * int(s.dodges) + 10.0))
+	score = clampi(score, 0, 100)
+	rating = "A+" if score >= 90 else ("A" if score >= 80 else ("B" if score >= 68 else ("C" if score >= 55 else ("D" if score >= 40 else "F"))))
+
+
+func _ready() -> void:
+	size = Vector2(640, 480)
+	theme = WinTheme.theme()
+	var bg := ColorRect.new()
+	bg.color = WinTheme.TEAL
+	bg.size = size
+	add_child(bg)
+	Audio.sfx("success")
+	var w := WinWindow.new("Performance Review - Level %d: %s" % [stats.level, stats.title], Rect2(60, 30, 520, 410), "info")
+	w.set_closable(false)
+	add_child(w)
+	var c := w.content
+	var big := WinTheme.label(rating, "ui_bold", Color8(0, 0, 128) if rating.begins_with("A") else (Color8(128, 0, 0) if rating == "F" else WinTheme.DARK))
+	big.add_theme_font_size_override("font_size", 44)
+	big.position = Vector2(20, 6)
+	c.add_child(big)
+	var l1 := WinTheme.label("OVERALL RATING   (score %d / 100)" % score, "ui_bold")
+	l1.position = Vector2(110, 14)
+	c.add_child(l1)
+	var lungs := int(stats.get("lungs", 100))
+	var lines := [
+		["Time left at submit", "%d:%02d of %d:%02d" % [int(stats.time_left) / 60, int(stats.time_left) % 60, int(stats.time_total) / 60, int(stats.time_total) % 60]],
+		["Wrong builds (illegal ops)", str(stats.compile_fails)],
+		["Hacks shipped", str(stats.hacks) + ("  (it compiles... morally?)" if int(stats.hacks) > 0 else "  (clean!)")],
+		["Bonus bugs fixed (cleanliness)", "%d / %d" % [int(stats.bonus), int(stats.bonus_total)]],
+		["Times caught by Mr. Kowalski", "%d / 3" % int(stats.catches)],
+		["Successful dodges", str(stats.dodges)],
+		["Cigarette breaks", "%d   (Lungs: %d%%)" % [int(stats.get("smokes", 0)), lungs]],
+	]
+	var y := 50.0
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", WinTheme.box("field", WinTheme.LIGHT, 0))
+	p.position = Vector2(10, y)
+	p.size = Vector2(c.size.x - 20, lines.size() * 16 + 10)
+	c.add_child(p)
+	for i in lines.size():
+		var a := WinTheme.label(lines[i][0])
+		a.position = Vector2(8, 5 + i * 16)
+		p.add_child(a)
+		var b := WinTheme.label(lines[i][1], "ui_bold")
+		b.position = Vector2(230, 5 + i * 16)
+		p.add_child(b)
+	y += p.size.y + 10
+	var rv := WinTheme.label("Manager's comments:", "ui_bold")
+	rv.position = Vector2(10, y)
+	c.add_child(rv)
+	var pool: Array = REVIEWS[rating]
+	var txt: String = pool[randi() % pool.size()]
+	if int(stats.get("smokes", 0)) >= 2:
+		txt += "\n\nHR note: your 'focus breaks' on the patio are noted, as is the cough. The company health plan covers nicotine patches."
+	if lungs < 50:
+		txt += " Please see the nurse."
+	var rl := WinTheme.label(txt)
+	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rl.position = Vector2(10, y + 16)
+	rl.size = Vector2(c.size.x - 20, 90)
+	c.add_child(rl)
+	var last: bool = int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE
+	var btns := [["Next Level" if not last else "Finish", _next], ["Retry", _retry], ["Title", _title]]
+	for i in btns.size():
+		var bb := Button.new()
+		bb.text = btns[i][0]
+		bb.size = Vector2(100, 23)
+		bb.position = Vector2(c.size.x - 3 * 108 + i * 108, c.size.y - 28)
+		var fn: Callable = btns[i][1]
+		bb.pressed.connect(func(): Audio.sfx("click"); fn.call())
+		c.add_child(bb)
+		if i == 0:
+			bb.grab_focus()
+
+
+func _next() -> void:
+	if int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE:
+		Game.main.show_demo_end()
+	else:
+		Game.main.start_level(int(stats.level) + 1)
+
+
+func _retry() -> void:
+	Game.main.start_level(int(stats.level))
+
+
+func _title() -> void:
+	Game.main.show_title()

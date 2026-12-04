@@ -133,6 +133,20 @@ func _process(delta: float) -> void:
 		hum_player.volume_db = -28.0 if mode == "muffled" else -24.0
 
 
+## Old-school clicky keyboard: a random key variant (or space/enter) with a little jitter.
+func keyboard(keycode := 0, vol_db := -3.0) -> void:
+	var n := "kb_%d" % randi_range(1, 6)
+	if keycode == KEY_SPACE:
+		n = "kb_space"
+	elif keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
+		n = "kb_enter"
+	sfx(n, vol_db + randf_range(-2.0, 1.0), randf_range(0.95, 1.05))
+
+
+func keyboard_stream() -> AudioStream:
+	return _load(SFX_DIR + "kb_%d.ogg" % randi_range(1, 6))
+
+
 func sfx(sfx_name: String, vol_db := 0.0, pitch := 1.0) -> void:
 	var s := _load(SFX_DIR + sfx_name + ".ogg")
 	if s == null:

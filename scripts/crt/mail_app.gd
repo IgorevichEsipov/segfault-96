@@ -90,7 +90,7 @@ func _reply() -> void:
 	if current < 0 or not mails[current].has("task"):
 		return
 	var t: Dictionary = mails[current].task
-	Audio.sfx("key")
+	Audio.keyboard()
 	desktop.run_busy(6.0, "Sending", func():
 		t.done = true
 		Audio.sfx("success", -6.0)

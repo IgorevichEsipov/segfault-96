@@ -66,6 +66,9 @@ var _sat_once := false
 var _hide_exit := Vector3.ZERO
 var _hide_t := 0.0
 var rng := RandomNumberGenerator.new()
+var typist: AudioStreamPlayer3D
+var _type_t := 2.0
+var _type_burst := 0
 
 
 func _ready() -> void:
@@ -84,7 +87,7 @@ func _ready() -> void:
 	_build_boss()
 	_build_interactables()
 	_spawn_pickups()
-	if Game.args.has("autotest"):
+	if Game.args.has("autotest") and Game.args.autotest != "none":
 		OfficeTests.run(self, Game.args.autotest)
 	elif level.has("intro"):
 		_intro()
@@ -112,6 +115,7 @@ func _build_desktop() -> void:
 	screen_mat = PS1.material_for("screen").duplicate()
 	screen_mat.set_shader_parameter("albedo_tex", desk_vp.get_texture())
 	screen_mat.set_shader_parameter("use_texture", true)
+	screen_mat.set_shader_parameter("tint", Color(1, 1, 1))
 
 
 func _build_world() -> void:
@@ -178,6 +182,15 @@ func _build_world() -> void:
 		world.add_child(lbl)
 		n.bubble = lbl
 		bark_cooldown[id] = rng.randf_range(2, 8)
+	if world.npc_bodies.has("linda"):
+		# Linda hammers her clicky keyboard all day (positional ambience)
+		typist = AudioStreamPlayer3D.new()
+		typist.bus = "SFX"
+		typist.unit_size = 2.5
+		typist.max_distance = 16.0
+		typist.volume_db = -6.0
+		typist.position = world.npc_bodies.linda.pos + Vector3(0.55, 0.8, 0)
+		world.add_child(typist)
 
 
 func _build_ui() -> void:
@@ -314,6 +327,7 @@ func _process(delta: float) -> void:
 	_tick_effects(delta)
 	_tick_tricks(delta)
 	_tick_barks(delta)
+	_tick_typist(delta)
 	if not cam_override:
 		_update_zone(false)
 		_track_camera(delta, false)
@@ -384,6 +398,23 @@ func _tick_tricks(delta: float) -> void:
 			var lines: Array = dialog_data.boss.chats
 			apply_penalty(8.0, "Boss chat")
 			desktop.msgbox("Mr. Kowalski (behind you)", lines[rng.randi() % lines.size()], "warn")
+
+
+func _tick_typist(delta: float) -> void:
+	if typist == null:
+		return
+	_type_t -= delta
+	if _type_t > 0.0:
+		return
+	if _type_burst > 0:
+		_type_burst -= 1
+		typist.stream = Audio.keyboard_stream()
+		typist.pitch_scale = rng.randf_range(0.95, 1.05)
+		typist.play()
+		_type_t = rng.randf_range(0.07, 0.19)
+	else:
+		_type_burst = rng.randi_range(6, 26)
+		_type_t = rng.randf_range(0.8, 3.5)
 
 
 func _tick_barks(delta: float) -> void:

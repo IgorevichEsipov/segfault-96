@@ -104,7 +104,12 @@ static func theme() -> Theme:
 		t.set_stylebox("pressed", c, box("sunken", FACE, 4))
 		t.set_stylebox("hover_pressed", c, box("sunken", FACE, 4))
 		t.set_stylebox("disabled", c, box("raised", FACE, 4))
-		t.set_stylebox("focus", c, StyleBoxEmpty.new())
+		var fc := StyleBoxFlat.new()   # keyboard/gamepad focus ring, drawn inside the bevel
+		fc.draw_center = false
+		fc.set_border_width_all(1)
+		fc.border_color = DARK
+		fc.set_expand_margin_all(-4)
+		t.set_stylebox("focus", c, fc)
 		t.set_color("font_hover_color", c, DARK)
 		t.set_color("font_pressed_color", c, DARK)
 		t.set_color("font_focus_color", c, DARK)

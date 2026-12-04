@@ -30,6 +30,7 @@ static func material_for(mat_name: String) -> ShaderMaterial:
 	elif mat_name == "screen":
 		m.set_shader_parameter("emission", 1.0)
 		m.set_shader_parameter("affine", false)
+		m.set_shader_parameter("tint", Color(0.1, 0.18, 0.16))  # idle dark glass; live screens use white
 	_mat_cache[mat_name] = m
 	return m
 
