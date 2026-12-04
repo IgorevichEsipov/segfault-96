@@ -18,6 +18,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _m5(o)
 		"anims":
 			await _anims(o)
+		"cast":
+			await _cast(o)
 		"m6":
 			await _m6(o)
 		"pause":
@@ -428,6 +430,41 @@ static func _m6(o: Office) -> void:
 	o.enter_crt()
 	await wait(o, 3.0)
 	check(o.state == "crt" and Audio.lowpass.cutoff_hz < 1500.0, "CRT muffles music (%.0f Hz)" % Audio.lowpass.cutoff_hz)
+
+
+## Line-up of the whole cast plus head close-ups (model / face-texture check).
+static func _cast(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	o.cam_override = true
+	o.player.visible = false
+	var who := ["dev", "boss", "linda", "gary", "priya", "frank"]
+	var models := []
+	for i in who.size():
+		var cm := CharModel.new().setup("char_" + who[i])
+		cm.position = Vector3(-14.6 + i * 1.0, 0, 10.6)
+		o.world.add_child(cm)
+		cm.play("Idle", 1.0, 0.0)
+		cm.face_instant(Vector3(0, 0, -1))
+		models.append(cm)
+	o.cam.fov = 50.0
+	o.cam.global_position = Vector3(-12.1, 1.25, 6.4)
+	o.cam.look_at(Vector3(-12.1, 0.9, 10.6))
+	await wait(o, 0.6)
+	await Game.screenshot("cast_lineup")
+	for pair in [[0, 1], [2, 3], [4, 5]]:
+		var mid: float = -14.6 + (pair[0] + 0.5) * 1.0
+		o.cam.global_position = Vector3(mid, 1.6, 9.05)
+		o.cam.look_at(Vector3(mid, 1.5, 10.6))
+		await wait(o, 0.4)
+		await Game.screenshot("cast_close_%s_%s" % [who[pair[0]], who[pair[1]]])
+	# walking, from the side
+	for m in models:
+		m.play("Walk")
+		m.face_instant(Vector3(1, 0, 0))
+	o.cam.global_position = Vector3(-12.1, 1.1, 7.2)
+	o.cam.look_at(Vector3(-12.1, 0.9, 10.6))
+	await wait(o, 0.37)
+	await Game.screenshot("cast_walk")
 
 
 ## Contact sheet of every character animation (rig sanity check).

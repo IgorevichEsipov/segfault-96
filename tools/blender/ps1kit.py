@@ -17,7 +17,7 @@ MODELS = os.path.join(ROOT, "assets", "models")
 TEXTURES = os.path.join(ROOT, "assets", "textures")
 DATA = os.path.join(ROOT, "data")
 
-TRI_BUDGET = {"prop": 200, "character": 800}
+TRI_BUDGET = {"prop": 200, "character": 1500}
 _report = []
 
 
@@ -68,15 +68,16 @@ class MB:
             self.mats.append(m)
         return self.mats.index(m)
 
-    def _v(self, p):
+    def _v(self, p, group=None):
         p = self.xf @ Vector(p)
         self.verts.append((p.x, p.y, p.z))
-        self.groups.append(self.group)
+        self.groups.append(self.group if group is None else group)
         return len(self.verts) - 1
 
-    def face(self, pts, color, mat="vc", uvs=None, smooth=False, colors=None, outward=None):
+    def face(self, pts, color, mat="vc", uvs=None, smooth=False, colors=None, outward=None, groups=None):
         """Add a polygon. If `outward` (a point inside the solid) is given, the
-        winding is fixed so the normal points away from it."""
+        winding is fixed so the normal points away from it. `groups` optionally gives a
+        per-corner bone binding: a bone name or a {bone: weight} dict (smooth skinning)."""
         pts = [Vector(p) for p in pts]
         if outward is not None:
             n = (pts[1] - pts[0]).cross(pts[2] - pts[0])
@@ -87,7 +88,9 @@ class MB:
                     uvs = uvs[::-1]
                 if colors:
                     colors = colors[::-1]
-        idx = [self._v(p) for p in pts]
+                if groups:
+                    groups = groups[::-1]
+        idx = [self._v(p, groups[k] if groups else None) for k, p in enumerate(pts)]
         if mat.startswith("tex_") and not colors:
             color = "white"  # texture carries the colour; palette name is only an authoring hint
         cols = [C(c) for c in colors] if colors else [C(color)] * len(pts)
@@ -201,7 +204,7 @@ class MB:
     def tri_count(self):
         return sum(len(f[0]) - 2 for f in self.faces)
 
-    def build(self, palette_snap=True, quantize=True):
+    def build(self, palette_snap=True, quantize=True, merge=False):
         me = bpy.data.meshes.new(self.name)
         bverts = [g2b(v) for v in self.verts]
         me.from_pydata(bverts, [], [f[0] for f in self.faces])
@@ -223,11 +226,29 @@ class MB:
         obj = bpy.data.objects.new(self.name, me)
         bpy.context.scene.collection.objects.link(obj)
         if any(g for g in self.groups):
-            names = sorted({g for g in self.groups if g})
-            vgs = {n: obj.vertex_groups.new(name=n) for n in names}
+            names = set()
+            for g in self.groups:
+                if isinstance(g, dict):
+                    names |= set(g)
+                elif g:
+                    names.add(g)
+            vgs = {n: obj.vertex_groups.new(name=n) for n in sorted(names)}
             for vi, g in enumerate(self.groups):
-                if g:
+                if isinstance(g, dict):
+                    tot = sum(g.values()) or 1.0
+                    for n, w in g.items():
+                        if w > 0:
+                            vgs[n].add([vi], w / tot, "REPLACE")
+                elif g:
                     vgs[g].add([vi], 1.0, "REPLACE")
+        if merge:
+            # weld coincident corners so smooth faces share normals (corner colours/UVs survive)
+            import bmesh
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+            bm.to_mesh(me)
+            bm.free()
         if quantize:
             PAL.apply(obj, snap=palette_snap)
         return obj
