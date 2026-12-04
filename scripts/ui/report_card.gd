@@ -27,7 +27,7 @@ func setup(s: Dictionary) -> void:
 	var tf: float = clampf(float(s.time_left) / float(s.time_total), 0.0, 1.0)
 	var clean := 1.0 if int(s.get("bonus_total", 0)) == 0 else float(s.bonus) / float(s.bonus_total)
 	score = int(round(tf * 45.0 + clean * 20.0 + (25.0 if int(s.hacks) == 0 else 8.0)
-		- 8.0 * int(s.compile_fails) - 10.0 * int(s.catches) + 3.0 * int(s.dodges) + 10.0))
+		- 8.0 * int(s.compile_fails) - 6.0 * int(s.catches) + 3.0 * int(s.dodges) + 10.0 * float(s.get("patience", 100.0)) / 100.0))
 	score = clampi(score, 0, 100)
 	rating = "A+" if score >= 90 else ("A" if score >= 80 else ("B" if score >= 68 else ("C" if score >= 55 else ("D" if score >= 40 else "F"))))
 
@@ -57,7 +57,8 @@ func _ready() -> void:
 		["Wrong builds (illegal ops)", str(stats.compile_fails)],
 		["Hacks shipped", str(stats.hacks) + ("  (it compiles... morally?)" if int(stats.hacks) > 0 else "  (clean!)")],
 		["Bonus bugs fixed (cleanliness)", "%d / %d" % [int(stats.bonus), int(stats.bonus_total)]],
-		["Times caught by Mr. Kowalski", "%d / 3" % int(stats.catches)],
+		["Times caught by Mr. Kowalski", str(stats.catches)],
+		["Manager patience left", "%d%%" % int(stats.get("patience", 100))],
 		["Successful dodges", str(stats.dodges)],
 		["Cigarette breaks", "%d   (Lungs: %d%%)" % [int(stats.get("smokes", 0)), lungs]],
 	]
@@ -84,18 +85,32 @@ func _ready() -> void:
 		txt += "\n\nHR note: your 'focus breaks' on the patio are noted, as is the cough. The company health plan covers nicotine patches."
 	if lungs < 50:
 		txt += " Please see the nurse."
+	var xpd: Dictionary = stats.get("xp", {})
+	var parts := []
+	for k in xpd:
+		if int(xpd[k]) > 0:
+			parts.append("%s +%d" % [k, int(xpd[k])])
+	var xpl := WinTheme.label("XP +%d%s" % [int(stats.get("xp_total", 0)), ("   (" + ", ".join(parts) + ")") if parts.size() > 0 else ""], "ui_bold", Color8(0, 0, 128))
+	xpl.position = Vector2(10, y + 82)
+	xpl.size = Vector2(c.size.x - 20, 26)
+	xpl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	c.add_child(xpl)
+	var promo: Array = stats.get("promotions", [])
+	var pl := WinTheme.label("\n".join(promo) if promo.size() > 0 else "Career: %s (level %d), %d skill point(s) to spend." % [Progress.title(), Progress.career_level(), int(Game.save.sp)], "ui_bold" if promo.size() > 0 else "ui", Color8(128, 0, 0) if promo.size() > 0 else WinTheme.DARK)
+	pl.position = Vector2(10, y + 110)
+	c.add_child(pl)
 	var rl := WinTheme.label(txt)
 	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rl.position = Vector2(10, y + 16)
-	rl.size = Vector2(c.size.x - 20, 90)
+	rl.size = Vector2(c.size.x - 20, 64)
 	c.add_child(rl)
 	var last: bool = int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE
-	var btns := [["Next Level" if not last else "Finish", _next], ["Retry", _retry], ["Title", _title]]
+	var btns := [["Next Level" if not last else "Finish", _next], ["Career...", _career], ["Retry", _retry], ["Title", _title]]
 	for i in btns.size():
 		var bb := Button.new()
 		bb.text = btns[i][0]
 		bb.size = Vector2(100, 23)
-		bb.position = Vector2(c.size.x - 3 * 108 + i * 108, c.size.y - 28)
+		bb.position = Vector2(c.size.x - 4 * 108 + i * 108, c.size.y - 28)
 		var fn: Callable = btns[i][1]
 		bb.pressed.connect(func(): Audio.sfx("click"); fn.call())
 		c.add_child(bb)
@@ -108,6 +123,14 @@ func _next() -> void:
 		Game.main.show_demo_end()
 	else:
 		Game.main.start_level(int(stats.level) + 1)
+
+
+func _career() -> void:
+	var w := WinWindow.new("CAREER.EXE - Meridian Career Development Portal", Rect2(110, 40, 420, 380), "star")
+	add_child(w)
+	var ca := CareerApp.new()
+	ca.size = w.content.size
+	w.content.add_child(ca)
 
 
 func _retry() -> void:

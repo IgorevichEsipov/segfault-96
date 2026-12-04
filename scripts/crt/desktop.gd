@@ -31,6 +31,7 @@ var apps := {}             # app id -> WinWindow
 var pad_pos := Vector2(320, 240)
 var _last_mouse := Vector2.ZERO
 var _icons_built := false
+var icon_root: Control
 
 
 func _ready() -> void:
@@ -65,9 +66,21 @@ func _ready() -> void:
 
 
 # ------------------------------------------------------------------ icons & taskbar
+func refresh_icons() -> void:
+	if icon_root:
+		icon_root.queue_free()
+	_build_icons()
+	move_child(icon_root, 2)
+
+
 func _build_icons() -> void:
-	var defs := [["ide", "BugTrack\nStudio", "ide"], ["mail", "Inbox", "mail"], ["bug", "Bug\nSweeper", "sweeper"],
-		["bin", "Trash", "trash"], ["computer", "My Box", "mybox"]]
+	icon_root = Control.new()
+	icon_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(icon_root)
+	var defs := [["ide", "BugTrack\nStudio", "ide"], ["mail", "Inbox", "mail"], ["star", "CAREER\n.EXE", "career"],
+		["bug", "Bug\nSweeper", "sweeper"], ["bin", "Trash", "trash"], ["computer", "My Box", "mybox"]]
+	if Game.save.lore.size() > 0:
+		defs.append(["page", "NOTES\n.TXT", "notes"])
 	for i in defs.size():
 		var d: Array = defs[i]
 		var ic := Control.new()
@@ -93,7 +106,7 @@ func _build_icons() -> void:
 					open_app(app)
 				else:
 					Audio.sfx("click", -8.0))
-		add_child(ic)
+		icon_root.add_child(ic)
 
 
 func _build_taskbar() -> void:
@@ -227,6 +240,19 @@ func open_app(id: String) -> WinWindow:
 			s.desktop = self
 			s.size = w.content.size
 			w.content.add_child(s)
+		"career":
+			w = WinWindow.new("CAREER.EXE - Meridian Career Development Portal", Rect2(120, 30, 420, 380), "star")
+			var ca := CareerApp.new()
+			ca.size = w.content.size
+			w.content.add_child(ca)
+			ca.changed.connect(func():
+				if ide():
+					ide()._refresh())
+		"notes":
+			w = WinWindow.new("notes.txt - Notepad", Rect2(150, 50, 430, 360), "page")
+			var na := NotesApp.new()
+			na.size = w.content.size
+			w.content.add_child(na)
 		"trash":
 			msgbox("Trash", "The Trash contains:\n\n  RESUME_FINAL_v7.DOC\n  RESUME_FINAL_v8_REALLYFINAL.DOC\n  kowalski_impression.wav\n\nBetter keep those.", "info")
 			return null
@@ -417,6 +443,35 @@ func _pad_click(pressed: bool) -> void:
 	ev.position = p
 	ev.global_position = p
 	Input.parse_input_event(ev)
+
+
+## Hidden side quest: a few seconds of signal tear with a single-frame flash of text.
+func screen_glitch(secs: float, flash: String) -> void:
+	var r := ColorRect.new()
+	r.size = Vector2(W, H)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/screen_glitch.gdshader")
+	r.material = m
+	overlay_layer.add_child(r)
+	var l := WinTheme.label(flash, "ui_bold", Color(1, 1, 1))
+	l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	l.add_theme_constant_override("outline_size", 4)
+	l.position = Vector2(40, 210)
+	l.visible = false
+	overlay_layer.add_child(l)
+	var tw := create_tween()
+	tw.tween_method(func(a): m.set_shader_parameter("amount", a), 0.0, 0.9, secs * 0.2)
+	tw.tween_interval(secs * 0.25)
+	tw.tween_callback(func(): l.visible = true)
+	tw.tween_interval(0.18)
+	tw.tween_callback(func(): l.visible = false)
+	tw.tween_interval(secs * 0.2)
+	tw.tween_method(func(a): m.set_shader_parameter("amount", a), 0.9, 0.0, secs * 0.3)
+	tw.tween_callback(func():
+		r.queue_free()
+		l.queue_free())
 
 
 func start_screensaver() -> void:

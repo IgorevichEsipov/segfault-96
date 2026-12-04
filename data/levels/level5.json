@@ -1,0 +1,91 @@
+{
+  "id": 5,
+  "title": "PC LOAD LETTER",
+  "file": "SPOOLER.C",
+  "time_limit": 300,
+  "clock_start_min": 960,
+  "ticket": {
+    "from": "Frank (Legacy Systems)",
+    "subject": "the printer",
+    "body": "Kid.\n\nTwo jobs hit the spooler at the same time and the printer produced a document that was half the quarterly report and half something I have not seen since 1971.\n\nIt's a race. Two threads, one printer, nobody waiting their turn.\n\nFix it before 5. And kid - if the second document starts printing again, don't read it.\n\n-F."
+  },
+  "intro": "l5_intro",
+  "code": [
+    "// SPOOLER.C - two print jobs, one printer",
+    "// This code runs in TWO threads (A and B) at the same time!",
+    "// (no lock taken here)",
+    "if (printer_free) {",
+    "    printer_free = FALSE;",
+    "    print_job(my_job);",
+    "    printer_free = TRUE;",
+    "}",
+    "// (no lock released here)"
+  ],
+  "bugs": [
+    {
+      "id": "main", "line": 3, "main": true,
+      "title": "Both threads check the flag before either one sets it",
+      "fixes": ["acquire(printer_lock);"],
+      "hacks": ["sleep(rand() % 3);  // HACK: they probably won't collide"],
+      "options": [
+        "if (printer_free) acquire(printer_lock);",
+        "acquire(printer_lock);",
+        "sleep(rand() % 3);  // HACK: they probably won't collide",
+        "printer_free = TRUE;"
+      ],
+      "requires": ["release"]
+    },
+    {
+      "id": "release", "line": 9, "main": false,
+      "title": "A lock you take must be given back",
+      "fixes": ["release(printer_lock);"],
+      "hacks": [],
+      "options": ["release(printer_lock);", "acquire(printer_lock);", "delete printer;"]
+    }
+  ],
+  "requires_note": "Thread A takes the lock... and never gives it back. Thread B waits forever. Release it at the end!",
+  "trace": [
+    [4, {"thread": "A", "printer_free": "TRUE"}, ""],
+    [4, {"thread": "B", "printer_free": "TRUE  (A hasn't set it yet!)"}, ""],
+    [5, {"thread": "A", "printer_free": "FALSE"}, ""],
+    [5, {"thread": "B", "printer_free": "FALSE"}, ""],
+    [6, {"thread": "A"}, "A: QUARTERLY REP"],
+    [6, {"thread": "B"}, "B: TPS COVER SHE"],
+    [6, {"thread": "A"}, "QBU:A TRPTSE RCLOYV ERREPS..."],
+    [6, {"thread": "B"}, "", "PRINTER JAM: both threads printed at once. The output is two documents, braided."]
+  ],
+  "fixed_trace": [
+    [3, {"thread": "A", "lock": "held by A"}, ""],
+    [3, {"thread": "B", "lock": "held by A  (B waits)"}, ""],
+    [4, {"thread": "A", "printer_free": "TRUE"}, ""],
+    [5, {"thread": "A", "printer_free": "FALSE"}, ""],
+    [6, {"thread": "A"}, "A: QUARTERLY REPORT ............ printed"],
+    [7, {"thread": "A", "printer_free": "TRUE"}, ""],
+    [9, {"thread": "A", "lock": "held by B"}, ""],
+    [4, {"thread": "B", "printer_free": "TRUE"}, ""],
+    [5, {"thread": "B", "printer_free": "FALSE"}, ""],
+    [6, {"thread": "B"}, "B: TPS COVER SHEET .............. printed"],
+    [7, {"thread": "B", "printer_free": "TRUE"}, ""],
+    [9, {"thread": "B", "lock": "free"}, ""]
+  ],
+  "hints": [
+    "Step through and watch the 'thread' variable. Both threads read printer_free before either changes it.",
+    "Checking a flag and then setting it is two steps, and the other thread can sneak in between. You need a lock.",
+    "Take the lock BEFORE checking (line 3: acquire(printer_lock);) and give it back at the end (line 9: release(printer_lock);)."
+  ],
+  "duck": [3, 4, 5, 9],
+  "pickups": [
+    {"type": "cigarette", "spot": "patio_ashtray"},
+    {"type": "coffee", "spot": "break_coffee"},
+    {"type": "books", "spot": "copy_fax"},
+    {"type": "duck", "spot": "supply_shelf"},
+    {"type": "headphones", "spot": "farm_c1"},
+    {"type": "pager", "spot": "server_rack"},
+    {"type": "floppy", "spot": "accounting_cab"},
+    {"type": "floppy", "spot": "lobby_bench"}
+  ],
+  "boss": {"speed": 2.35, "chase_speed": 3.5, "view_range": 10.5, "fov": 90, "elevator_every": [45, 65],
+    "tricks": ["phone", "meeting"], "catch_cost": 32, "compile_cost": 9, "regen": 0.2, "detect_mult": 1.0,
+    "chat_cooldown": 36, "phone_cost": 12},
+  "npc_hint_topic": "l5"
+}

@@ -123,7 +123,7 @@ func _walk(delta: float) -> void:
 		_regen(delta)
 	stamina = minf(stamina, max_stamina())
 	var moving := dir.length() > 0.1
-	noise_radius = (7.5 if is_running else 2.2) if moving else 0.0
+	noise_radius = ((7.5 if is_running else 2.2) if moving else 0.0) * Progress.noise_mult()
 	if moving:
 		if not tank_controls or autopilot != Vector3.ZERO:
 			model.face_dir(dir, delta, 12.0)

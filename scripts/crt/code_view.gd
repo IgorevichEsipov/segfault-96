@@ -6,6 +6,7 @@ extends Control
 signal line_clicked(line: int)
 signal gutter_clicked(line: int)
 signal line_double_clicked(line: int)
+signal glitch_clicked(id: String)
 
 const LH := 12
 const GUTTER := 34
@@ -17,6 +18,32 @@ var crash_line := -1
 var breakpoints := {}
 var duck_lines: Array = []
 var scroll_x := 0
+# anomalies (hidden side quest) and skill markers
+var glitch_line := -1
+var glitch_text := ""
+var glitch_t := 0.0
+var glitch_id := ""
+var anomaly_line := -1      # index of a manifested extra line (1-based), -1 if none
+var omen := false          # Read Between the Lines: faint '?' before an anomaly surfaces
+var flag_line := -1        # Pattern Recognition III: the guilty line
+const JUNK := "#@%&*?!/\\|"
+
+
+func glitch(line: int, text: String, secs: float, id: String) -> void:
+	glitch_line = line
+	glitch_text = text
+	glitch_t = secs
+	glitch_id = id
+
+
+func _process(delta: float) -> void:
+	if glitch_t > 0.0:
+		glitch_t -= delta
+		if glitch_t <= 0.0:
+			glitch_line = -1
+		queue_redraw()
+	elif anomaly_line > 0 or omen:
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -51,8 +78,28 @@ func _draw() -> void:
 		if modified:
 			draw_string(mono, Vector2(14, y + 9), "*", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(0, 128, 0))
 		var t: String = lines[i]
+		if ln == flag_line:
+			draw_string(mono, Vector2(26, y + 9), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(200, 0, 0))
+		if ln == glitch_line and glitch_t > 0.0:
+			_draw_corrupt(mono, glitch_text, y, Color8(150, 0, 20), 0.06)
+			continue
+		if ln == anomaly_line:
+			draw_rect(Rect2(GUTTER, y, size.x - GUTTER - 2, LH), Color(0.0, 0.0, 0.0, 0.06 + 0.04 * sin(Time.get_ticks_msec() / 90.0)))
+			_draw_corrupt(mono, t, y, Color8(40, 90, 60) if ln != selected else WinTheme.LIGHT, 0.03)
+			continue
 		draw_string(mono, Vector2(GUTTER + 2 - scroll_x, y + 9), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
 			Color8(0, 110, 0) if (modified and text_col == WinTheme.DARK) else text_col)
+	if omen:
+		var oy := 4 + lines.size() * LH
+		draw_string(mono, Vector2(12, oy + 9), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.6, 0.6, 0.6, 0.35 + 0.3 * sin(Time.get_ticks_msec() / 120.0)))
+
+
+func _draw_corrupt(mono: Font, t: String, y: float, col: Color, junk: float) -> void:
+	var s := ""
+	for c in t:
+		s += JUNK[randi() % JUNK.length()] if (c != " " and randf() < junk) else c
+	var jx := float(randi() % 3 - 1)
+	draw_string(mono, Vector2(GUTTER + 2 - scroll_x + jx, y + 9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 
 
 func has_focus_line() -> bool:
@@ -79,6 +126,10 @@ func _gui_input(event: InputEvent) -> void:
 		if event.position.y > 4 + lines.size() * LH:
 			return
 		var ln := line_at(event.position)
+		if ln == glitch_line and glitch_t > 0.0:
+			glitch_clicked.emit(glitch_id)
+			glitch_t = 0.25
+			return
 		if event.position.x < GUTTER:
 			gutter_clicked.emit(ln)
 		elif event.double_click:

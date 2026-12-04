@@ -35,6 +35,8 @@ var _last_pos := Vector3.ZERO
 var rng := RandomNumberGenerator.new()
 var walk_speed := 1.5
 var chase_speed := 2.6
+var fury := false         # set by the office when patience is Furious or worse
+var _cued := false
 
 
 func setup(o: Node, w: OfficeWorld, p: Player, level_cfg: Dictionary) -> void:
@@ -114,13 +116,18 @@ func _perceive(delta: float) -> void:
 				rate *= 1.4
 			if p_state == "smoke":
 				rate *= 1.3
-			detection += rate * delta
+			detection += rate * delta * float(cfg.get("detect_mult", 1.0)) * Progress.detect_mult()
+			if detection > 0.4 and not _cued:
+				_cued = true
+				Audio.sfx("suspicion", -10.0, 1.2)   # audible warning before it's too late
 		elif player.noise_radius > 0.0 and dist < player.noise_radius * hear_mult():
 			detection += 0.12 * delta
 			if state == "patrol" or state == "pause":
 				_investigate(player.global_position)
 	if not sees_player:
-		detection -= 0.22 * delta
+		detection -= 0.3 * delta
+		if detection < 0.15:
+			_cued = false
 	detection = clampf(detection, 0.0, 1.05)
 	peak = maxf(peak, detection)
 	if detection <= 0.0 and peak > 0.45:
@@ -246,6 +253,8 @@ func _player_can_see_me() -> bool:
 
 
 func _move_dir(dir: Vector3, spd: float, delta: float) -> void:
+	if fury:
+		spd *= 1.15
 	velocity.x = dir.x * spd
 	velocity.z = dir.z * spd
 	velocity.y = 0

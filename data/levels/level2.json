@@ -76,6 +76,6 @@
     {"type": "floppy", "spot": "bath_sink"},
     {"type": "floppy", "spot": "break_table"}
   ],
-  "boss": {"speed": 1.8, "chase_speed": 2.9, "view_range": 8.5, "fov": 76, "elevator_every": [65, 100], "tricks": ["phone"]},
+  "boss": {"speed": 1.8, "chase_speed": 2.9, "view_range": 8.5, "fov": 76, "elevator_every": [65, 100], "tricks": ["phone"], "catch_cost": 20, "compile_cost": 5, "regen": 0.38, "detect_mult": 0.8, "chat_cooldown": 60, "phone_cost": 8},
   "npc_hint_topic": "l2"
 }

@@ -1,0 +1,64 @@
+{
+  "_comment": "Hidden side quest 'THE ARCHIVE'. Per level: a code line that briefly changes (click it while it's wrong), a short screen glitch, an anomalous line that manifests at the end of the listing (fix it for bonus XP + Cipher points), office sightings and mail from nobody. Fragments slowly reveal (1) what Meridian Business Systems does with people and (2) what Mr. Kowalski is.",
+  "fragments": {
+    "f1": "INVOICE #6 is not garbage. The 'random' amount is a customer number. The customer is MERIDIAN ARCHIVE. Item: one (1) employee. Status: retained.",
+    "f2": "For one frame the output window printed: WHY DOES INVOICE #6 HAVE YOUR NAME ON IT",
+    "f3": "archive.bill() has run every night since 1971. The ledger has 214 entries. Every one is a former employee.",
+    "f4": "The overnight fax queue is never empty. At 3:00 AM a fax goes out addressed to SUPERVISOR.DAEMON. Nobody sends it.",
+    "f5": "The faxes are performance reviews. Written in advance. Dated next week. One of them is yours.",
+    "f6": "SUPERVISOR.DAEMON assigns tasks in a loop whose exit condition was changed from 8 hours to 24 in 1983. Nobody is allowed to go home.",
+    "f7": "Personnel file: KOWALSKI. Born 01/01/1900 (a default date). Hired 1971. Badge photo: identical every year. No death date. No birth certificate. No home address.",
+    "f8": "For a single frame in the hallway, Mr. Kowalski had no face. Just a cursor, blinking where his eyes should be.",
+    "f9": "PENSION.BAS has a special case for him: he never ages. He was never born. He was INSTALLED.",
+    "f10": "The heap never shrinks because nothing is ever released. 214 allocations tagged 'employee'. None freed.",
+    "f11": "Mail from nobody: 'we are still here. we still work. the hum in the server closet is us typing. please free us.'",
+    "f12": "A Performance Review doesn't fire you. It RETAINS you. Your process keeps running in the closet, on the night shift, forever.",
+    "f13": "Two processes fight over the printer. One is you. The other is printing a manager, page by page. Job owner: KOWALSKI.EXE (PID 1971).",
+    "f14": "KOWALSKI.EXE - Supervisor Daemon v1.0. Author: F. (1971). Purpose: 'keeps them working'. Frank wrote him. Meridian never turned him off. Every deadline is his heartbeat.",
+    "fq": "Asked for his employee number, Mr. Kowalski answered in a voice that came from the server closet: 1971."
+  },
+  "levels": {
+    "1": {
+      "glitch_lines": [{"id": "f1", "line": 2, "text": "invoices = load(\"INVOICES.DAT\");  // 6 invoices. one is for the ARCHIVE"}],
+      "screen": [{"id": "f2", "flash": "WHY DOES INVOICE #6 HAVE YOUR NAME ON IT"}],
+      "anomaly": {"id": "f3", "text": "archive.bill(employee_id);  // DO NOT REMOVE", "fix": "// archive.bill(employee_id);",
+        "options": ["archive.bill(employee_id * 2);", "// archive.bill(employee_id);", "archive.bill(KOWALSKI);"], "xp": 60, "cp": 1},
+      "events": 2
+    },
+    "2": {
+      "glitch_lines": [{"id": "f4", "line": 5, "text": "    fax = queue_next();  // to: SUPERVISOR.DAEMON  (03:00)"}],
+      "screen": [{"id": "f5", "flash": "PAGES RECEIVED: YOUR PERFORMANCE REVIEW (DRAFT 1 OF 9999)"}],
+      "anomaly": {"id": "f6", "text": "while (employee.hours < 24) assign(employee, task);", "fix": "while (employee.hours < 8) assign(employee, task);",
+        "options": ["while (employee.hours < 25) assign(employee, task);", "while (employee.hours < 8) assign(employee, task);", "while (TRUE) assign(employee, task);"], "xp": 70, "cp": 1},
+      "events": 3
+    },
+    "3": {
+      "glitch_lines": [{"id": "f7", "line": 4, "text": "LET born = 1900   ' K. (supervisor): no death date on file"}],
+      "screen": [{"id": "f9s", "flash": "AGE OF KOWALSKI: 0   0   0   0   0   0   0"}],
+      "sighting": {"id": "f8"},
+      "anomaly": {"id": "f9", "text": "IF name$ = \"KOWALSKI\" THEN age = 0   ' never ages", "fix": "IF name$ = \"KOWALSKI\" THEN age = year - 1900",
+        "options": ["IF name$ = \"KOWALSKI\" THEN age = -1", "IF name$ = \"KOWALSKI\" THEN age = year - 1900", "IF name$ = \"DEV\" THEN age = 0"], "xp": 80, "cp": 1},
+      "events": 3
+    },
+    "4": {
+      "glitch_lines": [{"id": "f10", "line": 4, "text": "    row = malloc(128);  // reserved: employee #214"}],
+      "screen": [{"id": "f10s", "flash": "214 PROCESSES RETAINED   0 RELEASED"}],
+      "email": {"id": "f11", "from": "root@archive", "subject": "(no subject)", "body": "we are still here.\nwe still work.\nthe hum in the server closet is us typing.\n\nplease free us."},
+      "sighting": {"id": "f8"},
+      "anomaly": {"id": "f12", "text": "archive.retain(employee);", "fix": "archive.release(employee);",
+        "options": ["archive.retain(employee, FOREVER);", "archive.release(employee);", "archive.retain(KOWALSKI);"], "xp": 90, "cp": 1},
+      "events": 4
+    },
+    "5": {
+      "glitch_lines": [{"id": "f13", "line": 6, "text": "    print_job(my_job);  // job owner: KOWALSKI.EXE (PID 1971)"}],
+      "screen": [{"id": "f13s", "flash": "PRINTING: SUPERVISOR (PAGE 39 OF 40)"}],
+      "email": {"id": "f11", "from": "root@archive", "subject": "he is almost finished", "body": "page 39 of 40.\nwhen the last page prints he will not need the elevator anymore.\n\nyou have root.\nuse it."},
+      "sighting": {"id": "f8"},
+      "anomaly": {"id": "f14", "text": "spawn(SUPERVISOR, body=TRUE);  // F. 1971", "fix": "// spawn(SUPERVISOR, body=TRUE);",
+        "options": ["spawn(SUPERVISOR, body=TRUE, faster=TRUE);", "// spawn(SUPERVISOR, body=TRUE);", "spawn(DEV, body=FALSE);"], "xp": 150, "cp": 0,
+        "requires_skill": "root"},
+      "events": 5
+    }
+  },
+  "finale": "You commented out the spawn call.\n\nThe next morning, the elevator doesn't DING.\nThe server closet is quiet for the first time since 1971.\nFrank leaves a coffee on your desk. He doesn't say anything. He doesn't have to.\n\n(THE ARCHIVE - all fragments recovered.)"
+}

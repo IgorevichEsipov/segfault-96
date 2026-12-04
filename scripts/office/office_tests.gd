@@ -20,6 +20,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _anims(o)
 		"cast":
 			await _cast(o)
+		"m8":
+			await _m8(o)
 		"m6":
 			await _m6(o)
 		"pause":
@@ -212,7 +214,8 @@ static func _m4(o: Office) -> void:
 	await advance_dialog(o)
 	check(o.catches == 1, "caught once (catches=%d)" % o.catches)
 	check(o.impossible_tasks.size() == 1, "impossible task added: %s" % str(o.impossible_tasks))
-	check(o.time_left < t0 - 40, "timer shortened (%.1f -> %.1f)" % [t0, o.time_left])
+	check(o.time_left < t0 - 15, "timer shortened (%.1f -> %.1f)" % [t0, o.time_left])
+	check(o.patience < 100.0 and o.patience > 80.0, "caught: patience dented then partly recovered by an apology (%.0f)" % o.patience)
 	# hiding: boss walks right past the lobby plant
 	await wait(o, 1.0)
 	await teleport(o, Vector3(-15.0, 0, 11.0))
@@ -240,7 +243,7 @@ static func _m4(o: Office) -> void:
 	check(o.dodges == d0 + 1, "dodge rewarded (+15 s)")
 	o._unhide()
 	# a hard catch at the desk for the phone trick is exercised in m6; three catches = review
-	o.catches = 2
+	o.patience = 5.0
 	b.immunity = 0.0
 	await teleport(o, Vector3(-11.0, 0, 7.0), Vector3(-1, 0, 0))
 	b.global_position = Vector3(-12.5, 0, 7.0)
@@ -253,7 +256,7 @@ static func _m4(o: Office) -> void:
 			break
 	await advance_dialog(o)
 	await Game.get_tree().create_timer(1.0).timeout
-	check(Game.main.screen is BSOD, "third catch ends the level (Performance Review BSOD)")
+	check(Game.main.screen is BSOD, "patience exhausted ends the level (Performance Review BSOD)")
 	await Game.screenshot("m4_bsod")
 	# a drifting analog stick must not dismiss the BSOD
 	var jm := InputEventJoypadMotion.new()
@@ -380,7 +383,8 @@ static func _m7(o: Office) -> void:
 	await Game.get_tree().create_timer(3.0).timeout
 	check(Game.main.screen is ReportCard, "L%d: report card shown" % lv)
 	await Game.screenshot("m7_l%d_report" % lv)
-	if lv < 3:
+	check(int(Game.save.xp) > 0, "L%d: XP awarded (total %d, career level %d)" % [lv, int(Game.save.xp), Progress.career_level()])
+	if lv < Game.LEVEL_COUNT_PLAYABLE:
 		Game.main.start_level(lv + 1)
 	else:
 		Game.main.show_demo_end()
@@ -430,6 +434,92 @@ static func _m6(o: Office) -> void:
 	o.enter_crt()
 	await wait(o, 3.0)
 	check(o.state == "crt" and Audio.lowpass.cutoff_hz < 1500.0, "CRT muffles music (%.0f Hz)" % Audio.lowpass.cutoff_hz)
+
+
+## Progression, the patience system and the hidden side quest.
+static func _m8(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	Game.save.sp = 4
+	check(Progress.buy("speed") and Progress.buy("thick") and Progress.buy("sneak"), "skills bought with SP")
+	check(Progress.speed_mult() > 1.2 and Progress.patience_loss_mult() < 0.9 and Progress.detect_mult() < 0.9, "skill effects active")
+	check(not Progress.can_buy("between"), "hidden skills locked before any anomaly")
+	var lv0 := Progress.career_level()
+	var msgs := Progress.add_xp(400)
+	check(Progress.career_level() > lv0 and msgs.size() > 0 and int(Game.save.sp) >= 1, "XP -> promotion -> skill point (%s)" % str(msgs))
+	# patience tiers
+	o.change_patience(-50.0, "test")
+	check(o.tier == "Irritated" or o.tier == "Furious", "patience loss moves tier (%s, %.0f)" % [o.tier, o.patience])
+	o.change_patience(-30.0, "test")
+	await wait(o, 0.3)
+	check(o.boss.fury and o.tier in ["Furious", "Final Warning"], "furious boss walks faster (%s)" % o.tier)
+	await shot(o, "m8_hud_furious")
+	# a caught player who claims a fix they didn't make loses more
+	o.patience = 70.0
+	o._update_tier()
+	o.boss.arrive_by_elevator()
+	var p0 := o.patience
+	o._on_caught()
+	await advance_dialog(o, 2)
+	check(o.patience < p0, "bluffing about a fix backfires (%.0f -> %.0f)" % [p0, o.patience])
+	check(o.patience > 0.0 and Game.main.screen == o, "one catch is survivable")
+	o.boss.leave_and_return()
+	o.boss.elevator_timer = 999.0
+	# desk regeneration
+	await teleport(o, o.world.player_desk.interact_pos)
+	o.enter_crt()
+	await wait(o, 2.2)
+	var p1 := o.patience
+	await wait(o, 2.0)
+	check(o.patience > p1, "working at the desk restores patience (%.1f -> %.1f)" % [p1, o.patience])
+	click_msgbox(o)
+	var ide := o.desktop.ide()
+	var m := o.mystery
+	# 1) a code line briefly changes
+	m.queue = [{"t": 0.0, "kind": "line"}]
+	await wait(o, 0.6)
+	check(ide.code.glitch_line > 0, "a line of code changes for a moment (line %d)" % ide.code.glitch_line)
+	await Game.screenshot("m8_glitch_line")
+	var xp0 := int(Game.save.xp)
+	ide.code.glitch_clicked.emit(ide.code.glitch_id)
+	check("f1" in Game.save.lore and int(Game.save.xp) > xp0, "clicking it records a fragment + XP")
+	# 2) screen glitch
+	m.queue = [{"t": 0.0, "kind": "screen"}]
+	await wait(o, 2.6)
+	await Game.screenshot("m8_screen_glitch")
+	await wait(o, 3.0)
+	check("f2" in Game.save.lore, "screen glitch witnessed")
+	# 3) the anomalous line manifests; fix it through the real editor
+	m.manifest_timer = 0.0
+	await wait(o, 0.5)
+	check(ide.anomaly_visible, "anomalous line manifests at the end of the listing")
+	await Game.screenshot("m8_anomaly")
+	ide.code.selected = ide.code.anomaly_line
+	ide._open_editor()
+	await wait(o, 0.3)
+	var cp0 := int(Game.save.cp)
+	for le in o.desktop.overlay_layer.find_children("*", "LineEdit", true, false):
+		le.text = m.lv.anomaly.fix
+		le.text_submitted.emit(le.text)
+	await wait(o, 0.5)
+	check("f3" in Game.save.lore and int(Game.save.cp) == cp0 + 1, "fixing the anomaly: fragment + Cipher point")
+	check(not ide.anomaly_visible, "the anomaly is gone")
+	click_msgbox(o)
+	check(Progress.can_buy("between"), "hidden skill tree unlocked by Cipher")
+	o.desktop.open_app("notes")
+	await shot(o, "m8_notes")
+	o.desktop.open_app("career")
+	await shot(o, "m8_career")
+	o.exit_crt()
+	await wait(o, 0.5)
+	o.boss.arrive_by_elevator()
+	o.boss.global_position = o.player.global_position + Vector3(2.5, 0, 0)
+	o.boss.immunity = 30.0
+	o.boss.state = "pause"
+	o.boss.pause_t = 30.0
+	await wait(o, 0.3)
+	o.boss_flicker()
+	await wait(o, 0.05)
+	await Game.screenshot("m8_flicker")
 
 
 ## Line-up of the whole cast plus head close-ups (model / face-texture check).
