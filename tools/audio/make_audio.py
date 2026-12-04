@@ -329,6 +329,17 @@ def sfx_bank():
     S["kb_space"] = clicky(200, thock_f=135, ping_scale=0.85, loud=1.1, stab=True, up_at=0.13)
     S["kb_enter"] = clicky(300, thock_f=165, ping_scale=0.9, loud=1.2, stab=True, up_at=0.12)
     S["key"] = S["kb_1"]
+    # hidden side quest: a dirty bit-crushed signal tear with a buried low tone
+    x = t(0.6)
+    crush = np.round(noise(len(x)) * 3) / 3
+    gate = (np.sin(2 * np.pi * 23 * x) > 0.2).astype(float)
+    S["glitch"] = (fft_filter(crush, lo=300, hi=6000) * gate * 0.35 + np.sin(2 * np.pi * 55 * x) * 0.3
+                   + np.sign(np.sin(2 * np.pi * 1971 * x)) * 0.05 * (x > 0.35)) * np.sin(np.pi * x / 0.6)
+    # suspicion sting: two low muted notes, a semitone apart ("hm?")
+    x = t(0.5)
+    s1 = np.sin(2 * np.pi * mtof(46) * x) * np.exp(-x * 6) * (x < 0.22)
+    s2 = np.sin(2 * np.pi * mtof(47) * x) * np.exp(-np.maximum(0, x - 0.2) * 5) * (x >= 0.2)
+    S["suspicion"] = fft_filter(s1 + s2 + 0.3 * np.sign(s1 + s2) * 0.2, hi=1200) * 0.7
     S["error"] = np.concatenate([tone(mtof(81), .14, "square", 8), tone(mtof(76), .3, "square", 7)]) * 0.45
     S["ding_ui"] = tone(mtof(84), .35, "sine", 9) * 0.5
     S["success"] = np.concatenate([tone(mtof(n), .09 if i < 3 else .45, "sine", 6) for i, n in enumerate((72, 76, 79, 84))]) * 0.5

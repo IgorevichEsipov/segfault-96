@@ -1,0 +1,85 @@
+{
+  "id": 4,
+  "title": "Leaky Abstractions",
+  "file": "REPORT.C",
+  "time_limit": 315,
+  "clock_start_min": 960,
+  "ticket": {
+    "from": "Linda (Accounting)",
+    "subject": "the sales report ate all the memory again",
+    "body": "Dev,\n\nThe nightly sales report prints five rows and then the machine says OUT OF MEMORY and the screen goes a color I didn't know screens could go.\n\nGary says it's a 'leak'. I put a bucket under the server. He says that's not how it works.\n\nDue at 5.\n\n- Linda\n\nP.S. Kowalski has been riding the elevator a LOT today. Like, a lot a lot."
+  },
+  "intro": "l4_intro",
+  "code": [
+    "// REPORT.C - nightly sales report",
+    "heap = 0;  // KB in use (limit: 640 KB, which ought to be enough)",
+    "for (r = 1; r <= rows; r++) {",
+    "    row = malloc(128);  // one 128 KB buffer per row",
+    "    fetch_row(r, row);",
+    "    print_row(row);",
+    "    // (nothing else happens here)",
+    "}",
+    "print(\"Report done. Heap in use: \", heap, \" KB\");"
+  ],
+  "bugs": [
+    {
+      "id": "main", "line": 7, "main": true,
+      "title": "Every row's buffer is allocated and never freed",
+      "fixes": ["    free(row);", "free(row);"],
+      "hacks": ["    if (heap > 600) reboot();  // HACK"],
+      "options": [
+        "    row = NULL;",
+        "    free(row);",
+        "    malloc(-128);  // give it back?",
+        "    if (heap > 600) reboot();  // HACK"
+      ]
+    },
+    {
+      "id": "nullcheck", "line": 4, "main": false,
+      "title": "malloc can fail; nobody checks",
+      "fixes": ["    row = malloc(128);  if (!row) break;"],
+      "hacks": [],
+      "options": ["    row = malloc(128);  if (!row) break;", "    row = malloc(128 * 2);  // extra, just in case"]
+    }
+  ],
+  "trace": [
+    [2, {"heap": "0 KB", "rows": "6"}, ""],
+    [3, {"r": "1"}, ""], [4, {"heap": "128 KB"}, ""], [6, {}, "Row 1: Doughnuts ........ $412"], [7, {}, ""],
+    [3, {"r": "2"}, ""], [4, {"heap": "256 KB"}, ""], [6, {}, "Row 2: Toner ............ $977"], [7, {}, ""],
+    [3, {"r": "3"}, ""], [4, {"heap": "384 KB"}, ""], [6, {}, "Row 3: Floppies (10pk) ... $85"], [7, {}, ""],
+    [3, {"r": "4"}, ""], [4, {"heap": "512 KB"}, ""], [6, {}, "Row 4: Modems ............ $1,340"], [7, {}, ""],
+    [3, {"r": "5"}, ""], [4, {"heap": "640 KB  (FULL)"}, ""], [6, {}, "Row 5: Mouse pads ........ $66"], [7, {}, ""],
+    [3, {"r": "6"}, ""],
+    [4, {"heap": "640 KB  (FULL)"}, "", "OUT OF MEMORY: malloc(128) failed. 5 buffers allocated, 0 freed."]
+  ],
+  "fixed_trace": [
+    [2, {"heap": "0 KB", "rows": "6"}, ""],
+    [3, {"r": "1"}, ""], [4, {"heap": "128 KB"}, ""], [6, {}, "Row 1: Doughnuts ........ $412"], [7, {"heap": "0 KB"}, ""],
+    [3, {"r": "2"}, ""], [4, {"heap": "128 KB"}, ""], [6, {}, "Row 2: Toner ............ $977"], [7, {"heap": "0 KB"}, ""],
+    [3, {"r": "3"}, ""], [4, {"heap": "128 KB"}, ""], [6, {}, "Row 3: Floppies (10pk) ... $85"], [7, {"heap": "0 KB"}, ""],
+    [3, {"r": "4"}, ""], [4, {"heap": "128 KB"}, ""], [6, {}, "Row 4: Modems ............ $1,340"], [7, {"heap": "0 KB"}, ""],
+    [3, {"r": "5"}, ""], [4, {"heap": "128 KB"}, ""], [6, {}, "Row 5: Mouse pads ........ $66"], [7, {"heap": "0 KB"}, ""],
+    [3, {"r": "6"}, ""], [4, {"heap": "128 KB"}, ""], [6, {}, "Row 6: Coffee (industrial) $2,210"], [7, {"heap": "0 KB"}, ""],
+    [9, {}, "Report done. Heap in use: 0 KB"]
+  ],
+  "hints": [
+    "Watch the heap variable as the loop runs. Does it ever go DOWN?",
+    "Every row calls malloc(128) but nothing ever hands that memory back. After 5 rows, 640 KB is gone.",
+    "Line 7 is an empty spot at the end of the loop body. Release the row's buffer there: free(row);"
+  ],
+  "duck": [4, 5, 6, 7],
+  "pickups": [
+    {"type": "cigarette", "spot": "patio_ashtray"},
+    {"type": "coffee", "spot": "break_coffee"},
+    {"type": "books", "spot": "supply_shelf"},
+    {"type": "duck", "spot": "lobby_bench"},
+    {"type": "headphones", "spot": "conf_table"},
+    {"type": "pager", "spot": "server_rack"},
+    {"type": "floppy", "spot": "copy_fax"},
+    {"type": "floppy", "spot": "bath_sink"}
+  ],
+  "boss": {"speed": 2.2, "chase_speed": 3.35, "view_range": 10.0, "fov": 86, "elevator_every": [50, 75],
+    "tricks": ["phone", "meeting"], "catch_cost": 28, "compile_cost": 8, "regen": 0.26, "detect_mult": 0.95,
+    "chat_cooldown": 42, "phone_cost": 10},
+  "npc_hint_topic": "l4"
+}

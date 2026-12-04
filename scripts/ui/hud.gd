@@ -90,13 +90,10 @@ func _draw() -> void:
 		"STAMINA", p.max_stamina() / 100.0)
 	_bar(Vector2(16, 106), 112, p.lungs / 100.0, Color(0.95, 0.45, 0.55), "LUNGS")
 	# bugs / strikes
-	_panel(Rect2(472, 8, 160, 40))
+	_panel(Rect2(472, 8, 160, 54))
 	_text(Vector2(480, 22), "BUGS FIXED %d/%d" % [office.bugs_fixed, office.bugs_total],
 		Color(0.5, 1, 0.5) if office.build_green else Color(1, 0.9, 0.5))
-	var strikes := "STRIKES "
-	for i in 3:
-		strikes += "X " if i < office.catches else "- "
-	_text(Vector2(480, 40), strikes, Color(1, 0.45, 0.4) if office.catches > 0 else Color(0.8, 0.8, 0.9))
+	_patience(Vector2(480, 40))
 	# active effects + inventory
 	var y: float = 440.0 - 18.0 * office.effects.size()
 	for k in office.effects:
@@ -111,6 +108,9 @@ func _draw() -> void:
 	_panel(Rect2(8, 454, 236, 18), 0.5)
 	_text(Vector2(14, 467), inv, Color(0.9, 0.9, 1.0), 11, "ui")
 	_text(Vector2(254, 467), "HINT LV %d" % office.hint_level(), Color(0.6, 0.85, 1.0), 11, "ui")
+	_panel(Rect2(472, 454, 160, 18), 0.5)
+	_text(Vector2(478, 467), "CAREER LV %d  XP %d%s" % [Progress.career_level(), int(Game.save.xp),
+		"  SP!" if int(Game.save.sp) > 0 else ""], Color(1, 0.9, 0.55), 11, "ui")
 	# detection eye
 	var b: Boss = office.boss
 	if b and b.detection > 0.01:
@@ -137,6 +137,25 @@ func _draw() -> void:
 	_draw_common()
 
 
+const TIER_COL := {"Calm": Color(0.45, 0.9, 0.55), "Irritated": Color(1.0, 0.85, 0.35),
+	"Furious": Color(1.0, 0.45, 0.25), "Final Warning": Color(1.0, 0.15, 0.15)}
+
+
+func _patience(p: Vector2) -> void:
+	var pt: float = office.patience
+	var tr: String = office.tier
+	var col: Color = TIER_COL.get(tr, Color.WHITE)
+	if tr == "Final Warning" and int(_blink * 4) % 2 == 0:
+		col = Color(1, 0.8, 0.8)
+	_text(p, "PATIENCE", Color(0.85, 0.88, 1.0), 11, "ui")
+	var r := Rect2(p + Vector2(56, -8), Vector2(88, 8))
+	draw_rect(r, Color(0, 0, 0, 0.7))
+	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(86 * pt / 100.0, 6)), col)
+	for mark in [60.0, 35.0, 15.0]:
+		draw_rect(Rect2(r.position + Vector2(1 + 86 * mark / 100.0, 0), Vector2(1, 8)), Color(1, 1, 1, 0.5))
+	_text(p + Vector2(0, 14), tr.to_upper(), col)
+
+
 func _draw_crt_overlay() -> void:
 	# small boss proximity warning in the corner while at the CRT
 	var b: Boss = office.boss
@@ -146,6 +165,9 @@ func _draw_crt_overlay() -> void:
 			var a := 0.5 + 0.5 * sin(_blink * 10.0)
 			_panel(Rect2(440, 4, 196, 20), 0.75)
 			_text(Vector2(448, 18), "! FOOTSTEPS BEHIND YOU !", Color(1, 0.4 + a * 0.4, 0.3))
+	if office.state == "crt" and office.tier != "Calm":
+		_panel(Rect2(440, 416, 196, 32), 0.75)
+		_patience(Vector2(448, 430))
 	_draw_common()
 
 

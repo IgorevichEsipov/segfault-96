@@ -38,12 +38,28 @@
     "phone": "*RING RING* Your desk phone! Kowalski is 'just checking you're at your desk'. Get there!",
     "phone_miss": "You weren't at your desk. Kowalski is coming over to find out why.",
     "meeting": "INTERCOM: 'Surprise all-hands quick-sync! Mr. Kowalski is personally collecting attendees.' Hide!",
+    "recover": {
+      "prompt": "(Say something. Carefully.)",
+      "honest": {"text": "You're right. It won't happen again.", "reply": ["...Good. Honesty. I can work with honesty.", "Don't make me walk over here again."]},
+      "synergy": {"text": "I was syncing with Accounting. Synergy-wise.", "win": ["SYNERGY! Finally. Someone who GETS it.", "Carry on. Synergize. Proactively."], "lose": ["Don't you dare synergy ME.", "I invented that word. In a seminar. In 1987."]},
+      "claim": {"text": "I just fixed a critical bug, actually.", "true": ["Oh. Well. That's... good. That's very good.", "Carry on, then. Quietly."], "false": ["There is no fix. I check the logs.", "I AM the logs."]},
+      "root": {"text": "What's your employee number, Mr. Kowalski?", "reply": ["...", "M Y   E M P L O Y E E   N U M B E R   I S   1 9 7 1.", "...What were we talking about? Back to work."]}
+    },
+    "tiers": {
+      "Irritated": "Mr. Kowalski's patience is wearing thin. (Fix bugs and lay low to win it back.)",
+      "Furious": "Mr. Kowalski is FURIOUS. He's walking faster. Don't get caught again.",
+      "Final Warning": "FINAL WARNING. HR has been cc'd. One more slip and it's your Performance Review.",
+      "calmer": "Mr. Kowalski seems calmer."
+    },
+    "hr_warning": "FINAL WRITTEN WARNING\n\nPer company policy 7.1.1971, your supervisor has requested a Performance Review. It will be scheduled at the next infraction.\n\nPlease remember: Meridian Business Systems is a family. Families are forever.\n\n- Human Resources",
     "review": "After careful consideration, management has decided to transition your role into an exciting opportunity elsewhere.\n\nPlease return your badge, your stapler, and your dreams to HR."
   },
   "intros": {
     "l1_intro": {"speaker": "linda", "lines": ["*RING RING* ...Dev? It's Linda. From Accounting. Down the hall. The one you never visit.", "Your invoice program is printing ghost invoices again. Five real ones, then a sixth one for minus thirty-one grand. Then it crashes.", "Books close at 5:00. Kowalski's walking the floor today. Bug ticket's in your Inbox. Go sit at your desk and LOOK busy. Or BE busy. Either."]},
     "l2_intro": {"speaker": "gary", "lines": ["*RING RING* Gary here. IT. Sector 7 of the LAN.", "The fax daemon is core dumping every morning when the overnight queue is empty. Smells like a wild pointer.", "Ticket's in your Inbox. Also, Kowalski bought a new phone. He WILL call your desk to check you're sitting at it. Be there when it rings."]},
-    "l3_intro": {"speaker": "frank", "lines": ["*RING RING* Kid. Frank.", "Payroll ran the year 2000 test. My pension report says I'm minus thirty-one years old. Which, frankly, I'd take.", "Fix PENSION.BAS before 5. And watch out: Kowalski's got a new trick. Surprise meetings. When the intercom goes, you HIDE."]}
+    "l3_intro": {"speaker": "frank", "lines": ["*RING RING* Kid. Frank.", "Payroll ran the year 2000 test. My pension report says I'm minus thirty-one years old. Which, frankly, I'd take.", "Fix PENSION.BAS before 5. And watch out: Kowalski's got a new trick. Surprise meetings. When the intercom goes, you HIDE."]},
+    "l4_intro": {"speaker": "linda", "lines": ["*RING RING* Dev. Linda. The sales report ran out of memory again.", "Gary says something 'never gets freed'. I said, sounds like everyone on this floor.", "Kowalski is riding that elevator like it's a carnival. Faster, more often. Watch yourself."]},
+    "l5_intro": {"speaker": "frank", "lines": ["*RING RING* ...Kid.", "The spooler. Two threads, one printer. Last night it printed something on its own. Forty pages. Same face on every page.", "Fix the race before 5. He's worse today. Shorter fuse, faster feet. And kid... if you see things in the code that shouldn't be there - don't look away."]}
   },
   "npcs": {
     "linda": {
@@ -70,7 +86,9 @@
       "level": {
         "1": "Is it fixed yet? No? Then why are you standing at my desk.",
         "2": "Gary's fax thing? He's been crying about it since 6 AM. Most emotion he's shown since the Doom shareware came out.",
-        "3": "Frank's pension report says he isn't born yet. Honestly? Explains a lot."
+        "3": "Frank's pension report says he isn't born yet. Honestly? Explains a lot.",
+        "4": "Did you know Kowalski's badge photo is the same in every yearbook since 1971? Same tie. Same mustache. I checked. I have time.",
+        "5": "I asked HR for Kowalski's personnel file. They said there isn't one. Then they asked why I wanted to know. Then they asked again. In unison."
       }
     },
     "gary": {
@@ -97,7 +115,9 @@
       "hints": {
         "1": ["Off-by-one. Classic fencepost error. N items means indices 0 to N-1.", "Set a breakpoint inside the loop and watch i. If i ever EQUALS count, you're reading memory you don't own."],
         "2": ["Uninitialized pointer. In C a local pointer starts as whatever garbage was on the stack. 0xCDCDCDCD in debug builds.", "Init it to NULL, THEN null-check it before you dereference. Two lines. Both matter."],
-        "3": ["Two-digit years. The banks are using 'windowing': pick a pivot, like 50.", "Below the pivot means 20xx, above means 19xx. Buys you fifty years. Then it's someone else's problem."]
+        "3": ["Two-digit years. The banks are using 'windowing': pick a pivot, like 50.", "Below the pivot means 20xx, above means 19xx. Buys you fifty years. Then it's someone else's problem."],
+        "4": ["Memory leak. Every malloc needs a matching free, or the heap only ever grows.", "Find where each row's buffer stops being useful and free it right there. End of the loop body."],
+        "5": ["Race condition. 'Check then set' is two steps; a second thread can slip in between.", "Wrap the critical section in a lock: acquire before you look at the flag, release after. Both. Always both."]
       }
     },
     "priya": {
@@ -153,7 +173,9 @@
       "hints": {
         "1": ["Fencepost error. Build a fence ten meters long with a post every meter, you need eleven posts.", "Your loop's got one post too many. Look at the comparison in the 'for' line."],
         "2": ["Never trust a variable you didn't set yourself. Same goes for people.", "Find the one that never gets a value when the queue is empty. Give it one up front."],
-        "3": ["We saved two bytes per date. TWO BYTES. Memory cost real money back then.", "Line 3 adds 1900 no matter what. Make it smarter about which century it's in."]
+        "3": ["We saved two bytes per date. TWO BYTES. Memory cost real money back then.", "Line 3 adds 1900 no matter what. Make it smarter about which century it's in."],
+        "4": ["Things you take, you give back. Memory. Staplers. People.", "That loop allocates and never frees. Line 7 is empty. Fill it."],
+        "5": ["Two men reach for the same door at once, kid, and somebody loses a finger.", "Lock first, look second, unlock last. I wrote a program in 1971 that never learned that. It still hasn't."]
       }
     },
     "vending": {

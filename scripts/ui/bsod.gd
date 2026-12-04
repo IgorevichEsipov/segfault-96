@@ -56,7 +56,7 @@ func _draw() -> void:
 		"*  Press T to return to the title screen.",
 		"*  Press CTRL+ALT+DEL to cry. You will lose any unsaved dignity.",
 		"",
-		"Error code: 0x0000C0FFEE (%s)" % ("TOO_MANY_STRIKES" if reason == "review" else "DEADLINE_MISSED"),
+		"Error code: 0x0000C0FFEE (%s)" % ("PATIENCE_EXHAUSTED" if reason == "review" else "DEADLINE_MISSED"),
 	])
 	var y := 140.0
 	for l in lines:

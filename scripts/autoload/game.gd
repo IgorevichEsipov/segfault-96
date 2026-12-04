@@ -2,13 +2,13 @@ extends Node
 ## Global game state: settings, save data, level progression, command-line test hooks.
 
 const SAVE_PATH := "user://segfault96_save.json"
-const LEVEL_COUNT_PLAYABLE := 3
+const LEVEL_COUNT_PLAYABLE := 5
 
 var settings := {
 	"music_vol": 0.75, "sfx_vol": 0.9, "scanlines": true, "dither": true,
 	"wobble": 1, "tank_controls": false, "fullscreen": false,
 }
-var save := {"unlocked": 1, "books": 0, "best": {}, "reputation": {}}
+var save := _default_save()
 var level_index := 1
 var args := {}           # parsed "--key=value" user args (after `--`)
 var main: Node = null    # scenes/main.tscn root
@@ -28,6 +28,11 @@ func _ready() -> void:
 			get_tree().quit(2))
 
 
+static func _default_save() -> Dictionary:
+	return {"unlocked": 1, "books": 0, "best": {}, "reputation": {},
+		"xp": 0, "sp": 0, "cp": 0, "skills": {}, "lore": []}
+
+
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
@@ -43,6 +48,10 @@ func load_game() -> void:
 		settings[k] = data.settings[k]
 	for k in data.get("save", {}):
 		save[k] = data.save[k]
+	var d := _default_save()
+	for k in d:
+		if not save.has(k):
+			save[k] = d[k]
 	save.unlocked = int(save.unlocked)
 	save.books = int(save.books)
 	Controls.load_from(data.get("bindings", {}))
@@ -56,7 +65,7 @@ func save_game() -> void:
 
 
 func wipe_progress() -> void:
-	save = {"unlocked": 1, "books": 0, "best": {}, "reputation": {}}
+	save = _default_save()
 
 
 func apply_settings() -> void:

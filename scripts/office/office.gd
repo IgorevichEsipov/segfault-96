@@ -66,6 +66,19 @@ var _sat_once := false
 var _hide_exit := Vector3.ZERO
 var _hide_t := 0.0
 var rng := RandomNumberGenerator.new()
+# manager patience (replaces the old three-strikes rule)
+var patience := 100.0
+var tier := "Calm"
+var boss_cfg: Dictionary = {}
+var forgiven_once := false
+var final_warned := false
+var green_rewarded := false
+var bonus_rewarded := 0
+# progression + hidden side quest
+var mystery: Mystery
+var extra_mail: Array = []
+var anomaly_xp := 0
+const TIERS := [[60.0, "Calm"], [35.0, "Irritated"], [15.0, "Furious"], [0.0, "Final Warning"]]
 var typist: AudioStreamPlayer3D
 var _type_t := 2.0
 var _type_burst := 0
@@ -87,6 +100,13 @@ func _ready() -> void:
 	_build_boss()
 	_build_interactables()
 	_spawn_pickups()
+	boss_cfg = level.get("boss", {})
+	if Progress.rank("tools") >= 1:
+		items.floppy += 1
+	mystery = Mystery.new()
+	add_child(mystery)
+	mystery.setup(self, level_index)
+	mystery.fragment_found.connect(_on_fragment)
 	if Game.args.has("autotest") and Game.args.autotest != "none":
 		OfficeTests.run(self, Game.args.autotest)
 	elif level.has("intro"):
@@ -255,7 +275,7 @@ func _set_fog(f: Array) -> void:
 
 # ------------------------------------------------------------------ queries used by the IDE / HUD
 func hint_level() -> int:
-	var lvl := 1 + int(Game.save.books) + bonus_hints + npc_hints
+	var lvl := 1 + int(Game.save.books) + bonus_hints + npc_hints + (1 if Progress.rank("pattern") >= 1 else 0)
 	if nicotine_active():
 		lvl += 1
 	return lvl
@@ -299,10 +319,18 @@ func refund(secs: float) -> void:
 func on_bug_progress(fixed_count: int, _total: int, main_ok: bool) -> void:
 	bugs_fixed = fixed_count
 	build_green = main_ok
+	if main_ok and not green_rewarded:
+		green_rewarded = true
+		change_patience(15.0, "Build is green")
+	var bonus := fixed_count - (1 if main_ok else 0)
+	while bonus_rewarded < bonus:
+		bonus_rewarded += 1
+		change_patience(8.0, "Clean code")
 
 
 func on_task_answered() -> void:
 	hud.popup("Task 'handled'", Color(0.7, 0.9, 1))
+	change_patience(10.0, "Email answered")
 
 
 func _refresh_ide() -> void:
@@ -325,6 +353,7 @@ func _process(delta: float) -> void:
 		_game_over("deadline")
 		return
 	_tick_effects(delta)
+	_tick_patience(delta)
 	_tick_tricks(delta)
 	_tick_barks(delta)
 	_tick_typist(delta)
@@ -371,6 +400,7 @@ func _tick_tricks(delta: float) -> void:
 				hud.toast("You picked up. \"Just making sure you're at your desk!\" *click*", 3.0)
 			elif phone_deadline <= 0.0:
 				hud.toast(dialog_data.boss.phone_miss, 4.0, Color(1, 0.6, 0.5))
+				change_patience(-float(boss_cfg.get("phone_cost", 8)), "Missed call")
 				boss.go_to_desk(world.player_desk.interact_pos)
 		else:
 			phone_timer -= delta
@@ -393,10 +423,13 @@ func _tick_tricks(delta: float) -> void:
 	chat_cooldown -= delta
 	if state == "crt" and boss.visible and chat_cooldown <= 0.0 and boss.state in ["patrol", "pause", "to_desk"]:
 		if boss.global_position.distance_to(world.player_desk.sit_pos) < 2.6:
-			chat_cooldown = 55.0
+			chat_cooldown = float(boss_cfg.get("chat_cooldown", 55))
 			boss.chat()
 			var lines: Array = dialog_data.boss.chats
-			apply_penalty(8.0, "Boss chat")
+			if build_green:
+				change_patience(5.0, "He likes what he sees")
+			else:
+				apply_penalty(8.0, "Boss chat")
 			desktop.msgbox("Mr. Kowalski (behind you)", lines[rng.randi() % lines.size()], "warn")
 
 
@@ -535,23 +568,71 @@ func _on_caught() -> void:
 		player.unhide()
 	if state == "crt":
 		exit_crt()
+	# Thick Skin III: the first slip each level is waved off
+	if Progress.rank("thick") >= 3 and not forgiven_once:
+		forgiven_once = true
+		await say_lines("boss", ["...Hm. Away from your desk.", "I'll let it slide. THIS time."])
+		boss.end_rant()
+		return
 	var rants: Array = dialog_data.boss.rants
 	var rant: Array = rants[rng.randi() % rants.size()]
 	var tasks: Array = dialog_data.boss.tasks
 	var task: String = tasks[rng.randi() % tasks.size()]
 	impossible_tasks.append({"text": task, "done": false})
-	apply_penalty(45.0, "Caught!")
+	apply_penalty(20.0, "Caught!")
+	var cost := float(boss_cfg.get("catch_cost", 20))
+	var lost := change_patience(-cost, "")
 	var lines := rant.duplicate()
-	if catches >= 3:
-		lines.append("That's THREE times today. My office. Now. Bring your badge.")
-	else:
-		lines.append("NEW TASK: \"%s\". It's in your Inbox. Reply before you submit ANYTHING." % task)
-	await say_lines("boss", lines)
+	lines.append("NEW TASK: \"%s\". It's in your Inbox. Reply before you submit ANYTHING." % task)
+	await say_lines("boss", lines, false)
+	if patience > 0.0:
+		await _recovery_talk(-lost)
+	dialog_box.close()
+	_end_dialog_state()
 	_refresh_ide()
-	if catches >= 3:
+	if patience <= 0.0:
 		_game_over("review")
 		return
 	boss.end_rant()
+
+
+## After a rant the player gets one line to defend themself; the right words win patience back.
+func _recovery_talk(lost: float) -> void:
+	var rc: Dictionary = dialog_data.boss.recover
+	var keys := ["honest", "synergy", "claim"]
+	if Progress.rank("root") > 0:
+		keys.append("root")
+	dialog_box.show_line("Dev", "", rc.prompt, _portrait("dev"), 1.0)
+	dialog_box.show_choices(keys.map(func(k): return rc[k].text))
+	var pick: String = keys[await dialog_box.choice_made]
+	var reply: Array = []
+	match pick:
+		"honest":
+			reply = rc.honest.reply
+			change_patience(lost * 0.4, "Apology accepted")
+		"synergy":
+			var win := rng.randf() < (0.65 if level_index % 2 == 1 else 0.35)
+			reply = rc.synergy.win if win else rc.synergy.lose
+			change_patience(lost * 0.7 if win else -5.0, "Synergy!" if win else "")
+		"claim":
+			var did := build_green or bugs_fixed > 0
+			reply = rc.claim["true"] if did else rc.claim["false"]
+			change_patience(lost * 0.8 if did else -8.0, "Good work noticed" if did else "")
+		"root":
+			reply = rc.root.reply
+			change_patience(lost, "")
+			boss_flicker()
+			if mystery and Progress.add_fragment("fq", 0):
+				mystery.fragment_found.emit("fq", mystery.data.fragments.fq)
+	for l in reply:
+		await say("boss", l)
+
+
+func _end_dialog_state() -> void:
+	if state == "dialog":
+		state = "office"
+	if player.state == "busy":
+		player.state = "walk"
 
 
 func _on_dodge() -> void:
@@ -559,6 +640,7 @@ func _on_dodge() -> void:
 		return
 	dodges += 1
 	time_left += 15.0
+	change_patience(3.0, "")
 	var lines: Array = dialog_data.boss.dodge
 	hud.popup("Dodged! +15 s", Color(0.5, 1, 0.6))
 	hud.toast("Kowalski: \"%s\"" % lines[rng.randi() % lines.size()], 2.5)
@@ -724,17 +806,16 @@ func say(id: String, text: String) -> void:
 	await dialog_box.line_done
 
 
-func say_lines(id: String, lines: Array) -> void:
+func say_lines(id: String, lines: Array, finish := true) -> void:
 	state = "dialog"
 	if player.state in ["walk", "smoke"]:
 		player.state = "busy"
 	for l in lines:
 		await say(id, l)
+	if not finish:
+		return
 	dialog_box.close()
-	if state == "dialog":
-		state = "office"
-	if player.state == "busy":
-		player.state = "walk"
+	_end_dialog_state()
 
 
 func _intro() -> void:
@@ -929,6 +1010,18 @@ func level_submit(stats: Dictionary) -> void:
 	stats.lungs = player.lungs
 	stats.level = level_index
 	stats.title = level.get("title", "")
+	stats.patience = patience
+	# XP: the fix itself, cleanliness, speed and keeping the boss happy
+	var xp := {"Bug fixed": 100 * level_index, "Bonus bugs": 40 * int(stats.bonus),
+		"No hacks": 30 if int(stats.hacks) == 0 else 0, "Time to spare": int(time_left / 5.0),
+		"Manager patience": int(patience / 4.0)}
+	var total := 0
+	for k in xp:
+		total += int(xp[k])
+	stats.xp = xp
+	stats.xp_total = total
+	stats.anomaly_xp = anomaly_xp
+	stats.promotions = Progress.add_xp(total)
 	print("[level] submitted ", stats)
 	state = "over"
 	desktop.active = false
@@ -946,3 +1039,104 @@ func _game_over(reason: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if Game.main and Game.main.has_method("game_over"):
 		Game.main.game_over(reason, dialog_data.boss.review if reason == "review" else "")
+
+
+# ------------------------------------------------------------------ manager patience
+## Change the boss's patience (negative = loss). Thick Skin scales losses. Returns the real change.
+func change_patience(d: float, why := "") -> float:
+	if d < 0.0:
+		d *= Progress.patience_loss_mult()
+	var before := patience
+	patience = clampf(patience + d, 0.0, 100.0)
+	var real := patience - before
+	if why != "" and absf(real) >= 1.0:
+		hud.popup("%s%d patience  %s" % ["+" if real > 0 else "", int(round(real)), why],
+			Color(0.55, 1, 0.7) if real > 0 else Color(1, 0.55, 0.4))
+	_update_tier()
+	return real
+
+
+func patience_tier() -> String:
+	for t in TIERS:
+		if patience >= t[0]:
+			return t[1]
+	return "Final Warning"
+
+
+func _update_tier() -> void:
+	var nt := patience_tier()
+	if nt == tier:
+		return
+	var rank_of := func(x: String) -> int:
+		for i in TIERS.size():
+			if TIERS[i][1] == x:
+				return i
+		return 0
+	var worse: bool = rank_of.call(nt) > rank_of.call(tier)
+	tier = nt
+	var tl: Dictionary = dialog_data.boss.tiers
+	if worse:
+		Audio.sfx("suspicion", -2.0)
+		hud.toast(tl.get(nt, nt), 4.0, Color(1, 0.55, 0.4))
+		if nt == "Final Warning" and not final_warned:
+			final_warned = true
+			extra_mail.append({"from": "Human Resources", "subject": "FINAL WRITTEN WARNING", "body": dialog_data.boss.hr_warning})
+			_refresh_ide()
+	else:
+		hud.toast(tl.calmer, 2.5, Color(0.6, 1, 0.7))
+	boss.fury = nt in ["Furious", "Final Warning"]
+
+
+func _tick_patience(delta: float) -> void:
+	var vs := {"Furious": 0.22, "Final Warning": 0.42}.get(tier, 0.0) as float
+	if vs > 0.0:
+		vs *= 0.75 + 0.25 * sin(Time.get_ticks_msec() / 250.0)
+	post_mat.set_shader_parameter("vignette", Color(0.6, 0.0, 0.0, vs))
+	# quietly working at your desk slowly earns his trust back
+	if state == "crt" and patience < 100.0:
+		var regen := float(boss_cfg.get("regen", 0.35)) * (1.5 if Progress.rank("thick") >= 2 else 1.0)
+		patience = minf(100.0, patience + regen * delta)
+		_update_tier()
+
+
+func on_bad_build() -> void:
+	change_patience(-float(boss_cfg.get("compile_cost", 5)), "Bad build")
+
+
+# ------------------------------------------------------------------ progression / side quest
+func on_promotions(msgs: Array) -> void:
+	for m in msgs:
+		Audio.sfx("success")
+		hud.toast(m + "\n(Spend skill points in CAREER.EXE on your desktop.)", 4.5, Color(1, 0.9, 0.5))
+	if msgs.size() > 0:
+		Game.save_game()
+
+
+func _on_fragment(_id: String, _text: String) -> void:
+	# deliberately quiet: no popup, just a flicker and a new file
+	hud.toast("(something was written to NOTES.TXT)", 2.2, Color(0.55, 0.7, 0.6))
+	desktop.refresh_icons()
+	Game.save_game()
+
+
+## For a moment you see what he really is.
+func boss_flicker() -> void:
+	if boss == null:
+		return
+	Audio.sfx("glitch", -6.0, 0.7)
+	var static_sight := Progress.rank("static") > 0
+	var tw := create_tween()
+	for i in 3:
+		tw.tween_callback(func():
+			boss.model.set_flash(1.0, Color(0.02, 0.02, 0.03))
+			post_mat.set_shader_parameter("glitch", 0.8)
+			if static_sight:
+				boss.bubble.text = "PID 1971"
+				boss.bubble.modulate = Color(0.4, 1, 0.6))
+		tw.tween_interval(0.07)
+		tw.tween_callback(func():
+			boss.model.set_flash(0.0)
+			post_mat.set_shader_parameter("glitch", 0.0))
+		tw.tween_interval(0.12)
+	if static_sight:
+		effects["pager"] = maxf(float(effects.get("pager", 0.0)), 5.0)

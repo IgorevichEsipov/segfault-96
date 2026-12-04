@@ -4,8 +4,9 @@ A PS1-style (1996) comedy about an overworked developer in a 90s office. Walk th
 collecting power-ups and hints, dodge your boss Mr. Kowalski, then sit at your CRT and fix
 the bug in a fake 90s desktop before the 5:00 PM deadline.
 
-Vertical slice: **3 playable levels** (off-by-one, null pointer, Y2K) out of an 8-level design
-(`data/levels/roadmap.json`).
+**5 playable levels** (off-by-one, null pointer, Y2K, memory leak, race condition) out of an
+8-level design (`data/levels/roadmap.json`), with steadily rising difficulty, a light RPG career
+progression, and a hidden side quest.
 
 ## Requirements
 
@@ -48,13 +49,30 @@ F10 step, Enter/double-click to edit, F7 compile, then Submit.
 3. Sit at your desk and debug: run, step, watch variables, edit, and compile. Wrong fixes cost
    20 s and show an "illegal operation" dialog.
 4. Avoid Mr. Kowalski. He has a vision cone that cubicle walls block, and he hears running and
-   coughing. Getting caught costs 45 s, earns a rant, and adds an "Impossible Task" you must
-   answer by email before submitting. Three catches ends the run (Performance Review BSOD).
-   Breaking line of sight after he's noticed you counts as a dodge (+15 s). Hide spots: under
-   empty desks, behind plants, in the supply closet, and in the bathroom stall.
+   coughing. A "?" and a low sting warn you while his suspicion builds. Hide spots: under empty
+   desks, behind plants, in the supply closet, and in the bathroom stall.
+   **Manager patience** (HUD meter, tiers Calm > Irritated > Furious > Final Warning) replaces
+   instant failure. Getting caught, bad builds and missed desk-phone calls cost patience; a
+   green build, clean bonus fixes, answering his emails, dodges, and simply working at your desk
+   win it back. When caught you get one line to defend yourself (an apology, a buzzword gamble,
+   or claiming a fix, which only works if you actually made one). Furious makes him faster and
+   reddens the screen edges; Final Warning brings an HR email. Patience at zero is the
+   Performance Review (BSOD). Every catch still costs 20 s and adds an "Impossible Task" email.
 5. Submit for a graded report card (time, wrong builds, hacks, bonus bugs, strikes, dodges).
 
-Boss escalation: level 2 adds desk-phone check-ins, and level 3 adds surprise meetings.
+**Difficulty ramp** (per-level `boss` block in `data/levels/levelN.json`): shorter deadlines,
+faster patrols with wider vision cones, more frequent elevator trips and interruptions, bigger
+patience costs and slower patience regeneration. Level 2 adds desk-phone check-ins, level 3
+surprise meetings.
+
+**Career progression** (`scripts/progress.gd`): each fix earns XP (the fix, bonus bugs, no hacks,
+time to spare, remaining patience). XP brings promotions (Junior Developer ... Legend of the 4th
+Floor), each worth a skill point to spend in CAREER.EXE on the desktop or from the report card:
+Speed Reader, Pattern Recognition, Thick Skin, Quiet Sneakers and Tool Upgrades (3 ranks each).
+
+**Something else.** Pay attention to the code. Sometimes it isn't quite what it was a second ago.
+(Spoilers: `data/mystery.json`. Fragments, a hidden skill branch bought with Cipher points, and a
+true ending on level 5.)
 
 Power-ups: cigarette (patio only; Nicotine Focus gives clearer hints and faster debugging but
 costs Lungs and max stamina, and makes you cough), coffee (speed, then jitters), vending snack
@@ -124,7 +142,8 @@ powershell -File tools/test/run_test.ps1 m7
 
 Available tests: `m1` (walk, cameras, FPS), `m3` (CRT debugging), `m4` (stealth), `m5` (dialog,
 power-ups, HUD), `m6` (audio), `m7` (plays all 3 levels), `pause`, `anims` (animation contact
-sheets), and `cast` (character line-up and face close-ups). Set `GODOT` to your Godot console executable first. Tests never touch your save file.
+sheets), `cast` (character line-up and face close-ups), and `m8` (career progression, the
+patience system and the hidden side quest). `m7` plays all five levels. Set `GODOT` to your Godot console executable first. Tests never touch your save file.
 
 ## Save data
 
@@ -140,7 +159,7 @@ Install the Godot 4.7.2 export templates (Editor > Manage Export Templates), add
 ## Known issues / cut scope
 
 - The photocopier hide-and-seek bonus mini-game was cut to keep the core loop solid.
-- Levels 4-8 are design stubs only (`data/levels/roadmap.json`).
+- Levels 6-8 are design stubs only (`data/levels/roadmap.json`).
 - The boss uses a hand-authored waypoint graph (no navmesh). In rare cases he may skip a
   blocked waypoint.
 - The muffled music is a live low-pass filter rather than a separate render.

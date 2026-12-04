@@ -21,6 +21,10 @@ var output: Array = []
 var compile_fails := 0
 var refundable := 0.0
 var duck_used := false
+var anomaly: Dictionary = {}
+var anomaly_visible := false
+var anomaly_t := 0.0
+var editing := false
 var built_once := false
 
 var code: CodeView
@@ -44,6 +48,11 @@ func setup(lv: Dictionary) -> void:
 		bug_by_line[int(b.line)] = b
 	trace = lv.get("trace", [])
 	_build_ui()
+	if Progress.rank("pattern") >= 2:
+		code.duck_lines = lv.get("duck", [])
+	var o := _o()
+	if o and o.get("mystery"):
+		code.glitch_clicked.connect(o.mystery.on_glitch_clicked)
 	_refresh()
 
 
@@ -65,7 +74,7 @@ func _build_ui() -> void:
 		btn[id] = b
 	code = CodeView.new()
 	code.position = Vector2(0, 27)
-	code.size = Vector2(size.x, maxf(9, original.size()) * CodeView.LH + 10)
+	code.size = Vector2(size.x, maxf(10, original.size() + 1) * CodeView.LH + 10)
 	code.lines = working
 	code.original = original
 	code.line_clicked.connect(func(l): code.selected = l; Audio.sfx("click", -12.0); code.queue_redraw())
@@ -186,10 +195,14 @@ func _reset_run() -> void:
 
 func _step_interval() -> float:
 	var o := _o()
-	return 0.16 if (o and o.nicotine_active()) else 0.4
+	return (0.16 if (o and o.nicotine_active()) else 0.4) / Progress.speed_mult()
 
 
 func _process(delta: float) -> void:
+	if anomaly_visible and not editing:
+		anomaly_t -= delta
+		if anomaly_t <= 0.0:
+			_hide_anomaly()
 	if not running:
 		return
 	run_timer -= delta
@@ -227,6 +240,10 @@ func _step() -> void:
 		code.exec_line = -1
 		out_box.append_text("[color=#ff5050]*** %s[/color]\n" % e[3])
 		_set_status("Program crashed at line %d." % int(e[0]))
+		if Progress.rank("pattern") >= 3 and not main_fixed:
+			for b in bugs:
+				if b.get("main", false):
+					code.flag_line = int(b.line)
 		Audio.sfx("error", -4.0)
 		pc = trace.size()
 	elif pc == trace.size() - 1:
@@ -260,6 +277,10 @@ func _open_editor() -> void:
 	if desktop == null:
 		return
 	var ln := code.selected
+	var is_anomaly := anomaly_visible and ln == code.anomaly_line
+	if ln > working.size() and not is_anomaly:
+		return
+	editing = true
 	Audio.sfx("click")
 	var blocker := Control.new()
 	blocker.size = Vector2(Desktop.W, Desktop.H)
@@ -273,7 +294,7 @@ func _open_editor() -> void:
 	l.position = Vector2(4, 2)
 	c.add_child(l)
 	var edit := LineEdit.new()
-	edit.text = working[ln - 1]
+	edit.text = anomaly.text if is_anomaly else working[ln - 1]
 	edit.position = Vector2(4, 16)
 	edit.size = Vector2(c.size.x - 8, 22)
 	c.add_child(edit)
@@ -284,17 +305,32 @@ func _open_editor() -> void:
 	list.position = Vector2(4, 58)
 	list.size = Vector2(c.size.x - 8, 108)
 	list.add_theme_font_override("font", WinTheme.font("mono"))
-	var opts := _options_for(ln)
-	for o in opts:
-		list.add_item(o)
+	var opts: Array = anomaly.options if is_anomaly else _options_for(ln)
+	var marked := _wizard_mark(ln, opts) if not is_anomaly else -1
+	for i in opts.size():
+		list.add_item(opts[i] + ("      <- Wizard: unlikely" if i == marked else ""))
 	list.item_selected.connect(func(i): edit.text = opts[i]; Audio.keyboard(0, -8.0))
 	c.add_child(list)
 	var done := func(apply: bool, revert: bool):
+		editing = false
+		if is_anomaly:
+			blocker.queue_free()
+			if apply and norm(edit.text) == norm(anomaly.fix):
+				var o := _o()
+				var a := anomaly
+				_hide_anomaly()
+				if o and o.get("mystery"):
+					o.mystery.on_anomaly_fixed(a)
+			elif apply:
+				Audio.sfx("glitch", -10.0, 1.4)
+				_set_status("The line slips out of your hands.")
+				_hide_anomaly()
+			return
 		if revert:
 			working[ln - 1] = original[ln - 1]
 		elif apply:
 			working[ln - 1] = edit.text.strip_edges(false, true)
-		code.lines = working
+		_sync_lines()
 		code.queue_redraw()
 		blocker.queue_free()
 		Audio.sfx("click")
@@ -312,6 +348,45 @@ func _open_editor() -> void:
 		b.pressed.connect(func(): done.call(a, r))
 		c.add_child(b)
 	edit.text_submitted.connect(func(_t): done.call(true, false))
+
+
+## Tool Upgrades III: point at one wrong suggestion.
+func _wizard_mark(ln: int, opts: Array) -> int:
+	if Progress.rank("tools") < 3 or not bug_by_line.has(ln):
+		return -1
+	var b: Dictionary = bug_by_line[ln]
+	for i in opts.size():
+		var ok := false
+		for f in b.fixes + b.get("hacks", []):
+			if norm(f) == norm(opts[i]):
+				ok = true
+		if not ok:
+			return i
+	return -1
+
+
+func manifest(a: Dictionary, secs: float) -> void:
+	anomaly = a
+	anomaly_visible = true
+	anomaly_t = secs
+	_sync_lines()
+
+
+func _hide_anomaly() -> void:
+	anomaly_visible = false
+	if code.selected > working.size():
+		code.selected = working.size()
+	_sync_lines()
+
+
+func _sync_lines() -> void:
+	if anomaly_visible:
+		code.lines = working + [anomaly.text]
+		code.anomaly_line = working.size() + 1
+	else:
+		code.lines = working
+		code.anomaly_line = -1
+	code.queue_redraw()
 
 
 func _options_for(ln: int) -> Array:
@@ -334,7 +409,7 @@ func _compile() -> void:
 	_set_status("Compiling %s..." % level.get("file", ""))
 	running = false
 	var o := _o()
-	var t := 3.0 * (0.5 if (o and o.nicotine_active()) else 1.0)
+	var t := 3.0 * Progress.compile_mult() * (0.5 if (o and o.nicotine_active()) else 1.0)
 	desktop.run_busy(t, "Compiling", _compile_done)
 
 
@@ -365,9 +440,11 @@ func _compile_done() -> void:
 	var o := _o()
 	if broken.size() > 0:
 		compile_fails += 1
-		refundable = 20.0
+		var pen := 10.0 if Progress.rank("tools") >= 2 else 20.0
+		refundable = pen
 		if o:
-			o.apply_penalty(20.0, "Bad fix!")
+			o.apply_penalty(pen, "Bad fix!")
+			o.on_bad_build()
 		_set_status("Build FAILED. -0:20 deadline penalty.")
 		var exe: String = level.get("file", "PROG").get_basename().to_upper()
 		desktop.msgbox(exe, "This program has performed an illegal operation and will be shut down.\n\n" +

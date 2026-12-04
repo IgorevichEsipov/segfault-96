@@ -80,6 +80,6 @@
     {"type": "floppy", "spot": "farm_c1"},
     {"type": "floppy", "spot": "supply_shelf"}
   ],
-  "boss": {"speed": 2.05, "chase_speed": 3.2, "view_range": 9.5, "fov": 82, "elevator_every": [55, 85], "tricks": ["phone", "meeting"]},
+  "boss": {"speed": 2.05, "chase_speed": 3.2, "view_range": 9.5, "fov": 82, "elevator_every": [55, 85], "tricks": ["phone", "meeting"], "catch_cost": 24, "compile_cost": 6, "regen": 0.32, "detect_mult": 0.9, "chat_cooldown": 50, "phone_cost": 9},
   "npc_hint_topic": "l3"
 }

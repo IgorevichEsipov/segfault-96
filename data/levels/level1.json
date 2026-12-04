@@ -83,6 +83,6 @@
     {"type": "floppy", "spot": "conf_table"},
     {"type": "floppy", "spot": "lobby_bench"}
   ],
-  "boss": {"speed": 1.5, "chase_speed": 2.6, "view_range": 7.5, "fov": 70, "elevator_every": [80, 120], "tricks": []},
+  "boss": {"speed": 1.5, "chase_speed": 2.6, "view_range": 7.5, "fov": 70, "elevator_every": [80, 120], "tricks": [], "catch_cost": 16, "compile_cost": 4, "regen": 0.45, "detect_mult": 0.7, "chat_cooldown": 70, "phone_cost": 6},
   "npc_hint_topic": "l1"
 }

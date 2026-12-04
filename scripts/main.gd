@@ -116,6 +116,11 @@ func show_demo_end() -> void:
 	txt += "\nBest ratings so far: "
 	for k in Game.save.best:
 		txt += "L%s %s   " % [k, Game.save.best[k].rating]
+	var m: Dictionary = Game.load_json("res://data/mystery.json")
+	if "f14" in Game.save.lore:
+		txt = str(m.finale) + "\n\n" + txt
+	elif Game.save.lore.size() > 0:
+		txt += "\n\nNOTES.TXT: %d of 15 fragments recovered. Something is still running in the server closet." % Game.save.lore.size()
 	var l := WinTheme.label(txt, "mono")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.position = Vector2(8, 8)

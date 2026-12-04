@@ -1,12 +1,12 @@
 {
-  "_comment": "Full 8-level design. Levels 1-3 are playable in the vertical slice; 4-8 are design stubs.",
+  "_comment": "Full 8-level design. Levels 1-5 are playable; 6-8 are design stubs.",
   "levels": [
     {"id": 1, "title": "Off By One", "bug": "Off-by-one error in a loop", "playable": true},
     {"id": 2, "title": "The Phantom Fax", "bug": "Uninitialized variable / null pointer crash", "playable": true},
     {"id": 3, "title": "Party Like It's 1900", "bug": "Y2K date bug", "playable": true},
-    {"id": 4, "title": "Leaky Abstractions", "bug": "Memory leak in a malloc loop", "playable": false,
+    {"id": 4, "title": "Leaky Abstractions", "bug": "Memory leak in a malloc loop", "playable": true,
      "pitch": "A report generator mallocs a buffer per row and never frees it. The heap meter in the IDE fills up as you step; free() in the right place."},
-    {"id": 5, "title": "PC LOAD LETTER", "bug": "Race condition in a printer queue", "playable": false,
+    {"id": 5, "title": "PC LOAD LETTER", "bug": "Race condition in a printer queue", "playable": true,
      "pitch": "Two threads both check 'printer free?' then print. Step the two threads in different orders to reproduce, then add a lock."},
     {"id": 6, "title": "Recursion (see: Recursion)", "bug": "Infinite recursion", "playable": false,
      "pitch": "An org-chart function calls itself for every manager, and the CEO manages himself. The call stack window grows until STACK OVERFLOW."},

@@ -60,6 +60,9 @@ func rebuild() -> void:
 		for t in o.impossible_tasks:
 			mails.append({"from": "Mr. Kowalski", "subject": "!! " + t.text, "task": t,
 				"body": "[b]%s[/b]\n\nNeed this ASAP. Reply to confirm you're on it.\n\n- K.\n\n[color=#808080]Sent from my desk. Which is right there. I could have just come over.[/color]" % t.text})
+	if o:
+		for em in o.extra_mail:
+			mails.append(em)
 	var tk: Dictionary = desktop.level.get("ticket", {}) if desktop else {}
 	if not tk.is_empty():
 		mails.append({"from": tk.from, "subject": tk.subject, "body": tk.body})
@@ -76,6 +79,8 @@ func _open(i: int) -> void:
 	current = i
 	Audio.sfx("click", -10.0)
 	var m: Dictionary = mails[i]
+	if m.has("id") and desktop and desktop.office and desktop.office.mystery:
+		desktop.office.mystery._found(m.id)
 	body.clear()
 	body.append_text("[b]From:[/b] %s\n[b]Subject:[/b] %s\n\n%s" % [m.from, m.subject, m.body])
 	_update_reply()
