@@ -28,18 +28,51 @@ def render(key):
                 o.animation_data.action = None
         elif o.type == "MESH" and not o.name.lower().startswith(key[:3]) and o.name != spec_name(key):
             o.hide_render = True             # bone-shape helper meshes from the importer
-    sc.render.engine = "BLENDER_WORKBENCH"
-    sh = sc.display.shading
-    sh.light = "STUDIO"
-    sh.color_type = "VERTEX"
-    sh.show_specular_highlight = False
-    sc.display.render_aa = "OFF"
+    # EEVEE with node materials: vertex colour x (face texture), so painted faces show up
+    engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
+    sc.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else "BLENDER_EEVEE_NEXT"
+    col_name = "Col"
+    for o in sc.objects:
+        if o.type == "MESH" and not o.hide_render and o.data.color_attributes:
+            col_name = o.data.color_attributes[0].name   # importer may rename COLOR_0
+    for mat in bpy.data.materials:
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfDiffuse")
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        vc.layer_name = col_name
+        col = vc.outputs["Color"]
+        name = mat.name.split(".")[0]
+        if name.startswith("tex_"):
+            img_path = os.path.join(K.TEXTURES, name[4:] + ".png")
+            if os.path.exists(img_path):
+                tex = nt.nodes.new("ShaderNodeTexImage")
+                tex.image = bpy.data.images.load(img_path)
+                tex.interpolation = "Closest"
+                mix = nt.nodes.new("ShaderNodeMix")
+                mix.data_type = "RGBA"
+                mix.blend_type = "MULTIPLY"
+                mix.inputs["Factor"].default_value = 1.0
+                nt.links.new(col, mix.inputs[6])
+                nt.links.new(tex.outputs["Color"], mix.inputs[7])
+                col = mix.outputs[2]
+        nt.links.new(col, bsdf.inputs["Color"])
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy = 3.0
+    sun.rotation_euler = (math.radians(55), 0, math.radians(25))
+    sc.collection.objects.link(sun)
     sc.render.resolution_x = sc.render.resolution_y = 96
     sc.render.resolution_percentage = 100
     sc.render.film_transparent = False
+    sc.render.filter_size = 0.0
     sc.world = bpy.data.worlds.new("w")
-    sc.world.color = BG[key]
-    sh.background_type = "WORLD"
+    sc.world.use_nodes = True
+    bg = sc.world.node_tree.nodes.get("Background")
+    bg.inputs["Color"].default_value = (*BG[key], 1.0)
+    bg.inputs["Strength"].default_value = 1.0
     sc.view_settings.view_transform = "Standard"
     cam_data = bpy.data.cameras.new("cam")
     cam_data.lens = 85

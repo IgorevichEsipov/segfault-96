@@ -1,8 +1,7 @@
 """Builds the six rigged characters (Dev, Boss, Linda, Gary, Priya, Frank).
 
-PS1-style segmented bodies: every body part is a low-poly box/ellipsoid rigidly bound to
-one bone (weight 1.0), so no weight painting is needed. All characters share one 11-bone
-skeleton and one animation set:
+Bodies come from human_body.py (lofted, smoothly skinned, painted faces). All characters
+share one 11-bone skeleton and one animation set:
     Idle, Walk, Run, Talk, Sit, Type, Smoke, Crouch, Rant
 Run:  blender -b -P tools/blender/build_characters.py [-- dev boss]
 """
@@ -15,203 +14,8 @@ import ps1kit as K  # noqa: E402
 FPS = 24
 
 
-# --------------------------------------------------------------------------- skeleton
-def skeleton(h):
-    """Bone name -> (head, tail, parent) in Godot space for a character of height scale h."""
-    y = lambda v: v * h  # noqa: E731
-    return {
-        "hips": ((0, y(0.95), 0), (0, y(1.08), 0), None),
-        "spine": ((0, y(1.08), 0), (0, y(1.45), 0), "hips"),
-        "head": ((0, y(1.47), 0), (0, y(1.75), 0), "spine"),
-        "arm_u.L": ((0.21, y(1.42), 0), (0.24, y(1.13), 0), "spine"),
-        "arm_l.L": ((0.24, y(1.13), 0), (0.26, y(0.86), 0), "arm_u.L"),
-        "arm_u.R": ((-0.21, y(1.42), 0), (-0.24, y(1.13), 0), "spine"),
-        "arm_l.R": ((-0.24, y(1.13), 0), (-0.26, y(0.86), 0), "arm_u.R"),
-        "leg_u.L": ((0.1, y(0.93), 0), (0.1, y(0.5), 0), "hips"),
-        "leg_l.L": ((0.1, y(0.5), 0), (0.1, y(0.07), 0), "leg_u.L"),
-        "leg_u.R": ((-0.1, y(0.93), 0), (-0.1, y(0.5), 0), "hips"),
-        "leg_l.R": ((-0.1, y(0.5), 0), (-0.1, y(0.07), 0), "leg_u.R"),
-    }
-
-
-def limb(m, bone, a, b, w, d, color):
-    """A box spanning from point a to point b (Godot space), bound to `bone`."""
-    a, b = Vector(a), Vector(b)
-    mid = (a + b) / 2
-    ln = (b - a).length
-    ang = math.degrees(math.atan2((b - a).x, -(b - a).y))  # tilt in the X/Y plane
-    m.group = bone
-    m.box(tuple(mid), (w, ln, d), color, rot=(0, 0, ang))
-
-
-# --------------------------------------------------------------------------- body
-def body(spec):
-    h = spec.get("h", 1.0)
-    g = spec.get("girth", 1.0)
-    sk = skeleton(h)
-    m = K.MB(spec["name"])
-    skin, hair = spec["skin"], spec["hair"]
-    shirt, pants, shoes = spec["shirt"], spec["pants"], spec["shoes"]
-    sleeve_l = spec.get("forearm", shirt)
-    shin_col = spec.get("shin", pants)
-    # pelvis + torso
-    m.group = "hips"
-    if spec.get("skirt"):
-        m.box((0, 0.86 * h, 0), (0.34 * g, 0.36 * h, 0.24 * g), spec["skirt"], top_scale=(0.85, 0.85))
-    else:
-        m.box((0, 0.98 * h, 0), (0.32 * g, 0.16 * h, 0.2 * g), pants)
-    m.group = "spine"
-    m.box((0, 1.26 * h, 0), (0.36 * g, 0.4 * h, 0.22 * g), shirt, top_scale=(1.12, 1.0),
-          colors=spec.get("torso_colors"))
-    # head
-    m.group = "head"
-    m.box((0, 1.49 * h, 0), (0.08, 0.07, 0.08), skin, skip=("py", "ny"))
-    hc = (0, 1.62 * h, 0.0)
-    m.sphere(hc, (0.105, 0.125, 0.11), skin, seg=8, rings=5, colors_fn=spec.get("hair_fn", default_hair(skin, hair)))
-    fz = 0.103
-    for sx in (-1, 1):
-        m.box((sx * 0.04, hc[1] + 0.02, fz), (0.024, 0.02, 0.01), "eye", skip=("nz",))
-    m.box((0, hc[1] - 0.06, fz - 0.004), (0.05, 0.012, 0.01), "lip", skip=("nz",))
-    m.box((0, hc[1] - 0.012, fz + 0.008), (0.022, 0.04, 0.03), skin, skip=("nz",))
-    # arms
-    for side in ("L", "R"):
-        ua_h, ua_t, _ = sk["arm_u." + side]
-        la_h, la_t, _ = sk["arm_l." + side]
-        limb(m, "arm_u." + side, ua_h, ua_t, 0.095, 0.095, shirt)
-        limb(m, "arm_l." + side, la_h, la_t, 0.08, 0.08, sleeve_l)
-        m.group = "arm_l." + side
-        m.box((la_t[0], la_t[1] - 0.05, 0.005), (0.075, 0.1, 0.06), skin)  # chunky hands
-        ul_h, ul_t, _ = sk["leg_u." + side]
-        ll_h, ll_t, _ = sk["leg_l." + side]
-        bag = spec.get("baggy", 1.0)
-        limb(m, "leg_u." + side, ul_h, ul_t, 0.13 * bag, 0.14 * bag, pants if not spec.get("skirt") else shin_col)
-        limb(m, "leg_l." + side, ll_h, ll_t, 0.11 * bag * bag, 0.12 * bag * bag, shin_col)
-        m.group = "leg_l." + side
-        m.box((ll_t[0], 0.04, 0.045), (0.13, 0.08, 0.26), shoes, top_scale=(0.9, 0.85))  # big 90s sneakers
-    m.group = None
-    for fn in spec.get("extras", []):
-        fn(m, h, g)
-    return m, sk
-
-
-def default_hair(skin, hair):
-    def fn(n):
-        if n.y > 0.45 or (n.z < -0.35 and n.y > -0.5) or (abs(n.x) > 0.75 and n.y > 0.1):
-            return hair
-        return skin
-    return fn
-
-
-# --------------------------------------------------------------------------- accessories
-def glasses(color="charcoal", lens="sky", big=False):
-    def fn(m, h, g):
-        m.group = "head"
-        y = 1.64 * h
-        s = 0.045 if big else 0.038
-        for sx in (-1, 1):
-            m.box((sx * 0.042, y, 0.114), (s, s * 0.8, 0.008), lens, skip=("nz",))
-            m.box((sx * 0.042, y + s * 0.45, 0.115), (s + 0.006, 0.008, 0.01), color, skip=("nz",))
-        m.box((0, y + 0.004, 0.116), (0.03, 0.008, 0.008), color, skip=("nz",))
-    return fn
-
-
-def messy_hair(m, h, g):
-    m.group = "head"
-    for (x, z, rx, rz) in ((0.04, 0.02, 10, 25), (-0.05, 0.0, -5, -30), (0.0, -0.05, -25, 5), (0.0, 0.07, 30, 0)):
-        m.box((x, 1.74 * h, z), (0.07, 0.06, 0.05), "hair_brown", rot=(rx, 0, rz))
-
-
-def flannel_open(m, h, g):
-    m.group = "spine"
-    m.box((0, 1.24 * h, 0.112 * g), (0.12 * g, 0.36 * h, 0.01), "tee_black", skip=("nz",))
-    m.box((0, 1.05 * h, 0.1 * g), (0.33 * g, 0.03, 0.03), "brown")  # belt
-
-
-def tie(m, h, g):
-    m.group = "spine"
-    m.box((0, 1.3 * h, 0.122 * g), (0.05, 0.3 * h, 0.01), "tie_red", top_scale=(0.6, 1.0), skip=("nz",))
-    m.box((0, 1.44 * h, 0.115 * g), (0.05, 0.04, 0.02), "tie_red")
-    m.box((0, 1.05 * h, 0.12 * g), (0.36 * g, 0.03, 0.03), "black")  # belt over the belly
-
-
-def mustache(m, h, g):
-    m.group = "head"
-    m.box((0, 1.575 * h, 0.112), (0.08, 0.022, 0.02), "hair_brown", top_scale=(0.8, 1.0))
-    for sx in (-1, 1):  # bushy eyebrows
-        m.box((sx * 0.042, 1.67 * h, 0.106), (0.04, 0.014, 0.012), "hair_brown")
-
-
-def big_perm(m, h, g):
-    m.group = "head"
-    m.sphere((0, 1.67 * h, -0.03), (0.165, 0.15, 0.15), "hair_auburn", seg=8, rings=4,
-             colors_fn=lambda n: "hair_auburn" if n.z < 0.55 or n.y > 0.35 else None)
-
-
-def _strip_none(mb):
-    """Drop faces painted None (used to cut the face opening out of hair volumes)."""
-    keep = []
-    for f in mb.faces:
-        if f[1][0] is not None and f[1][0] != (None,):
-            keep.append(f)
-    mb.faces = keep
-
-
-def shoulder_pads(m, h, g):
-    m.group = "spine"
-    for sx in (-1, 1):
-        m.box((sx * 0.2 * g, 1.45 * h, 0), (0.12, 0.05, 0.2), "blazer")
-    m.box((0, 1.33 * h, 0.115 * g), (0.08, 0.18 * h, 0.01), "shirt_white", top_scale=(1.6, 1.0), skip=("nz",))
-    m.box((0.06, 1.38 * h, 0.12 * g), (0.03, 0.03, 0.01), "mustard", skip=("nz",))  # brooch
-
-
-def ponytail_beard(m, h, g):
-    m.group = "head"
-    m.box((0, 1.56 * h, -0.13), (0.05, 0.16, 0.05), "hair_brown", rot=(15, 0, 0))
-    m.box((0, 1.535 * h, 0.07), (0.15, 0.08, 0.1), "hair_brown", top_scale=(1.0, 0.8))
-    m.group = "hips"
-    m.box((0.17 * g, 1.0 * h, 0.04), (0.04, 0.06, 0.03), "black")  # the pager on the belt
-
-
-def bun_lanyard(m, h, g):
-    m.group = "head"
-    m.sphere((0, 1.72 * h, -0.08), (0.06, 0.06, 0.06), "hair_black", seg=6, rings=3, smooth=False)
-    m.group = "spine"
-    m.box((0, 1.3 * h, 0.115 * g), (0.1, 0.3 * h, 0.01), "blue", top_scale=(2.2, 1.0), skip=("nz",))
-    m.box((0, 1.14 * h, 0.12 * g), (0.05, 0.07, 0.008), "white")
-    m.box((0, 1.24 * h, 0.113 * g), (0.12 * g, 0.38 * h, 0.006), "shirt_white", skip=("nz",))
-
-
-def frank_extras(m, h, g):
-    m.group = "head"
-    m.box((0, 1.54 * h, 0.08), (0.17, 0.1, 0.08), "hair_gray", top_scale=(1.0, 0.7))
-    m.group = "spine"
-    for sx in (-1, 1):
-        m.box((sx * 0.09 * g, 1.26 * h, 0.113 * g), (0.025, 0.4 * h, 0.01), "red", skip=("nz",))
-    m.box((-0.07 * g, 1.36 * h, 0.115 * g), (0.05, 0.06, 0.01), "white", skip=("nz",))  # pocket protector
-    for k in range(3):
-        m.box((-0.085 * g + k * 0.014, 1.4 * h, 0.117 * g), (0.008, 0.04, 0.008), ("blue", "red", "black")[k])
-
-
-CAST = {
-    "dev": dict(name="Dev", h=1.0, girth=0.95, skin="skin1", hair="hair_brown", shirt="flannel",
-                pants="denim", shoes="white", baggy=1.18, extras=[messy_hair, glasses(), flannel_open]),
-    "boss": dict(name="Boss", h=1.06, girth=1.28, skin="skin_ruddy", hair="hair_brown", shirt="shirt_white",
-                 pants="slacks", shoes="black", extras=[tie, mustache],
-                 hair_fn=lambda n: "hair_brown" if (abs(n.x) > 0.7 and -0.4 < n.y < 0.45) or
-                 (n.z < -0.6 and -0.5 < n.y < 0.3) else "skin_ruddy"),
-    "linda": dict(name="Linda", h=0.97, girth=0.95, skin="skin1", hair="hair_auburn", shirt="blazer",
-                  pants="slacks", skirt="navy", shin="skin2", shoes="black",
-                  extras=[big_perm, shoulder_pads, glasses("mauve")]),
-    "gary": dict(name="Gary", h=1.0, girth=1.12, skin="skin2", hair="hair_brown", shirt="tee_black",
-                 forearm="skin2", pants="khaki", shin="skin2", shoes="charcoal",
-                 extras=[ponytail_beard, glasses("black")]),
-    "priya": dict(name="Priya", h=0.93, girth=0.9, skin="skin3", hair="hair_black", shirt="cardigan",
-                  pants="khaki", shoes="brown", extras=[bun_lanyard]),
-    "frank": dict(name="Frank", h=0.98, girth=1.05, skin="skin1", hair="hair_gray", shirt="shirt_blue",
-                  forearm="skin1", pants="brown", shoes="black", extras=[frank_extras, glasses("black", big=True)],
-                  hair_fn=lambda n: "hair_gray" if (abs(n.x) > 0.65 and -0.4 < n.y < 0.4) or
-                  (n.z < -0.55 and -0.5 < n.y < 0.35) else "skin1"),
-}
+# Bodies, faces and the cast live in human_body.py (v2: rounded, smoothly skinned, textured faces).
+from human_body import body, CAST  # noqa: E402
 
 
 # --------------------------------------------------------------------------- rig + anim
@@ -375,10 +179,9 @@ def bake_actions(arm_obj, h):
 def build_one(key):
     spec = CAST[key]
     K.reset()
-    mb, sk = body(spec)
-    _strip_none(mb)
+    mb, sk = body(spec, key)
     tris = K.check_budget(mb, "character", spec["name"])
-    mesh_obj = mb.build(palette_snap=True)
+    mesh_obj = mb.build(palette_snap=True, merge=True)
     arm = make_armature(sk, spec["name"])
     mesh_obj.parent = arm
     mod = mesh_obj.modifiers.new("Armature", "ARMATURE")

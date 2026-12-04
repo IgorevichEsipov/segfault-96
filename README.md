@@ -95,7 +95,10 @@ blender -b -P tools/font/make_font.py
 
 `build_all.py` runs textures, office architecture (from `data/office_layout.json`, with baked
 vertex lighting), props, and rigged characters, then prints a triangle-budget report
-(characters 300-800, props under 200). `palette.py` holds the master 15-bit palette; run it on its
+(characters up to 1,500 (currently 916-1,068), props under 200). Characters come from
+`tools/blender/human_body.py`: one continuous, smoothly skinned mesh per person (lofted torso,
+tapered limbs with weight-blended joints, shaped head, hair shell) plus a painted 64x64 face
+texture (`assets/textures/face_*.png`), the way PS1-era games did faces. `palette.py` holds the master 15-bit palette; run it on its
 own to re-apply the palette to every prop and character GLB. After regenerating, open the project
 in Godot once (or run `godot --headless --path . --import`) to reimport.
 
@@ -120,8 +123,8 @@ powershell -File tools/test/run_test.ps1 m7
 ```
 
 Available tests: `m1` (walk, cameras, FPS), `m3` (CRT debugging), `m4` (stealth), `m5` (dialog,
-power-ups, HUD), `m6` (audio), `m7` (plays all 3 levels), `pause`, and `anims` (animation contact
-sheets). Set `GODOT` to your Godot console executable first. Tests never touch your save file.
+power-ups, HUD), `m6` (audio), `m7` (plays all 3 levels), `pause`, `anims` (animation contact
+sheets), and `cast` (character line-up and face close-ups). Set `GODOT` to your Godot console executable first. Tests never touch your save file.
 
 ## Save data
 
