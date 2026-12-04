@@ -18,6 +18,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _m5(o)
 		"anims":
 			await _anims(o)
+		"m6":
+			await _m6(o)
 		_:
 			push_warning("unknown autotest " + test_name)
 	print("[test] done ", test_name)
@@ -287,6 +289,48 @@ static func _m5(o: Office) -> void:
 	o.talk("priya")
 	await advance_dialog(o, 0)
 	check(o.items.floppy == f1 + 1 or o.penalties > pen0, "Priya helps (or 'helps')")
+
+
+static func _m6(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	await wait(o, 1.0)
+	check(Audio.normal_player.playing and Audio.tense_player.playing, "both music loops playing")
+	check(Audio.normal_player.stream.loop and Audio.tense_player.stream.loop, "music streams loop")
+	var names := ["step", "cough", "click", "key", "error", "ding_ui", "success", "disk", "quack", "chair", "crt_on",
+		"blip", "caught", "rustle", "ding", "phone", "intercom", "lighter", "slurp", "vend", "vend_beep", "page",
+		"pager", "bsod", "hum", "modem", "startup"]
+	var missing := []
+	for n in names:
+		if Audio._load(Audio.SFX_DIR + n + ".ogg") == null:
+			missing.append(n)
+	check(missing.is_empty(), "all %d SFX load (missing: %s)" % [names.size(), str(missing)])
+	check(Audio.lowpass.cutoff_hz > 15000.0, "office mix unfiltered (%.0f Hz)" % Audio.lowpass.cutoff_hz)
+	# walk into the elevator car -> muffled
+	o.open_elevator(false)
+	await wait(o, 1.0)
+	await teleport(o, Vector3(-17.2, 0, 8.0))
+	await wait(o, 1.5)
+	check(o.zone.id == "elevator" and Audio.lowpass.cutoff_hz < 1500.0, "elevator muffles music (%.0f Hz)" % Audio.lowpass.cutoff_hz)
+	await teleport(o, Vector3(-11.0, 0, 8.0))
+	await wait(o, 1.5)
+	check(Audio.lowpass.cutoff_hz > 10000.0, "leaving elevator restores music (%.0f Hz)" % Audio.lowpass.cutoff_hz)
+	# boss close -> tense loop takes over
+	o.boss.arrive_by_elevator()
+	o.boss.global_position = Vector3(-12.0, 0, 8.0)
+	o.boss.state = "pause"
+	o.boss.pause_t = 30.0
+	o.boss.immunity = 30.0
+	await wait(o, 2.5)
+	check(Audio.tense_player.volume_db > Audio.normal_player.volume_db, "tense mix when boss is close (%.1f vs %.1f dB)" % [Audio.tense_player.volume_db, Audio.normal_player.volume_db])
+	o.boss.leave_and_return()
+	o.boss.elevator_timer = 999.0
+	await wait(o, 5.0)
+	check(Audio.tense_player.volume_db < Audio.normal_player.volume_db, "relaxes when boss leaves")
+	# at the CRT -> muffled
+	await teleport(o, o.world.player_desk.interact_pos)
+	o.enter_crt()
+	await wait(o, 3.0)
+	check(o.state == "crt" and Audio.lowpass.cutoff_hz < 1500.0, "CRT muffles music (%.0f Hz)" % Audio.lowpass.cutoff_hz)
 
 
 ## Contact sheet of every character animation (rig sanity check).

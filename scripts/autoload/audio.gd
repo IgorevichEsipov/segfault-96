@@ -1,17 +1,148 @@
 extends Node
-## Placeholder audio manager (replaced in milestone 6).
+## Audio manager. Two always-running music loops (lounge + tense, same melody) are
+## cross-faded by boss proximity/detection; a low-pass on the Music bus makes the
+## "muffled" mix used at the CRT and inside the elevator. SFX use a small voice pool.
+
+const MUSIC_DIR := "res://audio/music/"
+const SFX_DIR := "res://audio/sfx/"
+const VOICES := 10
+
+var music_bus := 0
+var sfx_bus := 0
+var lowpass: AudioEffectLowPassFilter
+var normal_player: AudioStreamPlayer
+var tense_player: AudioStreamPlayer
+var hum_player: AudioStreamPlayer
+var pool: Array[AudioStreamPlayer] = []
+var cache := {}
+var mode := "normal"
+var tension := 0.0
+var _tension_target := 0.0
+var _cutoff_target := 20000.0
+var _music_on := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	music_bus = _make_bus("Music")
+	sfx_bus = _make_bus("SFX")
+	lowpass = AudioEffectLowPassFilter.new()
+	lowpass.cutoff_hz = 20000.0
+	lowpass.resonance = 0.5
+	AudioServer.add_bus_effect(music_bus, lowpass)
+	normal_player = _music_player("lounge.ogg")
+	tense_player = _music_player("lounge_tense.ogg")
+	hum_player = AudioStreamPlayer.new()
+	hum_player.stream = _load(SFX_DIR + "hum.ogg", true)
+	hum_player.bus = "SFX"
+	hum_player.volume_db = -26.0
+	add_child(hum_player)
+	for i in VOICES:
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		pool.append(p)
+	apply_volumes()
+
+
+func _make_bus(bus_name: String) -> int:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx >= 0:
+		return idx
+	AudioServer.add_bus()
+	idx = AudioServer.bus_count - 1
+	AudioServer.set_bus_name(idx, bus_name)
+	AudioServer.set_bus_send(idx, "Master")
+	return idx
+
+
+func _load(path: String, loop := false) -> AudioStream:
+	if cache.has(path):
+		return cache[path]
+	if not ResourceLoader.exists(path):
+		cache[path] = null
+		return null
+	var s: AudioStream = load(path)
+	if s is AudioStreamOggVorbis:
+		s = s.duplicate()
+		s.loop = loop
+	cache[path] = s
+	return s
+
+
+func _music_player(file: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = _load(MUSIC_DIR + file, true)
+	p.bus = "Music"
+	p.volume_db = -80.0
+	add_child(p)
+	return p
+
 
 func apply_volumes() -> void:
-	pass
+	if not is_inside_tree():
+		return
+	AudioServer.set_bus_volume_db(music_bus, linear_to_db(maxf(0.0001, float(Game.settings.music_vol))))
+	AudioServer.set_bus_volume_db(sfx_bus, linear_to_db(maxf(0.0001, float(Game.settings.sfx_vol))))
 
 
-func sfx(_name: String, _vol_db := 0.0, _pitch := 1.0) -> void:
-	pass
+func start_music() -> void:
+	if _music_on:
+		return
+	_music_on = true
+	if normal_player.stream:
+		normal_player.play()
+	if tense_player.stream:
+		tense_player.play()
+	hum_player.play()
 
 
-func set_music_mode(_mode: String) -> void:
-	pass
+func stop_music() -> void:
+	_music_on = false
+	normal_player.stop()
+	tense_player.stop()
+	hum_player.stop()
 
 
-func set_tension(_detection: float, _dist: float) -> void:
-	pass
+## normal | muffled | off
+func set_music_mode(m: String) -> void:
+	mode = m
+	if m == "muffled":
+		_cutoff_target = 700.0
+	else:
+		_cutoff_target = 20000.0
+	if m == "off":
+		stop_music()
+	elif not _music_on:
+		start_music()
+
+
+func set_tension(detection: float, dist: float) -> void:
+	_tension_target = clampf(maxf(clampf((9.0 - dist) / 7.0, 0.0, 1.0) * 0.8, detection * 1.2), 0.0, 1.0)
+
+
+func _process(delta: float) -> void:
+	tension = move_toward(tension, _tension_target, delta * 0.8)
+	_tension_target = move_toward(_tension_target, 0.0, delta * 0.2)
+	var cur := lowpass.cutoff_hz
+	lowpass.cutoff_hz = exp(lerpf(log(cur), log(_cutoff_target), clampf(delta * 4.0, 0.0, 1.0)))
+	if _music_on:
+		var base := -7.0 if mode == "muffled" else -4.0
+		normal_player.volume_db = base + linear_to_db(maxf(0.001, 1.0 - tension))
+		tense_player.volume_db = base + linear_to_db(maxf(0.001, tension))
+		hum_player.volume_db = -28.0 if mode == "muffled" else -24.0
+
+
+func sfx(sfx_name: String, vol_db := 0.0, pitch := 1.0) -> void:
+	var s := _load(SFX_DIR + sfx_name + ".ogg")
+	if s == null:
+		return
+	var best: AudioStreamPlayer = pool[0]
+	for p in pool:
+		if not p.playing:
+			best = p
+			break
+	best.stream = s
+	best.volume_db = vol_db
+	best.pitch_scale = pitch
+	best.play()
