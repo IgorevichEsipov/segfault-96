@@ -1,0 +1,91 @@
+extends Node
+## Global game state: settings, save data, level progression, command-line test hooks.
+
+const SAVE_PATH := "user://segfault96_save.json"
+const LEVEL_COUNT_PLAYABLE := 3
+
+var settings := {
+	"music_vol": 0.75, "sfx_vol": 0.9, "scanlines": true, "dither": true,
+	"wobble": 1, "tank_controls": false, "fullscreen": false,
+}
+var save := {"unlocked": 1, "books": 0, "best": {}, "reputation": {}}
+var level_index := 1
+var args := {}           # parsed "--key=value" user args (after `--`)
+var main: Node = null    # scenes/main.tscn root
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--"):
+			var kv := a.substr(2).split("=", true, 1)
+			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	load_game()
+	apply_settings()
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+func load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var data = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	for k in data.get("settings", {}):
+		settings[k] = data.settings[k]
+	for k in data.get("save", {}):
+		save[k] = data.save[k]
+	save.unlocked = int(save.unlocked)
+	save.books = int(save.books)
+	Controls.load_from(data.get("bindings", {}))
+
+
+func save_game() -> void:
+	if args.has("autotest") and not args.has("allow_save"):
+		return  # automated tests never touch the player's save
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"settings": settings, "save": save, "bindings": Controls.bindings}, "  "))
+
+
+func wipe_progress() -> void:
+	save = {"unlocked": 1, "books": 0, "best": {}, "reputation": {}}
+
+
+func apply_settings() -> void:
+	RenderingServer.global_shader_parameter_set("ps1_snap_res",
+		[Vector2(640, 480), Vector2(320, 240), Vector2(160, 120)][clampi(int(settings.wobble), 0, 2)])
+	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != mode and not args.has("autotest"):
+		DisplayServer.window_set_mode(mode)
+	if has_node("/root/Audio"):
+		get_node("/root/Audio").apply_volumes()
+
+
+func level_path(i: int) -> String:
+	return "res://data/levels/level%d.json" % i
+
+
+func load_level_data(i: int) -> Dictionary:
+	var f := FileAccess.open(level_path(i), FileAccess.READ)
+	if f == null:
+		push_error("missing level %d" % i)
+		return {}
+	return JSON.parse_string(f.get_as_text())
+
+
+func load_json(path: String):
+	var f := FileAccess.open(path, FileAccess.READ)
+	return JSON.parse_string(f.get_as_text()) if f else null
+
+
+## Save a screenshot of the root viewport (used by the automated tests).
+func screenshot(file_name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var dir := ProjectSettings.globalize_path("res://tools/test/out")
+	DirAccess.make_dir_recursive_absolute(dir)
+	img.save_png(dir.path_join(file_name + ".png"))
+	print("[test] screenshot ", file_name)

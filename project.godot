@@ -1,0 +1,91 @@
+; Engine configuration file.
+; SEGFAULT '96 - Godot 4.7
+
+config_version=5
+
+[application]
+
+config/name="SEGFAULT '96"
+config/description="A PS1-style comedy about an overworked developer in a 1996 office."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
+run/max_fps=60
+
+[autoload]
+
+Game="*res://scripts/autoload/game.gd"
+Controls="*res://scripts/autoload/controls.gd"
+Audio="*res://scripts/autoload/audio.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=480
+window/size/window_width_override=1280
+window/size/window_height_override=960
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+window/stretch/scale_mode="integer"
+window/vsync/vsync_mode=1
+mouse_cursor/custom_image_hotspot=Vector2(0, 0)
+
+[gui]
+
+theme/default_font_antialiasing=0
+theme/default_font_hinting=0
+theme/default_font_subpixel_positioning=0
+
+[physics]
+
+common/physics_ticks_per_second=60
+3d/physics_engine="GodotPhysics3D"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+textures/default_filters/use_nearest_mipmap_filter=true
+anti_aliasing/quality/msaa_3d=0
+anti_aliasing/quality/screen_space_aa=0
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true
+
+[shader_globals]
+
+ps1_fog_color={
+"type": "color",
+"value": Color(0.16, 0.17, 0.2, 1)
+}
+ps1_fog_near={
+"type": "float",
+"value": 7.0
+}
+ps1_fog_far={
+"type": "float",
+"value": 19.0
+}
+ps1_snap_res={
+"type": "vec2",
+"value": Vector2(320, 240)
+}
+ps1_light_dir={
+"type": "vec3",
+"value": Vector3(0.3, -1, 0.45)
+}
+ps1_light_color={
+"type": "color",
+"value": Color(0.35, 0.34, 0.3, 1)
+}
+ps1_ambient={
+"type": "color",
+"value": Color(0.72, 0.72, 0.76, 1)
+}
+ps1_time={
+"type": "float",
+"value": 0.0
+}
