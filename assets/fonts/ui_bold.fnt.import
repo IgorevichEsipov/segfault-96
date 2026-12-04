@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://yqbb1w8mx0ml"
+path="res://.godot/imported/ui_bold.fnt-e56cfe35e6b21a9052053268122568c1.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/ui_bold.fnt"
+dest_files=["res://.godot/imported/ui_bold.fnt-e56cfe35e6b21a9052053268122568c1.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
