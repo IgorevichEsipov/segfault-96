@@ -21,6 +21,11 @@ func _ready() -> void:
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	load_game()
 	apply_settings()
+	if args.has("autotest"):
+		# watchdog: automated runs always terminate
+		get_tree().create_timer(float(args.get("timeout", "150")), true).timeout.connect(func():
+			print("[test] WATCHDOG TIMEOUT")
+			get_tree().quit(2))
 
 
 func has_save() -> bool:

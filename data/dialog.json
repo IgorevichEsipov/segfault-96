@@ -1,0 +1,183 @@
+{
+  "_comment": "Dialog trees. A node has 'lines' (spoken in order) and optional 'choices'. Choice fx: rep (int), hint (true = +1 hint level, once per NPC per level), intel (seconds of boss radar), item (floppy|duck), penalty (secs), snack, gamble (random good/bad), once (key: choice disappears after use).",
+  "boss": {
+    "name": "Mr. Kowalski",
+    "arrivals": [
+      "I need it by yesterday!",
+      "Can you add the Internet by 5?",
+      "Client says it needs more synergy. Put synergy in it!",
+      "Board meeting moved up. EVERYTHING moved up. Even 5 o'clock!",
+      "I told Corporate we're Y2K-compliant. Make that TRUE!",
+      "Why isn't the build done? I clicked the button myself!",
+      "My nephew says it should be on 'the Web'. Put it on the Web!"
+    ],
+    "deadline_cost": 15,
+    "rants": [
+      ["WHAT are you doing away from your desk?!", "Do you know what we pay you per MINUTE? Neither do I, but it's TOO MUCH!", "Back to work. And while you're at it..."],
+      ["Is this a coffee break? Did I AUTHORIZE a coffee break?", "When I was your age I worked twenty-five hours a day!", "Since you have SO much free time..."],
+      ["I SEE you. I always see you. Management is omniscient.", "My door is always open. And so are my EYES.", "Here's a little something extra for your plate..."],
+      ["Hiding? From ME? I invented hiding! In '78! From MY boss!", "Paradigm. Shift. Now.", "And one more teeny tiny thing..."]
+    ],
+    "chats": [
+      "Got a minute? ...Great. So. Synergy. Discuss.",
+      "Just checking in! How's it going? Don't answer. Just go faster.",
+      "Is that Bug Sweeper? ...Oh, it's code. Carry on.",
+      "Love the hustle. Love it. Could you hustle twenty percent harder?",
+      "Remember: there's no 'I' in team. There IS one in 'deadline'. Two, actually."
+    ],
+    "tasks": [
+      "Add the Internet by 5",
+      "Make the logo bigger (we don't have a logo)",
+      "Port it to the fax machine",
+      "Make it Y3K-compliant too",
+      "Translate the error messages into Latin",
+      "Get it to run on my wristwatch",
+      "Make it 'pop' more"
+    ],
+    "dodge": ["Hmph. Must've been the plant.", "I could've sworn...", "...Back to my office.", "Weird. Smells like effort."],
+    "phone": "*RING RING* Your desk phone! Kowalski is 'just checking you're at your desk'. Get there!",
+    "phone_miss": "You weren't at your desk. Kowalski is coming over to find out why.",
+    "meeting": "INTERCOM: 'Surprise all-hands quick-sync! Mr. Kowalski is personally collecting attendees.' Hide!",
+    "review": "After careful consideration, management has decided to transition your role into an exciting opportunity elsewhere.\n\nPlease return your badge, your stapler, and your dreams to HR."
+  },
+  "intros": {
+    "l1_intro": {"speaker": "linda", "lines": ["*RING RING* ...Dev? It's Linda. From Accounting. Down the hall. The one you never visit.", "Your invoice program is printing ghost invoices again. Five real ones, then a sixth one for minus thirty-one grand. Then it crashes.", "Books close at 5:00. Kowalski's walking the floor today. Bug ticket's in your Inbox. Go sit at your desk and LOOK busy. Or BE busy. Either."]},
+    "l2_intro": {"speaker": "gary", "lines": ["*RING RING* Gary here. IT. Sector 7 of the LAN.", "The fax daemon is core dumping every morning when the overnight queue is empty. Smells like a wild pointer.", "Ticket's in your Inbox. Also, Kowalski bought a new phone. He WILL call your desk to check you're sitting at it. Be there when it rings."]},
+    "l3_intro": {"speaker": "frank", "lines": ["*RING RING* Kid. Frank.", "Payroll ran the year 2000 test. My pension report says I'm minus thirty-one years old. Which, frankly, I'd take.", "Fix PENSION.BAS before 5. And watch out: Kowalski's got a new trick. Surprise meetings. When the intercom goes, you HIDE."]}
+  },
+  "npcs": {
+    "linda": {
+      "name": "Linda", "title": "Accounting",
+      "barks": [
+        "Oh good, it's you. My day was going too well.",
+        "Kowalski rides that elevator up every couple of minutes. Like a cuckoo clock that yells.",
+        "Did you hear? Steve from Sales 'works from home' now. His home is a golf course.",
+        "I've had this calculator since 1982. It has never once crashed. Just saying.",
+        "The coffee machine in the break room is older than the intern. And smarter.",
+        "Gary says the network is 'saturated'. I say Gary is saturated. In cheese puffs.",
+        "If Kowalski asks, I never saw you. That'll be one (1) donut."
+      ],
+      "tree": {
+        "start": {"lines": ["@level"], "choices": [
+          {"text": "Any gossip on the boss?", "next": "intel"},
+          {"text": "Nice calculator.", "next": "calc", "once": "linda_calc"},
+          {"text": "Gotta go.", "next": "bye"}
+        ]},
+        "intel": {"lines": ["He's doing 'management by walking around'. Every couple of minutes he rides the elevator back to his office, then comes out yelling a new deadline.", "Listen for the DING. And stay out of his line of sight. Cubicle walls are your friends. They're my only friends."], "fx": {"intel": 25}},
+        "calc": {"lines": ["...Thank you. Finally someone in this building with taste.", "Here. This floppy has my 'backup' on it. It's a backup of nothing. Use it for yours."], "fx": {"rep": 1, "item": "floppy"}},
+        "bye": {"lines": ["Bye. Close the... there's no door. Never mind."]}
+      },
+      "level": {
+        "1": "Is it fixed yet? No? Then why are you standing at my desk.",
+        "2": "Gary's fax thing? He's been crying about it since 6 AM. Most emotion he's shown since the Doom shareware came out.",
+        "3": "Frank's pension report says he isn't born yet. Honestly? Explains a lot."
+      }
+    },
+    "gary": {
+      "name": "Gary", "title": "IT",
+      "barks": [
+        "Have you tried power-cycling it? No, the other way. Off, THEN on.",
+        "The T1 line is at 98 percent utilization. Someone's downloading a JPEG.",
+        "Running a ping sweep on the subnet. Don't touch the coax.",
+        "RTFM. Read The Fine Manual. Which I wrote. In vi.",
+        "My uptime is 214 days. Personal uptime too. Haven't slept.",
+        "It's not a bug. It's a race condition between your expectations and reality.",
+        "If the server room smells like ozone, that's normal. If it smells like popcorn, run."
+      ],
+      "tree": {
+        "start": {"lines": ["Ticket number?"], "choices": [
+          {"text": "Could you help me with my bug? Please?", "next": "hint"},
+          {"text": "Just tell me what's wrong, nerd.", "next": "rude"},
+          {"text": "What's that blinking light?", "next": "light"}
+        ]},
+        "hint": {"lines": ["@hint"], "fx": {"hint": true, "rep": 1}},
+        "rude": {"lines": ["Sure. Your problem is a layer 8 issue.", "Layer 8 is the user. Ticket closed. Have a nice day."], "fx": {"rep": -1}},
+        "light": {"lines": ["That's the activity LED on the main file server.", "When it stops blinking, we all go home. Forever."]}
+      },
+      "hints": {
+        "1": ["Off-by-one. Classic fencepost error. N items means indices 0 to N-1.", "Set a breakpoint inside the loop and watch i. If i ever EQUALS count, you're reading memory you don't own."],
+        "2": ["Uninitialized pointer. In C a local pointer starts as whatever garbage was on the stack. 0xCDCDCDCD in debug builds.", "Init it to NULL, THEN null-check it before you dereference. Two lines. Both matter."],
+        "3": ["Two-digit years. The banks are using 'windowing': pick a pivot, like 50.", "Below the pivot means 20xx, above means 19xx. Buys you fifty years. Then it's someone else's problem."]
+      }
+    },
+    "priya": {
+      "name": "Priya", "title": "Intern",
+      "barks": [
+        "Hi!! Do you need anything? Coffee? Toner? Moral support? I have all three!",
+        "I'm learning HTML! Did you know you can make text BLINK?!",
+        "Sorry! Was that your stapler? I'll get you a new one! Sorry!",
+        "Mr. Kowalski asked me to 'circle back' and I've been walking in circles for an hour.",
+        "I unjammed the copier! ...It's printing in a language I don't recognize.",
+        "My dad says computers are a fad. I said so were MOVIES, Dad.",
+        "Is it true the year 2000 is going to make all the planes fall down?!"
+      ],
+      "tree": {
+        "start": {"lines": ["Hi!!! Can I help?? I can help! I took a class!"], "choices": [
+          {"text": "Sure, help me find the bug!", "next": "gamble"},
+          {"text": "Seen the boss anywhere?", "next": "boss"},
+          {"text": "I'm good, thanks Priya.", "next": "nice"}
+        ]},
+        "gamble": {"lines": ["Okay okay okay! Give me one second!"], "fx": {"gamble": true}},
+        "gamble_good": {"lines": ["I found this in the copier! It's a floppy! Is it yours? It's yours now!"], "fx": {"item": "floppy", "rep": 1}},
+        "gamble_bad": {"lines": ["I helped by defragmenting your hard drive! It said 'do not turn off' so I unplugged it to be safe!", "...Is that bad? That sounds bad. SORRY!"], "fx": {"penalty": 15}},
+        "boss": {"lines": ["He went toward the break room! Or the bathroom! Or he's right behind you!", "...He's not behind you. Yet."], "fx": {"intel": 10}},
+        "nice": {"lines": ["Okay!! You're doing great! I believe in you!", "...Sorry, was that weird? That was weird."], "fx": {"rep": 1}}
+      }
+    },
+    "frank": {
+      "name": "Frank", "title": "Legacy Systems",
+      "barks": [
+        "In my day we debugged with a voltmeter and a prayer.",
+        "You kids and your 'mice'. I had a light pen. And I LIKED it.",
+        "I've seen things. Core memory. Punch cards in the rain. Like tears in a card reader.",
+        "COBOL will outlive all of us. It's already outlived three of my managers.",
+        "Don't touch PAYROLL.CBL. It's held together by GOTOs and spite.",
+        "Kowalski? I trained his predecessor's predecessor. He still owes me a stapler.",
+        "Smoking's gonna get you, kid. Ask me how I know. Actually, don't."
+      ],
+      "tree": {
+        "start": {"lines": ["What."], "choices": [
+          {"text": "Got any advice for this bug?", "next": "advice"},
+          {"text": "Can I borrow a book?", "next": "book"},
+          {"text": "Want to come out to the patio?", "next": "patio"}
+        ]},
+        "advice": {"lines": ["Advice costs a story."], "choices": [
+          {"text": "Okay. Tell me a story.", "next": "story"},
+          {"text": "No time, sorry.", "next": "notime"}
+        ]},
+        "story": {"lines": ["It was 1971. The mainframe filled a room the size of this floor. We had 64 kilobytes and we were GRATEFUL.", "One night a moth got into relay 70. Shut down payroll for a week. We taped the moth into the logbook.", "Anyway. @hint"], "fx": {"hint": true, "rep": 1, "penalty": 8}},
+        "notime": {"lines": ["Then no advice. Kids today. Always in a hurry to go nowhere."], "fx": {"rep": -1}},
+        "book": {"lines": ["Take one off my desk. Return it with notes in the margins, or don't return it at all.", "Reading. Remember reading? It's like the Internet but it's true."]},
+        "patio": {"lines": ["I quit in '89. Best thing I ever did. Second best was my COBOL certification.", "That patio's got a cough you can hear from here. Don't start, kid. I mean it."]}
+      },
+      "hints": {
+        "1": ["Fencepost error. Build a fence ten meters long with a post every meter, you need eleven posts.", "Your loop's got one post too many. Look at the comparison in the 'for' line."],
+        "2": ["Never trust a variable you didn't set yourself. Same goes for people.", "Find the one that never gets a value when the queue is empty. Give it one up front."],
+        "3": ["We saved two bytes per date. TWO BYTES. Memory cost real money back then.", "Line 3 adds 1900 no matter what. Make it smarter about which century it's in."]
+      }
+    },
+    "vending": {
+      "name": "Vending Machine", "title": "Break Room",
+      "barks": [
+        "THANK YOU FOR YOUR PURCHASE. ENJOY YOUR SODIUM.",
+        "DISPENSING... DISPENSING... THE CHIPS ARE STUCK. JUST LIKE YOU.",
+        "I AM NOT A SENTIENT MACHINE. PLEASE DISREGARD PREVIOUS STATEMENTS.",
+        "WE HAVE BEEN WATCHING YOU WORK. WE ARE CONCERNED.",
+        "Y2K READY? I DON'T KNOW. I'M JUST A VENDING MACHINE.",
+        "TIP: THE BOSS NEVER CHECKS THE SUPPLY CLOSET. YOU DIDN'T HEAR IT FROM ME.",
+        "EXACT CHANGE ONLY. EMOTIONAL CHANGE ALSO ACCEPTED."
+      ],
+      "tree": {
+        "start": {"lines": ["INSERT COIN."], "choices": [
+          {"text": "Buy a snack (25 cents)", "next": "buy"},
+          {"text": "Kick it", "next": "kick"},
+          {"text": "Walk away", "next": "away"}
+        ]},
+        "buy": {"lines": ["*KA-CHUNK*", "@bark"], "fx": {"snack": true}},
+        "kick": {"lines": ["OW.", "...A FLOPPY DISK FALLS OUT. WHY WAS THAT IN THERE? DO NOT ASK."], "fx": {"item": "floppy"}, "once": "vend_kick", "alt": "kick2"},
+        "kick2": {"lines": ["OW. I HAVE NOTHING LEFT TO GIVE. EMOTIONALLY OR OTHERWISE."]},
+        "away": {"lines": ["COME BACK SOON. OR DON'T. I'M A MACHINE."]}
+      }
+    }
+  }
+}
