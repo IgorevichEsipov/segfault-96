@@ -54,6 +54,7 @@ func _ready() -> void:
 	var lungs := int(stats.get("lungs", 100))
 	var lines := [
 		["Time left at submit", "%d:%02d of %d:%02d" % [int(stats.time_left) / 60, int(stats.time_left) % 60, int(stats.time_total) / 60, int(stats.time_total) % 60]],
+		["Tickets closed", "%d" % int(stats.get("tickets", 1))],
 		["Wrong builds (illegal ops)", str(stats.compile_fails)],
 		["Hacks shipped", str(stats.hacks) + ("  (it compiles... morally?)" if int(stats.hacks) > 0 else "  (clean!)")],
 		["Bonus bugs fixed (cleanliness)", "%d / %d" % [int(stats.bonus), int(stats.bonus_total)]],

@@ -1,0 +1,66 @@
+{
+  "_comment": "Friday's follow-up tickets.",
+  "tickets": [
+    {
+      "file": "TIMESHEET.C",
+      "ticket": {"from": "Linda (Accounting)", "subject": "where did my overtime go",
+        "body": "I worked 2,430 minutes this week. That is forty and a HALF hours. The timesheet says 40.\n\nThirty minutes of my life have gone somewhere. Find them.\n\n- Linda"},
+      "code": [
+        "// TIMESHEET.C - weekly hours",
+        "minutes = 2430;",
+        "hours = minutes / 60;",
+        "print(\"Hours this week: \", hours);"
+      ],
+      "bugs": [
+        {"id": "main", "line": 3, "main": true, "title": "Integer division drops the half hour",
+          "fixes": ["hours = minutes / 60.0;"],
+          "hacks": ["hours = 40.5;  // HACK"],
+          "options": ["hours = minutes * 60;", "hours = minutes / 60.0;", "hours = 40.5;  // HACK", "hours = minutes / 6;"]}
+      ],
+      "trace": [
+        [2, {"minutes": "2430"}, ""], [3, {"hours": "40"}, ""],
+        [4, {}, "Hours this week: 40", "TEST FAILED: 30 minutes vanished. (Kowalski: 'Working as intended.')"]
+      ],
+      "fixed_trace": [
+        [2, {"minutes": "2430"}, ""], [3, {"hours": "40.5"}, ""], [4, {}, "Hours this week: 40.5"]
+      ],
+      "hints": ["2430 minutes is forty and a half hours. What does it print?",
+        "Dividing two whole numbers in C throws the remainder away.",
+        "Divide by 60.0 so the result keeps its fraction."],
+      "duck": [3]
+    },
+    {
+      "file": "LOGOUT.C",
+      "ticket": {"from": "Frank (Legacy Systems)", "subject": "LOGOUT.C",
+        "body": "Kid.\n\nI wrote this one too. 1971. It's supposed to log people out at five.\n\nIt never has. Not once. Nobody here has ever been logged out.\n\nThink about that. Then fix it.\n\n-F."},
+      "code": [
+        "// LOGOUT.C - end of the working day",
+        "logged_in = TRUE;",
+        "while (logged_in) {",
+        "    work();",
+        "    // (the clock is checked here... isn't it?)",
+        "}",
+        "print(\"Goodbye. See you Monday.\");"
+      ],
+      "bugs": [
+        {"id": "main", "line": 5, "main": true, "title": "Nothing ever logs anyone out",
+          "fixes": ["    if (clock() >= 17) logged_in = FALSE;"],
+          "hacks": ["    exit(0);  // HACK: just leave"],
+          "options": ["    logged_in = TRUE;", "    if (clock() >= 17) logged_in = FALSE;", "    if (clock() >= 17) work();",
+            "    exit(0);  // HACK: just leave"]}
+      ],
+      "trace": [
+        [2, {"logged_in": "TRUE"}, ""], [4, {"clock": "16:58"}, ""], [5, {}, ""],
+        [4, {"clock": "17:00"}, ""], [5, {}, ""], [4, {"clock": "17:01"}, ""],
+        [5, {}, "", "HUNG: it's after 5 and logged_in is still TRUE. Nobody here has ever logged out."]
+      ],
+      "fixed_trace": [
+        [2, {"logged_in": "TRUE"}, ""], [4, {"clock": "16:58"}, ""], [5, {}, ""],
+        [4, {"clock": "17:00"}, ""], [5, {"logged_in": "FALSE"}, ""], [7, {}, "Goodbye. See you Monday."]
+      ],
+      "hints": ["When does the loop end? Watch logged_in after 5 PM.", "Nothing ever sets logged_in to FALSE.",
+        "On line 5, log out once the clock reaches 17:00: if (clock() >= 17) logged_in = FALSE;"],
+      "duck": [3, 5]
+    }
+  ]
+}

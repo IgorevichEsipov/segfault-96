@@ -78,6 +78,15 @@ var bonus_rewarded := 0
 var mystery: Mystery
 var extra_mail: Array = []
 var anomaly_xp := 0
+# several tickets (bugs) per day, one after another
+var tickets: Array = []
+var ticket_index := 0
+var day_stats := {"compile_fails": 0, "hacks": 0, "bonus": 0, "bonus_total": 0}
+var fixed_before := 0
+# daily drama + wandering staff
+var day_data: Dictionary = {}
+var fired_events := {}
+var talking_id := ""
 const TIERS := [[60.0, "Calm"], [35.0, "Irritated"], [15.0, "Furious"], [0.0, "Final Warning"]]
 var typist: AudioStreamPlayer3D
 var _type_t := 2.0
@@ -90,7 +99,12 @@ func _ready() -> void:
 	dialog_data = Game.load_json("res://data/dialog.json")
 	time_total = float(level.get("time_limit", 900)) * Game.WORKDAY_SPEED[clampi(int(Game.settings.get("workday", 1)), 0, 2)]
 	time_left = time_total
-	bugs_total = level.get("bugs", []).size()
+	tickets = [level] + level.get("extra_tickets", [])
+	bugs_total = 0
+	for tk in tickets:
+		bugs_total += tk.get("bugs", []).size()
+	var days = Game.load_json("res://data/days.json")
+	day_data = days.get(str(level_index), {}) if days else {}
 	tricks = level.get("boss", {}).get("tricks", [])
 	phone_timer = rng.randf_range(55, 80)
 	meeting_timer = rng.randf_range(70, 95)
@@ -245,7 +259,7 @@ func _build_interactables() -> void:
 		var nm: String = dialog_data.npcs[id].name
 		var lbl := "Talk to %s" % nm if id != "vending" else "Use the vending machine"
 		var npc_id: String = id
-		add_interactable(n.pos + n.face * 0.6, 1.4, lbl, func(): talk(npc_id), "npc")
+		n.interact = add_interactable(n.pos + n.face * 0.6, 1.4, lbl, func(): talk(npc_id), "npc")
 	if world.elevator.has("button"):
 		add_interactable(world.elevator.button, 1.2, "Press the elevator button", func(): open_elevator(false), "elevator")
 
@@ -317,7 +331,7 @@ func refund(secs: float) -> void:
 
 
 func on_bug_progress(fixed_count: int, _total: int, main_ok: bool) -> void:
-	bugs_fixed = fixed_count
+	bugs_fixed = fixed_before + fixed_count
 	build_green = main_ok
 	if main_ok and not green_rewarded:
 		green_rewarded = true
@@ -355,6 +369,8 @@ func _process(delta: float) -> void:
 	_tick_effects(delta)
 	_tick_patience(delta)
 	_tick_tricks(delta)
+	_tick_days()
+	_tick_wanderers(delta)
 	_tick_barks(delta)
 	_tick_typist(delta)
 	if not cam_override:
@@ -390,6 +406,8 @@ func _tick_effects(delta: float) -> void:
 func _tick_tricks(delta: float) -> void:
 	if state == "dialog" or state == "transition":
 		return
+	if boss.state in ["to_meeting", "in_meeting"]:
+		return   # he's busy: no phone checks, surprise meetings or desk visits
 	# phone check (level 2+)
 	if "phone" in tricks:
 		if phone_deadline > 0.0:
@@ -459,6 +477,9 @@ func _tick_barks(delta: float) -> void:
 		if bark_cooldown[id] <= -3.5 and state == "office" and player.global_position.distance_to(n.pos) < 4.0 \
 				and rng.randf() < 0.01:
 			var barks: Array = dialog_data.npcs[id].barks
+			var today: Array = day_data.get("barks", {}).get(id, [])
+			if today.size() > 0 and rng.randf() < 0.6:
+				barks = today      # today's gossip first
 			n.bubble.text = barks[rng.randi() % barks.size()]
 			bark_cooldown[id] = 0.0
 			if id == "vending":
@@ -836,6 +857,7 @@ func talk(id: String) -> void:
 		return
 	state = "dialog"
 	player.state = "busy"
+	talking_id = id
 	var n: Dictionary = world.npc_bodies[id]
 	player.model.face_instant(n.pos - player.global_position)
 	var cm: CharModel = n.node
@@ -843,14 +865,15 @@ func talk(id: String) -> void:
 	if cm:
 		prev_anim = cm.current
 		if id != "linda":
-			cm.face_instant(player.global_position - n.pos)
+			cm.face_instant(player.global_position - cm.position)
 			cm.play("Talk")
 	await _run_node(id, "start")
 	dialog_box.close()
 	if cm:
 		cm.play(prev_anim if prev_anim != "" else "Idle")
-		if id != "linda":
+		if id != "linda" and not n.data.has("wander"):
 			cm.face_instant(n.face)
+	talking_id = ""
 	if state == "dialog":
 		state = "office"
 	if player.state == "busy":
@@ -864,6 +887,15 @@ func _expand(id: String, lines: Array) -> Array:
 		var s: String = l
 		if s == "@level":
 			out.append(npc.get("level", {}).get(str(level_index), "..."))
+		elif s == "@truth":   # Earl: how much he says depends on how much you've noticed
+			var lore: int = Game.save.lore.size()
+			var tiers: Array = npc.get("truth", [["..."]])
+			var ti: int = 0 if lore < 2 else (1 if lore < 6 else (2 if lore < 11 else 3))
+			for l2 in tiers[mini(ti, tiers.size() - 1)]:
+				out.append(l2)
+		elif s == "@tip":
+			var tips: Array = npc.get("tips", ["..."])
+			out.append(tips[rng.randi() % tips.size()])
 		elif s == "@bark":
 			var b: Array = npc.barks
 			out.append(b[rng.randi() % b.size()])
@@ -1004,6 +1036,15 @@ func exit_crt() -> void:
 func level_submit(stats: Dictionary) -> void:
 	if state == "over":
 		return
+	for k in day_stats:
+		day_stats[k] = int(day_stats[k]) + int(stats.get(k, 0))
+	fixed_before += 1 + int(stats.get("bonus", 0))
+	if ticket_index < tickets.size() - 1:
+		_next_ticket()
+		return
+	for k in day_stats:
+		stats[k] = day_stats[k]
+	stats.tickets = tickets.size()
 	stats.time_left = time_left
 	stats.time_total = time_total
 	stats.catches = catches
@@ -1014,7 +1055,7 @@ func level_submit(stats: Dictionary) -> void:
 	stats.title = level.get("title", "")
 	stats.patience = patience
 	# XP: the fix itself, cleanliness, speed and keeping the boss happy
-	var xp := {"Bug fixed": 100 * level_index, "Bonus bugs": 40 * int(stats.bonus),
+	var xp := {"Bugs fixed": 60 * level_index * tickets.size(), "Bonus bugs": 40 * int(stats.bonus),
 		"No hacks": 30 if int(stats.hacks) == 0 else 0, "Time to spare": int(60.0 * time_left / time_total),
 		"Manager patience": int(patience / 4.0)}
 	var total := 0
@@ -1142,3 +1183,126 @@ func boss_flicker() -> void:
 		tw.tween_interval(0.12)
 	if static_sight:
 		effects["pager"] = maxf(float(effects.get("pager", 0.0)), 5.0)
+
+# ------------------------------------------------------------------ several tickets per day
+func _next_ticket() -> void:
+	ticket_index += 1
+	var tk: Dictionary = tickets[ticket_index]
+	desktop.level = tk
+	green_rewarded = false
+	bonus_rewarded = 0
+	build_green = false
+	change_patience(10.0, "Ticket closed")
+	if desktop.apps.has("ide") and is_instance_valid(desktop.apps["ide"]):
+		desktop.apps["ide"].queue_free()
+	desktop.apps.erase("ide")
+	await get_tree().process_frame
+	if state == "crt":
+		desktop.open_app("ide")
+	_refresh_ide()
+	Audio.sfx("pager")
+	var msg := "Ticket closed. Nice work.\n\nNew ticket from %s:\n\"%s\"\n\n(Ticket %d of %d today. It's in BugTrack and your Inbox.)" % [
+		tk.ticket.from, tk.ticket.subject, ticket_index + 1, tickets.size()]
+	if state == "crt":
+		desktop.msgbox("New ticket", msg, "info")
+	hud.toast("New ticket: %s" % tk.ticket.subject, 4.0, Color(0.7, 0.9, 1))
+
+
+# ------------------------------------------------------------------ daily drama
+func clock_minute() -> int:
+	return Game.WORKDAY_START_MIN + int((1.0 - time_left / time_total) * Game.WORKDAY_LENGTH_MIN)
+
+
+func secs_per_game_minute() -> float:
+	return time_total / float(Game.WORKDAY_LENGTH_MIN)
+
+
+func _tick_days() -> void:
+	if state == "transition" or state == "over":
+		return
+	var evs: Array = day_data.get("events", [])
+	var m := clock_minute()
+	for i in evs.size():
+		if fired_events.has(i) or m < int(evs[i].at):
+			continue
+		fired_events[i] = true
+		_fire_event(evs[i])
+
+
+func _fire_event(ev: Dictionary) -> void:
+	match str(ev.type):
+		"intercom":
+			Audio.sfx("intercom")
+			hud.toast(ev.text, 5.5, Color(1, 0.9, 0.6))
+		"email", "fax":
+			extra_mail.append({"from": ev.get("from", "FAX MACHINE"), "subject": ev.subject, "body": ev.body})
+			_refresh_ide()
+			Audio.sfx("pager" if ev.type == "email" else "modem", -8.0 if ev.type == "email" else -14.0)
+			hud.toast(("New mail: %s" if ev.type == "email" else "The fax machine prints by itself: %s") % ev.subject, 4.0,
+				Color(0.8, 0.9, 1))
+		"flicker":
+			_flicker()
+			hud.toast(ev.text, 4.5, Color(0.75, 0.85, 0.8))
+		"bark":
+			var n: Dictionary = world.npc_bodies.get(ev.npc, {})
+			if not n.is_empty():
+				n.bubble.text = ev.text
+				bark_cooldown[ev.npc] = 6.0
+			hud.toast("%s: \"%s\"" % [dialog_data.npcs[ev.npc].name, ev.text], 4.5, Color(1, 1, 0.85))
+		"elevator13":
+			open_elevator(false)
+			hud.toast(ev.text, 4.5, Color(1, 0.8, 0.6))
+		"meeting":
+			var secs := float(int(ev.until) - int(ev.at)) * secs_per_game_minute()
+			boss.go_to_meeting(secs)
+			effects["meeting"] = secs
+			hud.toast(ev.text, 5.0, Color(0.6, 0.9, 1))
+
+
+func _flicker() -> void:
+	Audio.sfx("glitch", -12.0, 0.5)
+	var tw := create_tween()
+	for i in 3:
+		tw.tween_callback(func(): post_mat.set_shader_parameter("tint", Color(0.35, 0.35, 0.4)))
+		tw.tween_interval(0.08 + 0.05 * i)
+		tw.tween_callback(func(): post_mat.set_shader_parameter("tint", Color(1, 1, 1)))
+		tw.tween_interval(0.12)
+
+
+# ------------------------------------------------------------------ wandering staff (Earl)
+func _tick_wanderers(delta: float) -> void:
+	for id in world.npc_bodies:
+		var n: Dictionary = world.npc_bodies[id]
+		if n.node == null or not n.data.has("wander"):
+			continue
+		if state == "dialog" and talking_id == id:
+			continue
+		if not n.has("w"):
+			n.w = {"idx": 0, "path": [], "pause": rng.randf_range(3.0, 6.0)}   # Array, not Packed: shared by reference
+		var w: Dictionary = n.w
+		var cm: CharModel = n.node
+		if w.pause > 0.0:
+			w.pause -= delta
+			cm.play("Idle")
+			continue
+		if w.path.is_empty():
+			var spots: Array = n.data.wander
+			w.idx = (int(w.idx) + 1) % spots.size()
+			var goal := Vector3(spots[w.idx][0], 0, spots[w.idx][1])
+			w.path = Array(world.path_between(cm.position, goal))
+			w.path.append(goal)
+		var tgt: Vector3 = w.path[0]  # (Packed arrays inside a Dictionary are copied on access)
+		var d := tgt - cm.position
+		d.y = 0
+		if d.length() < 0.2:
+			w.path.remove_at(0)
+			if w.path.is_empty():
+				w.pause = rng.randf_range(9.0, 16.0)
+			continue
+		cm.position += d.normalized() * minf(0.95 * delta, d.length())
+		cm.face_dir(d, delta, 6.0)
+		cm.play("Walk", 0.75)
+		n.pos = cm.position
+		n.bubble.position = n.pos + Vector3(0, 2.15, 0)
+		if n.has("interact"):
+			n.interact.pos = n.pos

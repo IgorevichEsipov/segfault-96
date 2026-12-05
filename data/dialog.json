@@ -178,6 +178,59 @@
         "5": ["Two men reach for the same door at once, kid, and somebody loses a finger.", "Lock first, look second, unlock last. I wrote a program in 1971 that never learned that. It still hasn't."]
       }
     },
+    "earl": {
+      "name": "Earl", "title": "Facilities",
+      "barks": [
+        "Funny thing. It's always nine o'clock when I get here. Doesn't matter when I get here.",
+        "Ceiling tiles go up. Nothing above them. I checked. Twice.",
+        "I mop the same spot every Tuesday. The stain's back every Monday.",
+        "You ever notice nobody here has a last name? Except him.",
+        "Five days. Then nothing. Then Monday. You'd think somebody would mention it.",
+        "That hum in the server closet has a rhythm to it. Like typing.",
+        "Don't mind me. I just clean up after the plot.",
+        "Same seven people. Same five days. Same coffee stain. I keep a list."
+      ],
+      "tree": {
+        "start": {"lines": ["@level"], "choices": [
+          {"text": "Who are you?", "next": "who"},
+          {"text": "What's really going on here?", "next": "truth"},
+          {"text": "Any tips?", "next": "tips"},
+          {"text": "Back to work.", "next": "bye"}
+        ]},
+        "who": {"lines": ["Earl. Facilities. Been here since the building had a basement.",
+          "It doesn't have a basement anymore. That's facilities for you.",
+          "Everybody else here thinks it's 1996. I think it's always 1996. There's a difference."], "fx": {"rep": 1}},
+        "truth": {"lines": ["@truth"]},
+        "tips": {"lines": ["@tip"]},
+        "bye": {"lines": ["Go on. The deadline won't move. Well. It will. Just never the way you want."]}
+      },
+      "level": {
+        "1": "Monday. Again. Keep an eye on the coffee machine today. It's got opinions.",
+        "2": "Fax machine printed something at three this morning. I didn't read it. ...I read it.",
+        "3": "Cake today. Frank's been here twenty-five years. Frank's been here longer than that.",
+        "4": "Fire drill today. Count heads when you get outside. Count them again when you come back in.",
+        "5": "Friday. Last day of the week. Or the only day of the week, depending how you look at it."
+      },
+      "truth": [
+        ["You want the truth? Read the code. Not the bugs. The parts that change when you're not looking.",
+         "Then come back and ask me again."],
+        ["Payslips that say 'retained'. Faxes from nobody. A staff directory that skips a number.",
+         "I clean up after this place. You'd be amazed what gets swept under the rug. Some of it sweeps back."],
+        ["Two hundred and fourteen. That's how many people work in that closet. They never take a break. They never go home.",
+         "And the boss? Never seen him eat. Never seen him sleep. Never seen him take the stairs."],
+        ["He's a program, kid. Frank wrote him in '71. 'Keeps them working.' Nobody ever turned him off.",
+         "You've got root now. Somebody has to be the one who switches him off. Might as well be somebody who can read."]
+      ],
+      "tips": [
+        "He can't see through cubicle walls. Keep a wall between you and him.",
+        "Sit down and actually work and he calms down. Patience comes back, a little at a time.",
+        "Supply closet. He never looks in there. Nobody does. I keep my good mop in there.",
+        "When the elevator DINGs you've got maybe ten seconds. Use them.",
+        "When he catches you, tell the truth. Lies only work if you actually fixed something.",
+        "Those conference room meetings run long. That's your window. Smoke break, coffee, gossip. Go.",
+        "Coffee's a sprint. Cigarettes are a loan. Snacks are the only honest thing in this building."
+      ]
+    },
     "steve": {
       "name": "Steve", "title": "Sales",
       "barks": [

@@ -106,10 +106,17 @@ func load_level_data(i: int) -> Dictionary:
 	if f == null:
 		push_error("missing level %d" % i)
 		return {}
-	return JSON.parse_string(f.get_as_text())
+	var lv: Dictionary = JSON.parse_string(f.get_as_text())
+	# follow-up tickets for the same day (data/levels/levelN_tickets.json)
+	var extra = load_json("res://data/levels/level%d_tickets.json" % i)
+	if extra:
+		lv.extra_tickets = extra.get("tickets", [])
+	return lv
 
 
 func load_json(path: String):
+	if not FileAccess.file_exists(path):
+		return null
 	var f := FileAccess.open(path, FileAccess.READ)
 	return JSON.parse_string(f.get_as_text()) if f else null
 

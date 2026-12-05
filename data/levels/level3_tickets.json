@@ -1,0 +1,64 @@
+{
+  "_comment": "Wednesday's follow-up tickets.",
+  "tickets": [
+    {
+      "file": "CAKE.C",
+      "ticket": {"from": "Priya (Intern)", "subject": "Frank's 25 years party!!! (the planner crashed)",
+        "body": "Surprise party for Frank at 3! He's been here 25 years! (He says it's more like 'twenty-five years, give or take a few decades'??)\n\nThe party planner crashes when it works out the cake slices. Nobody has RSVP'd yet, is that why??\n\n- Priya"},
+      "code": [
+        "// CAKE.C - Frank's anniversary party planner",
+        "cake = 24;  // slices",
+        "people = count_rsvps();",
+        "slices = cake / people;",
+        "print(\"Everyone gets \", slices, \" slices!\");"
+      ],
+      "bugs": [
+        {"id": "main", "line": 4, "main": true, "title": "Divide by zero",
+          "fixes": ["slices = (people > 0) ? cake / people : cake;"],
+          "hacks": ["slices = cake / (people + 0.0001);  // HACK"],
+          "options": ["slices = cake / (people - 1);", "slices = (people > 0) ? cake / people : cake;",
+            "slices = people / cake;", "slices = cake / (people + 0.0001);  // HACK"]}
+      ],
+      "trace": [
+        [2, {"cake": "24"}, ""], [3, {"people": "0  (nobody RSVP'd yet)"}, ""],
+        [4, {}, "", "DIVIDE BY ZERO: cannot share 24 slices among 0 people. (Frank: 'Story of my life.')"]
+      ],
+      "fixed_trace": [
+        [2, {"cake": "24"}, ""], [3, {"people": "0"}, ""], [4, {"slices": "24"}, ""],
+        [5, {}, "Everyone gets 24 slices!"]
+      ],
+      "hints": ["Who RSVP'd? Watch 'people'.", "Dividing by zero crashes, and people is 0 until someone replies.",
+        "Guard line 4: only divide when people > 0, otherwise one person gets the whole cake."],
+      "duck": [3, 4]
+    },
+    {
+      "file": "LIFT.C",
+      "ticket": {"from": "Linda (Accounting)", "subject": "the elevator says 13",
+        "body": "This building has twelve floors. I have counted them. Twice.\n\nAt night the elevator display says 13. Kowalski gets out of it. Every time.\n\nIt's probably the display. It's probably just the display. Please make it just the display.\n\n- Linda"},
+      "code": [
+        "// LIFT.C - elevator floor display",
+        "floors = 12;  // this building has 12 floors",
+        "floor = current_floor();",
+        "if (floor > floors) alarm();",
+        "display(floor + 1);"
+      ],
+      "bugs": [
+        {"id": "main", "line": 5, "main": true, "title": "Display shows one floor too many",
+          "fixes": ["display(floor);"],
+          "hacks": ["if (floor + 1 == 13) display(12); else display(floor + 1);  // HACK"],
+          "options": ["display(floor - 13);", "display(floor);", "display(floor + 1 - 1 + 1);",
+            "if (floor + 1 == 13) display(12); else display(floor + 1);  // HACK"]}
+      ],
+      "trace": [
+        [2, {"floors": "12"}, ""], [3, {"floor": "12"}, ""], [4, {}, ""],
+        [5, {}, "DISPLAY: 13", "TEST FAILED: the display says 13. There is no 13th floor. (Is there?)"]
+      ],
+      "fixed_trace": [
+        [2, {"floors": "12"}, ""], [3, {"floor": "12"}, ""], [4, {}, ""], [5, {}, "DISPLAY: 12"]
+      ],
+      "hints": ["The car is on floor 12. What does the display say?",
+        "Line 5 adds 1 to a floor number that is already right.", "Line 5: display(floor);"],
+      "duck": [3, 5]
+    }
+  ]
+}

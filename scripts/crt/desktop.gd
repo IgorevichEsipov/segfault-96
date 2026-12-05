@@ -126,9 +126,16 @@ func _build_taskbar() -> void:
 	taskbar.add_child(start_btn)
 	task_box = HBoxContainer.new()
 	task_box.position = Vector2(70, 3)
-	task_box.size = Vector2(440, 22)
+	task_box.size = Vector2(350, 22)
 	task_box.add_theme_constant_override("separation", 3)
 	taskbar.add_child(task_box)
+	var su := Button.new()   # always-visible way back to the office
+	su.text = "Stand Up (%s)" % Controls.key_name("cancel")
+	su.position = Vector2(W - 210, 3)
+	su.size = Vector2(86, 22)
+	su.focus_mode = Control.FOCUS_NONE
+	su.pressed.connect(func(): _close_start(); stand_up_requested.emit())
+	taskbar.add_child(su)
 	var tray := Panel.new()
 	tray.add_theme_stylebox_override("panel", WinTheme.box("thin_sunken", WinTheme.FACE, 0))
 	tray.position = Vector2(W - 120, 3)
@@ -404,6 +411,14 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not active:
+		return
+	# Stand up: handled here, BEFORE any window sees the key. Focused lists (Inbox, suggestions)
+	# search-as-you-type and used to swallow Q, which made it impossible to leave the desk.
+	if event.is_action_pressed("cancel") and not is_busy() and screensaver == null \
+			and not (get_viewport().gui_get_focus_owner() is LineEdit):
+		get_viewport().set_input_as_handled()
+		_close_start()
+		stand_up_requested.emit()
 		return
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
 		idle_time = 0.0

@@ -1,0 +1,72 @@
+{
+  "_comment": "Tuesday's follow-up tickets.",
+  "tickets": [
+    {
+      "file": "PING.C",
+      "ticket": {"from": "Gary (IT)", "subject": "PING.C is pinging. forever.",
+        "body": "The fax server health check never finishes. It's been pinging FAXSRV since 3:12 AM.\n\nWhich is weird, because FAXSRV was powered off at 3:00 AM. Something answered anyway.\n\nOne problem at a time. Make the retry loop actually stop.\n\n-- Gary"},
+      "code": [
+        "// PING.C - is the fax server alive?",
+        "tries = 0;",
+        "while (tries < 3) {",
+        "    reply = ping(\"FAXSRV\");",
+        "    if (reply) break;",
+        "}",
+        "print(\"FAXSRV: \", reply ? \"alive\" : \"down\");"
+      ],
+      "bugs": [
+        {"id": "main", "line": 5, "main": true, "title": "The retry counter never goes up",
+          "fixes": ["    if (reply) break; tries++;", "    if (reply) break; tries = tries + 1;"],
+          "hacks": ["    break;  // HACK: only try once"],
+          "options": ["    if (reply) break; tries--;", "    if (reply) break; tries++;",
+            "    if (reply) break;  // it'll answer eventually", "    break;  // HACK: only try once"]}
+      ],
+      "trace": [
+        [2, {"tries": "0"}, ""], [4, {"reply": "FALSE"}, ""], [5, {}, ""], [3, {"tries": "0"}, ""],
+        [4, {"reply": "FALSE"}, ""], [5, {}, ""], [3, {"tries": "0"}, ""],
+        [4, {"reply": "FALSE"}, "", "HUNG: 10,000 pings sent and tries is still 0. The network is now 100% pings."]
+      ],
+      "fixed_trace": [
+        [2, {"tries": "0"}, ""], [4, {"reply": "FALSE"}, ""], [5, {"tries": "1"}, ""],
+        [4, {"reply": "FALSE"}, ""], [5, {"tries": "2"}, ""],
+        [4, {"reply": "TRUE  (from 0.0.0.0?)"}, ""], [5, {}, ""], [7, {}, "FAXSRV: alive"]
+      ],
+      "hints": ["It never gives up. Watch tries.",
+        "tries starts at 0 and nothing ever adds to it, so 'tries < 3' is always true.",
+        "After each failed ping, count it: line 5 should also do tries++."],
+      "duck": [3, 4, 5]
+    },
+    {
+      "file": "WELCOME.BAS",
+      "ticket": {"from": "Priya (Intern)", "subject": "MY PRESENTATION IS IN AN HOUR",
+        "body": "the first slide is supposed to say 'Welcome, Mr. Kowalski!' but it just says 'Welcome, !'\n\nif he thinks I forgot his name I will have to move to a different country\n\nplease please please\n\n- Priya"},
+      "code": [
+        "' WELCOME.BAS - Priya's big presentation, slide 1",
+        "LET name$ = \"Mr. Kowalski\"",
+        "LET company$ = \"Meridian Business Systems\"",
+        "PRINT \"Welcome, \"; nmae$; \"!\"",
+        "PRINT \"Today: synergy at \"; company$"
+      ],
+      "bugs": [
+        {"id": "main", "line": 4, "main": true, "title": "Misspelled variable",
+          "fixes": ["PRINT \"Welcome, \"; name$; \"!\""],
+          "hacks": [],
+          "options": ["PRINT \"Welcome, \"; \"nmae$\"; \"!\"", "PRINT \"Welcome, \"; name$; \"!\"",
+            "PRINT \"Welcome, !\"", "PRINT \"Welcome, \"; nmae$; name$; nmae$"]}
+      ],
+      "trace": [
+        [2, {"name$": "\"Mr. Kowalski\""}, ""], [3, {"company$": "\"Meridian Business Systems\""}, ""],
+        [4, {"nmae$": "\"\"  (never set!)"}, "Welcome, !"],
+        [5, {}, "Today: synergy at Meridian Business Systems", "TEST FAILED: the boss's name is missing from slide 1. Priya is breathing into a paper bag."]
+      ],
+      "fixed_trace": [
+        [2, {"name$": "\"Mr. Kowalski\""}, ""], [3, {"company$": "\"Meridian Business Systems\""}, ""],
+        [4, {}, "Welcome, Mr. Kowalski!"], [5, {}, "Today: synergy at Meridian Business Systems"]
+      ],
+      "hints": ["The name never shows up. Look closely at the spelling on line 4.",
+        "nmae$ is a brand-new, empty variable. BASIC doesn't complain about typos, it just goes along with them.",
+        "Line 4 should print name$, not nmae$."],
+      "duck": [2, 4]
+    }
+  ]
+}

@@ -27,6 +27,7 @@ const EFFECT_INFO := {
 	"headphones": ["HEADPHONES", Color(1.0, 0.6, 0.2)],
 	"pager": ["PAGER", Color(0.5, 1.0, 0.6)],
 	"intel": ["BOSS INTEL", Color(0.6, 0.85, 1.0)],
+	"meeting": ["BOSS IN MEETING", Color(0.6, 0.9, 1.0)],
 }
 
 

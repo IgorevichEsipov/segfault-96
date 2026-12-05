@@ -1,0 +1,73 @@
+{
+  "_comment": "Monday's follow-up tickets (they arrive one after another once the previous fix is submitted).",
+  "tickets": [
+    {
+      "file": "COFFEE.C",
+      "ticket": {"from": "Priya (Intern)", "subject": "the coffee machine is broken and i didnt touch it (i touched it)",
+        "body": "Hi!! The break room coffee machine pours ONE cup and then just stops?? And it never makes a new pot??\n\nI looked at the code because Gary said 'use the source, Priya' and now I'm scared.\n\nPeople are getting grumpy. Kowalski had to drink TEA.\n\n- Priya"},
+      "code": [
+        "// COFFEE.C - break room coffee machine",
+        "cups = 3;",
+        "while (cups > 0) {",
+        "    pour_cup();",
+        "    cups = cups - 1;",
+        "    if (cups = 0) brew_new_pot();",
+        "}",
+        "print(\"Coffee status: \", cups, \" cups left\");"
+      ],
+      "bugs": [
+        {"id": "main", "line": 6, "main": true, "title": "Assignment instead of comparison",
+          "fixes": ["    if (cups == 0) brew_new_pot();"],
+          "hacks": ["    brew_new_pot();  // just always brew"],
+          "options": ["    if (cups = 1) brew_new_pot();", "    if (cups == 0) brew_new_pot();",
+            "    brew_new_pot();  // just always brew", "    if (cups = 0) brew_new_pot();  // TODO"]}
+      ],
+      "trace": [
+        [2, {"cups": "3"}, ""], [3, {}, ""], [4, {}, "*pour*"], [5, {"cups": "2"}, ""],
+        [6, {"cups": "0  (line 6 just SET it to 0!)"}, ""], [3, {}, ""],
+        [8, {}, "Coffee status: 0 cups left", "TEST FAILED: 2 cups were never poured and no new pot was brewed."]
+      ],
+      "fixed_trace": [
+        [2, {"cups": "3"}, ""], [4, {}, "*pour*"], [5, {"cups": "2"}, ""], [6, {}, ""],
+        [4, {}, "*pour*"], [5, {"cups": "1"}, ""], [6, {}, ""],
+        [4, {}, "*pour*"], [5, {"cups": "0"}, ""], [6, {}, "*gurgle* Brewing a fresh pot!"],
+        [8, {}, "Coffee status: 0 cups left"]
+      ],
+      "hints": ["The loop stops after ONE cup. Watch what happens to cups on line 6.",
+        "In C, '=' ASSIGNS and '==' COMPARES. Line 6 sets cups to 0 instead of checking it.",
+        "Line 6: if (cups == 0) brew_new_pot();"],
+      "duck": [5, 6]
+    },
+    {
+      "file": "PAYSLIP.C",
+      "ticket": {"from": "Linda (Accounting)", "subject": "everyone got a raise. this is a problem.",
+        "body": "Dev,\n\nThis week's payslips pay everyone MORE than they earned. HR is thrilled. Accounting is not.\n\nAlso, the printout skips somebody and says 'retained' where their payslip should be. I didn't ask. I'm not asking. Fix the math.\n\n- Linda"},
+      "code": [
+        "// PAYSLIP.C - weekly payslips",
+        "gross = hours * rate;",
+        "tax = gross * 0.2;",
+        "net = gross + tax;",
+        "print(\"Employee \", id, \": net pay $\", net);",
+        "if (status == ARCHIVED) print(\"  (no payslip - retained)\");"
+      ],
+      "bugs": [
+        {"id": "main", "line": 4, "main": true, "title": "Tax added instead of taken off",
+          "fixes": ["net = gross - tax;"],
+          "hacks": ["net = gross + tax - tax - tax;  // HACK"],
+          "options": ["net = gross * tax;", "net = gross - tax;", "net = tax - gross;", "net = gross + tax - tax - tax;  // HACK"]}
+      ],
+      "trace": [
+        [2, {"id": "7", "hours": "40", "rate": "$12", "gross": "$480"}, ""], [3, {"tax": "$96"}, ""],
+        [4, {"net": "$576"}, ""],
+        [5, {}, "Employee 7: net pay $576", "TEST FAILED: net pay is MORE than gross pay. Everyone just got a 20% raise."]
+      ],
+      "fixed_trace": [
+        [2, {"id": "7", "hours": "40", "rate": "$12", "gross": "$480"}, ""], [3, {"tax": "$96"}, ""],
+        [4, {"net": "$384"}, ""], [5, {}, "Employee 7: net pay $384"], [6, {"status": "ACTIVE"}, ""]
+      ],
+      "hints": ["Net pay should be smaller than gross pay. Is it?",
+        "Tax is taken OFF the pay. Line 4 adds it instead.", "Line 4: net = gross - tax;"],
+      "duck": [3, 4]
+    }
+  ]
+}
