@@ -196,9 +196,15 @@ func _reset_run() -> void:
 	_refresh_watch()
 
 
+## The developer's live modifiers: Deep Focus, withdrawal, sugar rush (HeroKit).
+func _kit_mult() -> float:
+	var o := _o()
+	return o.kit.step_mult() if (o and o.get("kit")) else 1.0
+
+
 func _step_interval() -> float:
 	var o := _o()
-	return (0.16 if (o and o.nicotine_active()) else 0.4) / Progress.speed_mult() * (0.7 if (o and o.coffee_active()) else 1.0)
+	return (0.16 if (o and o.nicotine_active()) else 0.4) / Progress.speed_mult() * (0.7 if (o and o.coffee_active()) else 1.0) * _kit_mult()
 
 
 func _process(delta: float) -> void:
@@ -413,7 +419,7 @@ func _compile() -> void:
 	running = false
 	var o := _o()
 	var t := 3.0 * Progress.compile_mult() * (0.5 if (o and o.nicotine_active()) else 1.0) * (0.7 if (o and o.coffee_active()) else 1.0)
-	desktop.run_busy(t, "Compiling", _compile_done)
+	desktop.run_busy(t * _kit_mult(), "Compiling", _compile_done)
 
 
 func _compile_done() -> void:

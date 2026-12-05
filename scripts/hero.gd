@@ -6,6 +6,9 @@ extends RefCounted
 ## survives New Week (e.g. Dameon, once earned).
 
 static var _data: Dictionary = {}
+# live multipliers from the developer's weakness / vice, refreshed every frame by HeroKit
+static var runtime_noise := 1.0
+static var runtime_detect := 1.0
 
 
 static func data() -> Dictionary:
@@ -116,11 +119,11 @@ static func npc_bonus() -> bool:             # coworkers give a little extra
 
 
 static func detect_mult() -> float:
-	return (1.0 - 0.1 * _d("stealth")) * _diff("detect")
+	return (1.0 - 0.1 * _d("stealth")) * _diff("detect") * runtime_detect
 
 
 static func noise_mult() -> float:
-	return 1.0 - 0.12 * _d("stealth")
+	return (1.0 - 0.12 * _d("stealth")) * runtime_noise
 
 
 static func patience_loss_mult() -> float:
