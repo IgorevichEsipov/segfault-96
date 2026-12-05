@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://n7tfoswuytq0"
-path="res://.godot/imported/face_frank.png-daa07e7d47625bd923f6fccbe4ec5330.ctex"
+uid="uid://c5sr160a6b0x3"
+path="res://.godot/imported/body_boss.png-d3498dc668c7a4a049a1ea51594b0c5d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/face_frank.png"
-dest_files=["res://.godot/imported/face_frank.png-daa07e7d47625bd923f6fccbe4ec5330.ctex"]
+source_file="res://assets/textures/body_boss.png"
+dest_files=["res://.godot/imported/body_boss.png-d3498dc668c7a4a049a1ea51594b0c5d.ctex"]
 
 [params]
 

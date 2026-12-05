@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cljq4n0jofxfw"
-path="res://.godot/imported/face_linda.png-f8bf6c7d7372ff9779d8ebeefeba2ae1.ctex"
+uid="uid://cynu1k3jqqfma"
+path="res://.godot/imported/body_dev.png-ce60aec549cc5e4a6e98d5d637f1a627.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/face_linda.png"
-dest_files=["res://.godot/imported/face_linda.png-f8bf6c7d7372ff9779d8ebeefeba2ae1.ctex"]
+source_file="res://assets/textures/body_dev.png"
+dest_files=["res://.godot/imported/body_dev.png-ce60aec549cc5e4a6e98d5d637f1a627.ctex"]
 
 [params]
 

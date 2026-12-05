@@ -101,7 +101,7 @@ class MB:
 
     # -- primitives ----------------------------------------------------------
     def box(self, center, size, color, mat="vc", rot=(0, 0, 0), uv=None, skip=(), top_scale=(1.0, 1.0),
-            colors=None, smooth=False):
+            colors=None, smooth=False, uv_rect=None):
         """Axis box (Godot space). top_scale tapers the +Y face. colors: dict face->color
         for faces named px nx py ny pz nz. uv: tiles per metre for planar UVs."""
         cx, cy, cz = center
@@ -130,6 +130,13 @@ class MB:
             fuv = None
             if uv:
                 fuv = planar_uv(pts, fname, uv)
+            if uv_rect:
+                # stretch each face over a sub-rectangle of a texture atlas (u0, v0, u1, v1)
+                raw = planar_uv(pts, fname, 1.0)
+                us, vs = [p[0] for p in raw], [p[1] for p in raw]
+                du, dv = (max(us) - min(us)) or 1.0, (max(vs) - min(vs)) or 1.0
+                fuv = [(uv_rect[0] + (p[0] - min(us)) / du * (uv_rect[2] - uv_rect[0]),
+                        uv_rect[1] + (p[1] - min(vs)) / dv * (uv_rect[3] - uv_rect[1])) for p in raw]
             col = colors.get(fname, color) if colors else color
             self.face([tuple(p) for p in pts], col, mat, fuv, smooth, outward=cen)
 
