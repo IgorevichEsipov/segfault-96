@@ -30,3 +30,6 @@ marketing/trailer/narration.wav
 screenshots/
 assets/portraits/*-*_Laptop.png
 assets/portraits/*-*_Laptop.png.import
+
+# Shipping folders assembled by tools/build/build_windows.ps1
+release/

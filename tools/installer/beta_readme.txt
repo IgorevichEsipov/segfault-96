@@ -8,6 +8,15 @@ HOW TO PLAY
   Walk the office for hints, sit at your desk (E / Cross) and fix the bug in BugTrack,
   and don't let Mr. Kowalski catch you away from your desk.
 
+MODES
+  New Week (Mon-Fri), Quick Shift (one bug, ~5 minutes), Daily Standup (same puzzle for everyone
+  today) and Overtime (endless, after Friday). Pick a morning perk every day of the week.
+
+ON YOUR WORK PC (when you should be working)
+  Corporate Ladder Pinball - Z / X or mouse buttons flip, hold Space to launch.
+  STACK OVERFLOW - arrows or WASD, Space slams the block down.
+  Bug Sweeper and PanePaint 95.
+
 CONTROLS (remappable in Options > Controls)
   Move ............ WASD / arrows / left stick
   Run ............. Shift / Square
