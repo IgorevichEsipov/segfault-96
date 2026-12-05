@@ -241,10 +241,48 @@ It stores settings, key bindings, unlocked levels, book bonuses, best ratings, N
 career XP and skills, side-quest fragments, and the ERP retirement fund and audit risk.
 Progress is saved at the end of each workday, not mid-day; Continue resumes on the next day.
 
-## Exporting a Windows build
+## Installing on Windows (beta testers)
 
-Install the Godot 4.7.2 export templates (Editor > Manage Export Templates), add a
-"Windows Desktop" preset, then use Project > Export.
+1. Download `SEGFAULT96-<version>-Setup.exe` (from the GitHub **Releases** page, or wherever the
+   build was shared with you).
+2. Run it. If Windows shows **"Windows protected your PC"**, click **More info** and then **Run anyway**.
+   The beta isn't code-signed yet, so SmartScreen doesn't recognise it.
+3. Click through the installer. No admin rights are needed: it installs to
+   `%LOCALAPPDATA%\Programs\SEGFAULT 96`, adds a Start-menu entry, and can add a desktop shortcut.
+4. Launch **SEGFAULT '96**, choose **New Week**, pick a developer and a difficulty, and clock in.
+
+Requirements: 64-bit Windows 10 or 11, and a graphics card with OpenGL 3.3 (anything from the last
+ten years). Keyboard and mouse, or a gamepad.
+
+**Uninstall:** Settings > Apps > Installed apps > SEGFAULT '96 > Uninstall (your save is kept, see below).
+
+### Reporting bugs
+
+Open an issue on GitHub with the **Beta bug report** template, or send the same details another way:
+
+- the build number (bottom right of the title screen, e.g. `BETA BUILD 0.9.0-beta`)
+- the developer, difficulty and day you were on
+- what happened, what you expected, and how to make it happen again
+- a screenshot (Win+Shift+S) and the log file:
+  `%APPDATA%\Godot\app_userdata\SEGFAULT '96\logs\godot.log` (paste it into the File Explorer address bar)
+
+Your save is `%APPDATA%\Godot\app_userdata\SEGFAULT '96\segfault96_save.json`. Delete it to start completely fresh.
+Note that one unlockable developer uses a lot of mature language.
+
+## Building the Windows installer
+
+Needs Godot 4.7.2 with its export templates (in the editor: Editor > Manage Export Templates >
+Download) and Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Then:
+
+```bash
+powershell -File tools/build/build_windows.ps1
+```
+
+This exports `build/windows/SEGFAULT96.exe` (one file with all game data embedded, using the
+"Windows Desktop" preset in `export_presets.cfg`) and wraps it in
+`build/installer/SEGFAULT96-<version>-Setup.exe` (`tools/installer/segfault96.iss`). The version
+comes from `config/version` in `project.godot`. Bump it for every build you send to testers.
+`build/` is git-ignored: attach the Setup.exe to a GitHub Release instead of committing it.
 
 ## Known issues / cut scope
 

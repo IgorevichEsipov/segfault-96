@@ -172,6 +172,10 @@ func _show_desktop() -> void:
 	var hint := WinTheme.label("Walk the floor. Fix the bug. Don't get caught.  Arrows/D-pad + Enter/Cross, or the mouse.", "ui", Color8(200, 230, 230))
 	hint.position = Vector2(12, 430)
 	desktop_root.add_child(hint)
+	var ver := WinTheme.label("BETA BUILD %s" % str(ProjectSettings.get_setting("application/config/version", "dev")),
+		"ui_bold", Color8(255, 255, 160))
+	ver.position = Vector2(500, 410)
+	desktop_root.add_child(ver)
 	if Game.args.has("open_options"):
 		_options()
 	if Game.args.has("open_new_week"):
