@@ -1,6 +1,6 @@
 class_name PaintApp
 extends Control
-## PanePaint 95 — a tiny MS Paint clone for the office CRT.
+## PanePaint 95 - a tiny paint program for the office CRT.
 ## Pencil / brush / eraser / fill / line / rect / ellipse + 16-color VGA palette.
 
 signal dirty_changed

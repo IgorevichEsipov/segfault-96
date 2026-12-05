@@ -112,6 +112,26 @@ elevator crawls up to the 4th floor... *DING*. (Esc skips it.)
 Quick start for testing: `godot --path . -- --hero=vlad --difficulty=crunch`. To run the per-character
 test, use `--autotest=heroes --hero=<id>`.
 
+## Desktop games (on your work PC)
+
+Slacking off at the CRT is half the fun, until Mr. Kowalski walks past.
+
+- **Corporate Ladder Pinball** (an original table). Climb Intern > Junior > Dev > Senior > Lead > VP > CEO
+  by knocking down the **B-U-G-S** targets or riding the **Elevator** ramp four floors. Lighting all
+  of **9 / TO / 5** raises the bonus multiplier, the **Coffee Break** saucer holds the ball and pays
+  out, and the coffee-mug pop bumpers are everywhere. Flippers: Z / X, Left / Right, or the mouse
+  buttons. Plunger: hold Space. The table is modelled and rendered in Blender
+  (`tools/blender/build_pinball_table.py`) from `data/pinball_table.json`, the same layout the
+  physics uses, so the art and the collisions always match.
+- **STACK OVERFLOW** (an original falling-block puzzle). 3- and 5-cell code blocks (.C, .H, .BAS,
+  .EXE, .DLL, .TXT) drop into an 8x16 build queue, and full rows compile. Red bug blocks mean a row
+  needs compiling twice. Every 8 rows the deadline moves up. Arrows or WASD, Space to slam.
+- **Bug Sweeper** and **PanePaint 95**.
+
+```bash
+blender -b --factory-startup -P tools/blender/build_pinball_table.py
+```
+
 ## Modes, perks and replayability
 
 - **Modes** (title screen): **New Week** (Monday to Friday, three tickets a day), **Quick Shift** (one

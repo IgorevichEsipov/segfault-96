@@ -1,485 +1,567 @@
 class_name PinballApp
 extends Control
-## SPACE PINBALL '96 — Space Cadet–inspired CRT table.
-## Flow: plunger → deployment chute → top curve → re-entry → bumpers/slings → flippers.
-## A/Z/Left or LMB = left flipper. D/X/Right or RMB = right. Hold Space = plunge.
+## CORPORATE LADDER - the office pinball table on the CRT desktop (an original table).
+## Climb Intern -> Junior -> Dev -> Senior -> Lead -> VP -> CEO: knock down the B-U-G-S targets or
+## ride the Elevator ramp four floors to get promoted. Light 9 / TO / 5 for a bonus multiplier.
+## The Coffee Break saucer holds the ball and pays out. Layout: data/pinball_table.json; art rendered
+## in Blender from the same layout (tools/blender/build_pinball_table.py).
+## Flippers: Z / Left / A / left mouse and X / Right / D / right mouse. Plunger: hold Space / Down.
 
-const TABLE := Vector2(280, 372)
-const BALL_R := 4.6
-const GRAV := 560.0
-const FLIP_LEN := 46.0
-const LEFT_REST := 0.70
-const LEFT_UP := -0.52
-const RIGHT_REST := PI - 0.70
-const RIGHT_UP := PI + 0.52
-const LANE_L := 248.0
-const LANE_R := 274.0
-const STEPS := 4
+const STEPS := 6
+const GRAV := 520.0
+const MAX_SPEED := 1050.0
+const FLIP_UP_SPEED := 20.0       # rad/s
+const FLIP_DOWN_SPEED := 13.0
+const FLIP_THICK := 3.2
+const HUD_H := 34.0
 
 var desktop: Desktop
-var ball := Vector2(261, 310)
+var T: Dictionary = {}
+var tex_table: Texture2D
+var tex_ramp: Texture2D
+var segs: Array = []              # {a, b, bounce, kick, n?, id}
+var ball := Vector2.ZERO
 var vel := Vector2.ZERO
-var plunging := true
+var R := 4.6
+var state := "plunge"             # plunge | play | ramp | saucer | over
 var plunge := 0.0
 var score := 0
-var balls_left := 3
-var combo := 0
+var balls := 3
+var ball_no := 1
+var rank := 0
+var mult := 1
+var lanes_lit := [false, false, false]
+var targets_down := [false, false, false, false]
+var floors := 0
+var flash := {}                   # id -> seconds of glow left
+var msg := ""
+var msg_t := 0.0
+var save_t := 0.0
+var hold_t := 0.0
+var ramp_t := 0.0
+var high := 0
+var left_ang := 0.0
+var right_ang := 0.0
+var left_w := 0.0                 # angular velocity this step (for the flipper's push)
+var right_w := 0.0
 var left_on := false
 var right_on := false
-var left_ang := LEFT_REST
-var right_ang := RIGHT_REST
-var left_pivot := Vector2(78, 330)
-var right_pivot := Vector2(202, 330)
-var music: AudioStreamPlayer
-var alive := true
 var shake := 0.0
-var status: Label
-var score_l: Label
-var _wall_cool := 0.0
-var _flip_cool := 0.0
-var _nudge_cool := 0.0
-
-# Geometry
-var walls: Array = []          # {a, b, bounce}
-var gates: Array = []          # one-way {a, b, n} — collide only if vel against n
-var bumpers: Array = []        # pop bumpers {pos, r, kick, pts, flash}
-var slings: Array = []         # triangular slingshots {pts:[3], kick, pts_score, flash}
-var rollovers: Array = []      # top re-entry lanes {x0,x1,y, lit, pts}
-var skill_lit := 0
+var music: AudioStreamPlayer
+var stats := {"hits": 0, "escapes": 0, "ramps": 0, "drains": 0, "top_y": 999.0}
+var _pressed_plunge := false
+var _targets_reset_t := 0.0
+var auto := false                  # attract mode / tests drive the flippers
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_build_table()
-	score_l = WinTheme.label("SCORE 0", "ui_bold", Color8(255, 255, 120))
-	score_l.position = Vector2(8, 4)
-	add_child(score_l)
-	status = WinTheme.label("BALLS 3   Space Cadet rules — hold Space to launch", "ui", Color8(180, 210, 255))
-	status.position = Vector2(8, 18)
-	add_child(status)
+	T = Game.load_json("res://data/pinball_table.json")
+	R = float(T.ball_r)
+	tex_table = load("res://assets/textures/pinball_table.png")
+	tex_ramp = load("res://assets/textures/pinball_ramp.png")
+	left_ang = float(T.flippers.rest)
+	right_ang = float(T.flippers.rest)
+	high = int(Game.meta.get("pinball_high", 0))
+	_build_segments()
 	_start_music()
 	call_deferred("grab_focus")
-	_serve()
-
-
-## Space Cadet skeleton compressed to a 280×372 CRT playfield.
-func _build_table() -> void:
-	walls.clear()
-	gates.clear()
-	bumpers.clear()
-	slings.clear()
-	rollovers.clear()
-
-	# --- Outer rails (playfield, not chute) ---------------------------------
-	# Left wall
-	_wall(Vector2(12, 40), Vector2(12, 268), 0.92)
-	# Left outlane outer
-	_wall(Vector2(12, 268), Vector2(28, 360), 0.9)
-	# Right playfield wall (inside of chute divider) — open near top for feeder
-	_wall(Vector2(LANE_L, 110), Vector2(LANE_L, 268), 0.92)
-	# Right outlane / lower divider
-	_wall(Vector2(LANE_L, 268), Vector2(230, 360), 0.9)
-	# Chute outer right wall
-	_wall(Vector2(LANE_R, 40), Vector2(LANE_R, 350), 0.85)
-	# Chute left wall (lower section only — top is open into the curve)
-	_wall(Vector2(LANE_L, 110), Vector2(LANE_L, 350), 0.85)
-	# Bottom of chute (plunger stop)
-	_wall(Vector2(LANE_L, 350), Vector2(LANE_R, 350), 0.4)
-
-	# Top curved rail: chute exit → across re-entry → down left
-	# Approximated with polyline (Space Cadet deployment → re-entry area)
-	var curve := [
-		Vector2(LANE_R, 40), Vector2(250, 22), Vector2(210, 14), Vector2(160, 12),
-		Vector2(110, 14), Vector2(60, 22), Vector2(28, 40), Vector2(16, 60), Vector2(12, 90),
-	]
-	for i in curve.size() - 1:
-		_wall(curve[i], curve[i + 1], 0.95)
-
-	# Feeder shelf under the curve (guides ball left out of chute)
-	_wall(Vector2(LANE_L, 110), Vector2(220, 55), 0.9)
-	_wall(Vector2(220, 55), Vector2(170, 42), 0.9)
-
-	# One-way gate at chute mouth: ball may leave chute, not fall back in
-	gates.append({
-		"a": Vector2(LANE_L, 108), "b": Vector2(LANE_L, 55),
-		"n": Vector2(-1, 0), "bounce": 0.5,
-	})
-
-	# Inlanes — return ball to flippers (Space Cadet return lanes)
-	_wall(Vector2(28, 300), Vector2(70, 338), 0.88)   # left inlane guide
-	_wall(Vector2(230, 300), Vector2(210, 338), 0.88) # right inlane guide
-
-	# Upper side rebounds (passive kickers near attack bumpers)
-	_wall(Vector2(30, 95), Vector2(55, 130), 1.05)
-	_wall(Vector2(215, 95), Vector2(190, 130), 1.05)
-
-	# --- Pop / Attack bumpers (3, Space Cadet triangle) --------------------
-	bumpers = [
-		{"pos": Vector2(110, 100), "r": 13.0, "kick": 420.0, "pts": 100, "flash": 0.0},
-		{"pos": Vector2(168, 100), "r": 13.0, "kick": 420.0, "pts": 100, "flash": 0.0},
-		{"pos": Vector2(139, 140), "r": 14.0, "kick": 460.0, "pts": 250, "flash": 0.0},
-	]
-
-	# --- Slingshot rebounds above flippers (active speed boosters) ---------
-	# Left sling: kick up-right. Right sling: kick up-left.
-	slings = [
-		{
-			"pts": [Vector2(55, 270), Vector2(95, 310), Vector2(55, 318)],
-			"kick": Vector2(340, -400), "pts_score": 50, "flash": 0.0, "cool": 0.0,
-		},
-		{
-			"pts": [Vector2(225, 270), Vector2(185, 310), Vector2(225, 318)],
-			"kick": Vector2(-340, -400), "pts_score": 50, "flash": 0.0, "cool": 0.0,
-		},
-	]
-
-	# Re-entry rollover lanes (skill shot / re-entry lights)
-	rollovers = [
-		{"x0": 70.0, "x1": 95.0, "y": 48.0, "lit": false, "pts": 500},
-		{"x0": 115.0, "x1": 140.0, "y": 42.0, "lit": false, "pts": 500},
-		{"x0": 160.0, "x1": 185.0, "y": 48.0, "lit": false, "pts": 500},
-	]
-
-
-func _wall(a: Vector2, b: Vector2, bounce: float) -> void:
-	walls.append({"a": a, "b": b, "bounce": bounce})
-
-
-func _start_music() -> void:
-	music = AudioStreamPlayer.new()
-	music.bus = "Walkman"
-	var path := "res://audio/music/pinball_theme.ogg"
-	if not ResourceLoader.exists(path):
-		return
-	var s: AudioStream = load(path)
-	if s == null:
-		return
-	if s is AudioStreamOggVorbis:
-		s = s.duplicate()
-		(s as AudioStreamOggVorbis).loop = true
-	music.stream = s
-	music.volume_db = -6.0
-	add_child(music)
-	music.play()
-	if Audio.walkman_player and Audio.walkman_player.playing:
-		Audio.walkman_player.volume_db = -28.0
+	_serve("Hold SPACE to pull the plunger. Climb the ladder!")
 
 
 func _exit_tree() -> void:
-	if music and is_instance_valid(music) and music.playing:
+	if music:
 		music.stop()
-	if Audio.walkman_player and Audio.walkman_level > 0.0:
-		Audio.walkman_player.volume_db = -2.0
 
 
-func _serve() -> void:
-	plunging = true
+func _start_music() -> void:
+	var path := "res://audio/music/pinball_theme.ogg"
+	if not ResourceLoader.exists(path):
+		return
+	music = AudioStreamPlayer.new()
+	var s: AudioStream = load(path)
+	if s is AudioStreamOggVorbis:
+		s = s.duplicate()
+		s.loop = true
+	music.stream = s
+	music.bus = "Music"
+	music.volume_db = -14.0
+	add_child(music)
+	music.play()
+
+
+# ------------------------------------------------------------------ layout -> collision
+func _v(a: Array) -> Vector2:
+	return Vector2(float(a[0]), float(a[1]))
+
+
+func _build_segments() -> void:
+	segs.clear()
+	for w in T.walls:
+		var pts: Array = w.pts
+		for k in range(pts.size() - 1):
+			segs.append({"a": _v(pts[k]), "b": _v(pts[k + 1]), "bounce": float(w.bounce), "id": str(w.kind)})
+	for i in T.posts.size():
+		var p: Array = T.posts[i]
+		segs.append({"a": Vector2(p[0], p[1]), "b": Vector2(p[2], p[3]), "bounce": 0.5, "id": "post"})
+	for i in T.slings.size():
+		var s: Dictionary = T.slings[i]
+		var pts: Array = s.pts
+		for k in 3:
+			var kick := 0.0
+			var e0 := int(s.kick_edge[0])
+			var e1 := int(s.kick_edge[1])
+			if (k == e0 and (k + 1) % 3 == e1) or (k == e1 and (k + 1) % 3 == e0):
+				kick = float(s.kick)
+			segs.append({"a": _v(pts[k]), "b": _v(pts[(k + 1) % 3]), "bounce": 0.4, "kick": kick, "id": "sling%d" % i,
+				"score": int(s.score) if kick > 0.0 else 0})
+
+
+func _target_rect(i: int) -> Rect2:
+	var tg: Dictionary = T.targets[i]
+	var c := _v(tg.pos)
+	var sz := _v(tg.size)
+	return Rect2(c - sz / 2.0, sz)
+
+
+# ------------------------------------------------------------------ flow
+func _serve(text := "") -> void:
+	state = "plunge"
 	plunge = 0.0
-	ball = Vector2(261, 318)
+	ball = _v(T.plunger.pos)
 	vel = Vector2.ZERO
-	combo = 0
-	for r in rollovers:
-		r.lit = false
-	skill_lit = 0
-	_refresh_hud()
+	if text != "":
+		_say(text, 4.0)
 
 
-func _refresh_hud() -> void:
-	score_l.text = "SCORE %d" % score
-	if not alive:
-		status.text = "BALLS 0   GAME OVER — click to restart"
+func _launch() -> void:
+	state = "play"
+	vel = Vector2(0, -float(T.plunger.max) * clampf(0.45 + plunge * 0.55, 0.45, 1.0))
+	save_t = float(T.ball_save_secs)
+	_sfx("pinball_plunge", "ding", -4.0)
+	plunge = 0.0
+
+
+func _say(t: String, secs := 2.5) -> void:
+	msg = t
+	msg_t = secs
+
+
+func _add(points: int) -> void:
+	score += points
+
+
+func _promote(why: String) -> void:
+	if rank < T.ranks.size() - 1:
+		rank += 1
+		_add(5000 * rank)
+		_say("%s  PROMOTED TO %s!" % [why, T.ranks[rank]], 3.0)
+		Audio.sfx("success", -6.0, 1.0 + rank * 0.05)
+		if rank == T.ranks.size() - 1:
+			_add(100000)
+			_say("CEO! +100,000. You own the building now.", 4.0)
+			Achievements.unlock("pinball_ceo")
 	else:
-		status.text = "BALLS %d   [A/D] flip  [Space] plunge  skill %d/3" % [maxi(balls_left, 0), skill_lit]
-
-
-func _read_controls() -> void:
-	var l := Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
-	var r := Input.is_key_pressed(KEY_X) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
-	if has_focus() or get_global_rect().has_point(get_global_mouse_position()):
-		l = l or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		r = r or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	if l and not left_on and _flip_cool <= 0.0:
-		_sfx("pinball_flip", "click", -8.0)
-		_flip_cool = 0.04
-	if r and not right_on and _flip_cool <= 0.0:
-		_sfx("pinball_flip", "click", -8.0)
-		_flip_cool = 0.04
-	left_on = l
-	right_on = r
-
-
-func _process(delta: float) -> void:
-	_wall_cool = maxf(0.0, _wall_cool - delta)
-	_flip_cool = maxf(0.0, _flip_cool - delta)
-	_nudge_cool = maxf(0.0, _nudge_cool - delta)
-	shake = maxf(0.0, shake - delta * 4.0)
-	_read_controls()
-	left_ang = move_toward(left_ang, LEFT_UP if left_on else LEFT_REST, delta * 18.0)
-	right_ang = move_toward(right_ang, RIGHT_UP if right_on else RIGHT_REST, delta * 18.0)
-	for b in bumpers:
-		b.flash = maxf(0.0, float(b.flash) - delta * 3.5)
-	for s in slings:
-		s.flash = maxf(0.0, float(s.flash) - delta * 4.0)
-		s.cool = maxf(0.0, float(s.cool) - delta)
-	if not alive:
-		queue_redraw()
-		return
-	if plunging:
-		_process_plunge(delta)
-		queue_redraw()
-		return
-	var step := delta / float(STEPS)
-	for _i in STEPS:
-		_physics_step(step)
-	_check_rollovers()
-	_check_drain()
-	queue_redraw()
-
-
-func _process_plunge(delta: float) -> void:
-	var holding := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_DOWN) \
-		or Input.is_action_pressed("ui_down")
-	if holding:
-		plunge = minf(1.0, plunge + delta * 1.35)
-	elif plunge > 0.06:
-		# Stronger hold = higher up the deployment chute (Space Cadet skill shot)
-		vel = Vector2(0, -(480.0 + plunge * 640.0))
-		plunging = false
-		_sfx("pinball_plunge", "ding", -4.0)
-		plunge = 0.0
-	ball = Vector2(261, 318 + plunge * 28.0)
-
-
-func _physics_step(delta: float) -> void:
-	vel.y += GRAV * delta
-	vel *= 0.999
-	var sp := vel.length()
-	if sp > 980.0:
-		vel *= 980.0 / sp
-	ball += vel * delta
-	for w in walls:
-		_seg_collide(w.a, w.b, float(w.bounce))
-	for g in gates:
-		_gate_collide(g)
-	_collide_bumpers()
-	_collide_slings()
-	_collide_flipper(true)
-	_collide_flipper(false)
-	# Soft clamp inside cabinet
-	ball.x = clampf(ball.x, 8.0, TABLE.x - 6.0)
-	ball.y = clampf(ball.y, 10.0, TABLE.y - 2.0)
-
-
-func _check_rollovers() -> void:
-	for r in rollovers:
-		if r.lit:
-			continue
-		if ball.y < float(r.y) + 8.0 and ball.y > float(r.y) - 10.0 \
-				and ball.x > float(r.x0) and ball.x < float(r.x1):
-			r.lit = true
-			skill_lit = mini(3, skill_lit + 1)
-			score += int(r.pts) * skill_lit
-			_sfx("pinball_bumper", "success", -8.0, 1.0 + skill_lit * 0.08)
-			_refresh_hud()
-			shake = 0.25
-
-
-func _check_drain() -> void:
-	# Center drain between flippers
-	if ball.y > 358.0 and ball.x > 95.0 and ball.x < 185.0:
-		_drain()
-		return
-	# Outlanes (sides past the inlane guides)
-	if ball.y > 350.0 and (ball.x < 55.0 or (ball.x > 225.0 and ball.x < LANE_L)):
-		_drain()
+		_add(25000)
+		_say("%s  CEO BONUS +25,000" % why, 2.5)
+	shake = 0.5
 
 
 func _drain() -> void:
-	balls_left -= 1
-	_sfx("pinball_drain", "error", -6.0)
-	combo = 0
-	shake = 0.7
-	if balls_left <= 0:
-		alive = false
-		_refresh_hud()
-		if desktop:
-			desktop.msgbox("SPACE PINBALL '96", "GAME OVER\n\nFinal score: %d\n\n rank: %s\n\nPlease return to your assigned tickets." % [score, _rank()], "warn")
-	else:
-		_serve()
-		_refresh_hud()
-
-
-func _rank() -> String:
-	if score >= 20000:
-		return "ADMIRAL"
-	if score >= 10000:
-		return "CAPTAIN"
-	if score >= 5000:
-		return "LIEUTENANT"
-	if score >= 2000:
-		return "ENSIGN"
-	return "CADET"
-
-
-func _seg_collide(a: Vector2, b: Vector2, bounce: float) -> void:
-	var ab := b - a
-	var denom := ab.length_squared()
-	if denom < 0.001:
+	stats.drains += 1
+	if save_t > 0.0:
+		_serve("BALL SAVED. HR approved your sick day.")
 		return
-	var t := clampf((ball - a).dot(ab) / denom, 0.0, 1.0)
-	var closest := a + ab * t
-	var d := ball - closest
+	var bonus := (rank + 1) * 1000 * mult
+	_add(bonus)
+	_sfx("pinball_drain", "error", -6.0)
+	balls -= 1
+	if balls <= 0:
+		state = "over"
+		if score > high:
+			high = score
+			Game.meta.pinball_high = score
+			Game.save_game()
+		_say("GAME OVER  -  %s, %d pts.  Click or SPACE to play again." % [T.ranks[rank], score], 999.0)
+		return
+	ball_no += 1
+	mult = 1
+	_serve("Bonus %d x%d. Ball %d. Back to work." % [(rank + 1) * 1000, mult, ball_no])
+
+
+func _restart() -> void:
+	score = 0
+	balls = 3
+	ball_no = 1
+	rank = 0
+	mult = 1
+	floors = 0
+	lanes_lit = [false, false, false]
+	targets_down = [false, false, false, false]
+	_serve("New hire! Hold SPACE to launch.")
+
+
+# ------------------------------------------------------------------ input
+func _read_controls() -> void:
+	if auto:
+		return
+	var active := has_focus()
+	var l := active and (Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	var r := active and (Input.is_key_pressed(KEY_X) or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))
+	if get_global_rect().has_point(get_global_mouse_position()):
+		l = l or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		r = r or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if l and not left_on:
+		_sfx("pinball_flip", "click", -8.0)
+		lanes_lit = [lanes_lit[1], lanes_lit[2], lanes_lit[0]]     # lane change
+	if r and not right_on:
+		_sfx("pinball_flip", "click", -8.0)
+		lanes_lit = [lanes_lit[2], lanes_lit[0], lanes_lit[1]]
+	left_on = l
+	right_on = r
+	var p := active and (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_ENTER))
+	if state == "over" and p and not _pressed_plunge:
+		_restart()
+	elif state == "plunge":
+		if p:
+			plunge = minf(1.0, plunge + get_process_delta_time() * 1.1)
+		elif _pressed_plunge:
+			_launch()
+	_pressed_plunge = p
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		grab_focus()
+		if state == "over":
+			_restart()
+		accept_event()
+
+
+# ------------------------------------------------------------------ simulation
+func _process(delta: float) -> void:
+	_read_controls()
+	delta = minf(delta, 1.0 / 30.0)
+	msg_t -= delta
+	shake = maxf(0.0, shake - delta * 2.0)
+	save_t = maxf(0.0, save_t - delta)
+	for k in flash.keys():
+		flash[k] -= delta
+		if flash[k] <= 0.0:
+			flash.erase(k)
+	if _targets_reset_t > 0.0:
+		_targets_reset_t -= delta
+		if _targets_reset_t <= 0.0:
+			targets_down = [false, false, false, false]
+	var h := delta / STEPS
+	for i in STEPS:
+		_step_flippers(h)
+		match state:
+			"play":
+				_physics(h)
+			"ramp":
+				_ride_ramp(h)
+			"saucer":
+				hold_t -= h
+				if hold_t <= 0.0:
+					state = "play"
+					var c := _v(T.saucer.pos)
+					vel = (Vector2(150, 210) - c).normalized() * 340.0
+					ball = c + vel.normalized() * (float(T.saucer.r) + R + 2.0)
+					Audio.sfx("pinball_plunge", -8.0, 1.3)
+	queue_redraw()
+
+
+func _step_flippers(h: float) -> void:
+	var fl: Dictionary = T.flippers
+	var rest: float = fl.rest
+	var up: float = fl.up
+	var prev_l := left_ang
+	var prev_r := right_ang
+	left_ang = move_toward(left_ang, up if left_on else rest, (FLIP_UP_SPEED if left_on else FLIP_DOWN_SPEED) * h)
+	right_ang = move_toward(right_ang, up if right_on else rest, (FLIP_UP_SPEED if right_on else FLIP_DOWN_SPEED) * h)
+	left_w = (left_ang - prev_l) / h
+	right_w = (right_ang - prev_r) / h
+
+
+func _flipper_tip(left: bool) -> Vector2:
+	var fl: Dictionary = T.flippers
+	var pv := _v(fl.left if left else fl.right)
+	var a := left_ang if left else right_ang
+	var L := float(fl.len)
+	return pv + (Vector2(cos(a), sin(a)) if left else Vector2(-cos(a), sin(a))) * L
+
+
+func _physics(h: float) -> void:
+	vel.y += GRAV * h
+	if vel.length() > MAX_SPEED:
+		vel = vel.normalized() * MAX_SPEED
+	ball += vel * h
+	for s in segs:
+		_collide_seg(s)
+	for i in T.targets.size():
+		if not targets_down[i]:
+			_collide_target(i)
+	for i in T.bumpers.size():
+		_collide_bumper(i)
+	_collide_flipper(true)
+	_collide_flipper(false)
+	for g in T.gates:
+		_collide_gate(g)
+	_check_lanes()
+	_check_saucer()
+	_check_ramp()
+	if ball.y > float(T.size[1]) + 12.0:
+		_drain()
+		return
+	# safety net: if anything ever tunnels the ball out of the cabinet, bring it back and count it
+	if ball.x < 0.0 or ball.x > float(T.size[0]) or ball.y < -8.0:
+		stats.escapes += 1
+		_serve("TILT? The ball left the building.")
+	stats.top_y = minf(float(stats.get("top_y", 999.0)), ball.y)    # how high up the table the ball got
+
+
+func _closest(a: Vector2, b: Vector2, p: Vector2) -> Vector2:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return a + ab * t
+
+
+func _collide_seg(s: Dictionary) -> void:
+	var c := _closest(s.a, s.b, ball)
+	var d := ball - c
 	var dist := d.length()
-	if dist >= BALL_R + 1.8 or dist < 0.0001:
+	if dist >= R + 1.0 or dist < 0.0001:
 		return
 	var n := d / dist
-	ball = closest + n * (BALL_R + 1.8)
+	ball = c + n * (R + 1.0)
 	var vn := vel.dot(n)
 	if vn < 0.0:
-		# bounce + small restitution boost on "live" rubber (bounce > 1)
-		vel -= (1.0 + bounce) * vn * n
-		if bounce > 1.0:
-			vel += n * (bounce - 1.0) * 80.0
-		_tick_wall()
+		vel -= (1.0 + float(s.bounce)) * vn * n
+		if absf(vn) > 220.0:
+			_sfx("pinball_wall", "click", -16.0, randf_range(0.9, 1.1))
+	var kick := float(s.get("kick", 0.0))
+	if kick > 0.0 and vn < -40.0:
+		vel += n * kick
+		_add(int(s.get("score", 0)))
+		flash[str(s.id)] = 0.15
+		stats.hits += 1
+		_sfx("pinball_bumper", "blip", -8.0, 1.4)
 
 
-func _gate_collide(g: Dictionary) -> void:
-	# Only collide when trying to cross against the gate normal (back into chute)
-	var a: Vector2 = g.a
-	var b: Vector2 = g.b
-	var gn: Vector2 = g.n
-	if vel.dot(gn) >= 0.0:
-		return
-	var ab := b - a
-	var denom := ab.length_squared()
-	if denom < 0.001:
-		return
-	var t := clampf((ball - a).dot(ab) / denom, 0.0, 1.0)
-	var closest := a + ab * t
-	var d := ball - closest
+func _collide_gate(g: Dictionary) -> void:
+	var a := _v(g.a)
+	var b := _v(g.b)
+	var gn := _v(g.n)
+	if vel.dot(gn) <= 0.0:          # only stops a ball moving against the gate's normal
+		_collide_seg({"a": a, "b": b, "bounce": 0.3})
+
+
+func _collide_target(i: int) -> void:
+	var r := _target_rect(i)
+	var c := Vector2(clampf(ball.x, r.position.x, r.end.x), clampf(ball.y, r.position.y, r.end.y))
+	var d := ball - c
 	var dist := d.length()
-	if dist >= BALL_R + 2.0 or dist < 0.0001:
+	if dist >= R or dist < 0.0001:
 		return
-	# Are we on the forbidden side?
-	if d.dot(gn) > 0.0:
-		return
-	ball = closest + gn * (BALL_R + 2.0)
-	var vn := vel.dot(gn)
+	var n := d / dist
+	ball = c + n * (R + 0.5)
+	var vn := vel.dot(n)
 	if vn < 0.0:
-		vel -= (1.0 + float(g.bounce)) * vn * gn
+		vel -= 1.5 * vn * n
+	if vn < -60.0:
+		targets_down[i] = true
+		_add(750)
+		stats.hits += 1
+		_sfx("pinball_wall", "click", -6.0, 0.8)
+		var lbl: String = T.targets[i].label
+		_say("BUG %s SQUASHED" % lbl, 1.2)
+		if not targets_down.has(false):
+			_promote("BUG BOUNTY!")
+			_targets_reset_t = 2.0
 
 
-func _collide_bumpers() -> void:
-	for b in bumpers:
-		var d: Vector2 = ball - b.pos
-		var min_d: float = BALL_R + float(b.r)
-		var dist := d.length()
-		if dist >= min_d or dist < 0.0001:
-			continue
-		var n := d / dist
-		ball = b.pos + n * min_d
-		# Pop bumper: replace velocity with strong outward kick (Space Cadet attack bumpers)
-		var kick: float = float(b.kick)
-		vel = n * kick + vel * 0.15
-		b.flash = 1.0
-		combo += 1
-		score += int(b.pts) * mini(combo, 6)
-		shake = 0.4
-		_sfx("pinball_bumper", "success", -9.0, randf_range(0.9, 1.25))
-		_refresh_hud()
-
-
-func _collide_slings() -> void:
-	for s in slings:
-		if float(s.cool) > 0.0:
-			continue
-		var hit := _point_in_tri(ball, s.pts[0], s.pts[1], s.pts[2])
-		if not hit:
-			for i in 3:
-				var a: Vector2 = s.pts[i]
-				var b2: Vector2 = s.pts[(i + 1) % 3]
-				var ab := b2 - a
-				var denom := ab.length_squared()
-				var t := clampf((ball - a).dot(ab) / maxf(denom, 0.001), 0.0, 1.0)
-				if (ball - (a + ab * t)).length() < BALL_R + 3.0:
-					hit = true
-					break
-		if not hit:
-			continue
-		# Coil-fired rubber: replace velocity with a fixed up-field kick
-		var kick: Vector2 = s.kick
-		var kn := kick.normalized()
-		vel = kn * kick.length() + Vector2(vel.x * 0.15, minf(vel.y, 0.0) * 0.1)
-		ball += kn * (BALL_R + 8.0)
-		s.flash = 1.0
-		s.cool = 0.18
-		combo += 1
-		score += int(s.pts_score)
-		shake = 0.45
-		_sfx("pinball_flip", "blip", -6.0, randf_range(0.8, 1.0))
-		_refresh_hud()
-
-
-func _point_in_tri(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> bool:
-	var v0 := c - a
-	var v1 := b - a
-	var v2 := p - a
-	var dot00 := v0.dot(v0)
-	var dot01 := v0.dot(v1)
-	var dot02 := v0.dot(v2)
-	var dot11 := v1.dot(v1)
-	var dot12 := v1.dot(v2)
-	var inv := 1.0 / maxf(dot00 * dot11 - dot01 * dot01, 0.0001)
-	var u := (dot11 * dot02 - dot01 * dot12) * inv
-	var v := (dot00 * dot12 - dot01 * dot02) * inv
-	return u >= 0.0 and v >= 0.0 and (u + v) <= 1.0
-
-
-func _flip_end(left: bool) -> Vector2:
-	var piv := left_pivot if left else right_pivot
-	var ang := left_ang if left else right_ang
-	return piv + Vector2(cos(ang), sin(ang)) * FLIP_LEN
+func _collide_bumper(i: int) -> void:
+	var b: Dictionary = T.bumpers[i]
+	var c := _v(b.pos)
+	var d := ball - c
+	var dist := d.length()
+	var rr := float(b.r) + R
+	if dist >= rr or dist < 0.0001:
+		return
+	var n := d / dist
+	ball = c + n * (rr + 0.5)
+	vel = n * maxf(float(b.kick), vel.length() * 0.7) + vel.project(n.orthogonal()) * 0.3
+	_add(int(b.score))
+	flash["bumper%d" % i] = 0.18
+	stats.hits += 1
+	shake = maxf(shake, 0.15)
+	_sfx("pinball_bumper", "success", -9.0, randf_range(0.9, 1.2))
 
 
 func _collide_flipper(left: bool) -> void:
-	var piv := left_pivot if left else right_pivot
-	var ang := left_ang if left else right_ang
-	var tip := _flip_end(left)
-	var ab := tip - piv
-	var denom := ab.length_squared()
-	if denom < 0.001:
-		return
-	var t := clampf((ball - piv).dot(ab) / denom, 0.0, 1.0)
-	var closest := piv + ab * t
-	var d := ball - closest
+	var fl: Dictionary = T.flippers
+	var pv := _v(fl.left if left else fl.right)
+	var tip := _flipper_tip(left)
+	var c := _closest(pv, tip, ball)
+	var d := ball - c
 	var dist := d.length()
-	if dist >= BALL_R + 4.2 or dist < 0.0001:
+	var rr := R + FLIP_THICK
+	if dist >= rr or dist < 0.0001:
 		return
 	var n := d / dist
-	if n.y > 0.2:
-		n = Vector2(n.x, -absf(n.y)).normalized()
-	ball = closest + n * (BALL_R + 4.2)
-	var on := left_on if left else right_on
-	# Tip gets more power (Space Cadet / real tables: outer tip = stronger shot)
-	var tip_f := 0.55 + t * 0.45
-	var power := (620.0 if on else 150.0) * tip_f
-	var vn := vel.dot(n)
-	if vn < 0.0 or on:
-		var tangent := Vector2(-sin(ang), cos(ang))
-		vel = n * power + tangent * (40.0 if on else 0.0)
-		vel.y = minf(vel.y, -60.0)
-		if on:
-			combo = maxi(1, combo)
+	ball = c + n * rr
+	# surface velocity of the flipper where the ball touches it
+	var a := left_ang if left else right_ang
+	var w := left_w if left else right_w
+	var s := (c - pv).length()
+	var tang := Vector2(-sin(a), cos(a)) if left else Vector2(sin(a), cos(a))
+	var v_surf := tang * w * s
+	var rel := vel - v_surf
+	var vn := rel.dot(n)
+	if vn < 0.0:
+		vel = v_surf + rel - 1.3 * vn * n
+		if absf(w) > 1.0:
+			stats.hits += 1
 
 
-func _tick_wall() -> void:
-	if _wall_cool > 0.0:
-		return
-	if vel.length() > 100.0:
-		_sfx("pinball_wall", "blip", -14.0, randf_range(0.85, 1.15))
-		_wall_cool = 0.06
+func _check_lanes() -> void:
+	for i in T.lanes.size():
+		var ln: Dictionary = T.lanes[i]
+		if absf(ball.y - float(ln.y)) < 3.5 and ball.x > float(ln.x0) and ball.x < float(ln.x1) and vel.y > 0.0:
+			if not lanes_lit[i]:
+				lanes_lit[i] = true
+				_add(500)
+				_sfx("pinball_bumper", "blip", -10.0, 1.6)
+				if not lanes_lit.has(false):
+					mult = mini(mult + 1, 5)
+					lanes_lit = [false, false, false]
+					_say("9 TO 5 COMPLETE!  BONUS x%d" % mult, 2.0)
+					_add(2000)
+
+
+func _check_saucer() -> void:
+	var c := _v(T.saucer.pos)
+	if ball.distance_to(c) < float(T.saucer.r) and vel.length() < 480.0:
+		state = "saucer"
+		hold_t = 1.2
+		ball = c
+		vel = Vector2.ZERO
+		var pay := 1000 * (rank + 1)
+		_add(pay)
+		_say("COFFEE BREAK +%d" % pay, 1.4)
+		Audio.sfx("slurp", -8.0)
+
+
+func _check_ramp() -> void:
+	var m: Array = T.ramp.mouth
+	if ball.x > m[0] and ball.x < m[2] and ball.y > m[1] and ball.y < m[3] and vel.y < -float(T.ramp.min_speed):
+		state = "ramp"
+		ramp_t = 0.0
+		stats.ramps += 1
+		_sfx("pinball_plunge", "ding", -10.0, 1.4)
+
+
+func _ride_ramp(h: float) -> void:
+	ramp_t += h
+	var path: Array = T.ramp.path
+	var f := clampf(ramp_t / float(T.ramp.secs), 0.0, 1.0)
+	var seg := f * (path.size() - 1)
+	var k := mini(int(seg), path.size() - 2)
+	ball = _v(path[k]).lerp(_v(path[k + 1]), seg - k)
+	if f >= 1.0:
+		state = "play"
+		vel = _v(T.ramp.exit_vel)
+		floors += 1
+		_add(2500 * floors)
+		Audio.sfx("ding", -6.0, 0.9 + floors * 0.1)
+		if floors >= T.floor_lights.size():
+			floors = 0
+			_promote("TOP FLOOR!")
+		else:
+			_say("ELEVATOR: FLOOR %d" % (floors + 1), 1.5)
+
+
+# ------------------------------------------------------------------ drawing
+func _origin() -> Vector2:
+	return Vector2((size.x - float(T.size[0])) * 0.5, HUD_H) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 2.0
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color8(10, 10, 18))
+	var o := _origin()
+	if tex_table:
+		draw_texture(tex_table, o)
+	# lit inserts
+	var rl: Dictionary = T.rank_lights
+	for i in T.ranks.size():
+		var p := o + Vector2(rl.x, float(rl.y0) + float(rl.dy) * i)
+		if i <= rank:
+			draw_circle(p, 3.6, Color8(255, 210, 60) if i < rank else Color8(255, 240, 150))
+	for i in T.lanes.size():
+		if lanes_lit[i]:
+			var ln: Dictionary = T.lanes[i]
+			draw_circle(o + Vector2((float(ln.x0) + float(ln.x1)) / 2.0, float(ln.y) + 14.0), 3.4, Color8(255, 90, 90))
+	for i in T.floor_lights.size():
+		if i < floors or (i == floors and int(Time.get_ticks_msec() / 300) % 2 == 0):
+			var fp := o + _v(T.floor_lights[i])
+			draw_colored_polygon(PackedVector2Array([fp + Vector2(0, -4), fp + Vector2(4, 3), fp + Vector2(-4, 3)]), Color8(90, 230, 255))
+	for i in T.targets.size():
+		if targets_down[i]:
+			var r := _target_rect(i)
+			draw_rect(Rect2(o + r.position, r.size), Color8(30, 22, 50))
+	for i in T.bumpers.size():
+		if flash.has("bumper%d" % i):
+			var b: Dictionary = T.bumpers[i]
+			draw_arc(o + _v(b.pos), float(b.r) + 2.0, 0.0, TAU, 20, Color8(255, 255, 200), 2.0)
+	for i in T.slings.size():
+		if flash.has("sling%d" % i):
+			var s: Dictionary = T.slings[i]
+			draw_line(o + _v(s.pts[s.kick_edge[0]]), o + _v(s.pts[s.kick_edge[1]]), Color8(255, 255, 255), 3.0)
+	# plunger pulled back
+	var pp := o + _v(T.plunger.pos) + Vector2(0, 8 + plunge * 10)
+	draw_rect(Rect2(pp + Vector2(-3, 0), Vector2(6, 12)), Color8(190, 190, 200))
+	# flippers: chrome bat, orange rubber
+	for left in [true, false]:
+		var pv := o + _v(T.flippers.left if left else T.flippers.right)
+		var tip := o + _flipper_tip(left)
+		draw_line(pv, tip, Color8(232, 112, 40), FLIP_THICK * 2.0 + 1.0)
+		draw_line(pv, tip, Color8(200, 200, 210), FLIP_THICK * 1.2)
+		draw_circle(pv, 3.0, Color8(120, 120, 130))
+	# the ball: under the ramp normally, on top of it while riding
+	if state != "ramp":
+		_draw_ball(o)
+	if tex_ramp:
+		draw_texture(tex_ramp, o)
+	if state == "ramp":
+		_draw_ball(o)
+	_draw_hud()
+
+
+func _draw_ball(o: Vector2) -> void:
+	var p := o + ball
+	draw_circle(p, R, Color8(196, 200, 210))
+	draw_circle(p + Vector2(-1.4, -1.4), R * 0.45, Color8(250, 250, 255))
+	draw_arc(p, R, 0.0, TAU, 12, Color8(90, 90, 100), 1.0)
+
+
+func _draw_hud() -> void:
+	var f := WinTheme.font("ui_bold")
+	var small := WinTheme.font("ui")
+	draw_rect(Rect2(0, 0, size.x, HUD_H - 2), Color8(0, 0, 40))
+	draw_string(f, Vector2(6, 13), "%d" % score, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(255, 240, 120))
+	draw_string(small, Vector2(6, 27), "BALL %d/3   x%d   HIGH %d" % [mini(ball_no, 3), mult, high], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(150, 200, 255))
+	var rk: String = T.ranks[rank]
+	var w := f.get_string_size(rk, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	draw_string(f, Vector2(size.x - w - 6, 13), rk, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(255, 210, 60))
+	if save_t > 0.0 and state == "play":
+		draw_string(small, Vector2(size.x - 70, 27), "BALL SAVE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(120, 255, 140))
+	if msg_t > 0.0 and msg != "":
+		var mw := minf(small.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12, size.x - 8)
+		var mr := Rect2((size.x - mw) / 2, HUD_H + 150, mw, 18)
+		draw_rect(mr, Color(0, 0, 0, 0.75))
+		draw_string(small, mr.position + Vector2(6, 13), msg, HORIZONTAL_ALIGNMENT_LEFT, mw - 12, 11, Color8(255, 255, 200))
 
 
 func _sfx(preferred: String, fallback: String, vol := 0.0, pitch := 1.0) -> void:
@@ -489,111 +571,26 @@ func _sfx(preferred: String, fallback: String, vol := 0.0, pitch := 1.0) -> void
 		Audio.sfx(fallback, vol, pitch)
 
 
-func _gui_input(event: InputEvent) -> void:
-	if not alive and event is InputEventMouseButton and event.pressed:
-		balls_left = 3
-		score = 0
-		alive = true
-		_serve()
-		_refresh_hud()
-		Audio.sfx("ding")
-		accept_event()
-	elif event is InputEventMouseButton or event is InputEventKey:
-		grab_focus()
-		accept_event()
-
-
-func _table_origin() -> Vector2:
-	return Vector2((size.x - TABLE.x) * 0.5, 34.0)
-
-
-func _draw() -> void:
-	var o := _table_origin() + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 3.0
-	# Cabinet / nebula field
-	draw_rect(Rect2(o - Vector2(6, 6), TABLE + Vector2(12, 14)), Color8(28, 32, 55))
-	draw_rect(Rect2(o, TABLE), Color8(12, 16, 42))
-	# Faint star field
-	for i in 18:
-		var sx := fmod(float(i * 47 + 13), TABLE.x - 20.0) + 10.0
-		var sy := fmod(float(i * 73 + 29), 240.0) + 20.0
-		draw_circle(o + Vector2(sx, sy), 1.0, Color8(80, 100, 160, 100))
-
-	# Deployment chute
-	draw_rect(Rect2(o + Vector2(LANE_L, 40), Vector2(LANE_R - LANE_L, 310)), Color8(20, 24, 48))
-	draw_rect(Rect2(o + Vector2(LANE_L + 2, 42), Vector2(LANE_R - LANE_L - 4, 306)), Color8(28, 34, 60))
-	# Deployment arrows
-	for i in 5:
-		var ay := 280.0 - i * 40.0
-		_draw_arrow(o + Vector2((LANE_L + LANE_R) * 0.5, ay), Vector2(0, -1), Color8(255, 180, 40, 160))
-
-	# Top curve + rails
-	for w in walls:
-		draw_line(o + w.a, o + w.b, Color8(160, 190, 230), 2.5)
-
-	# Re-entry rollover lights
-	for r in rollovers:
-		var col := Color8(255, 220, 60) if r.lit else Color8(60, 80, 120)
-		draw_rect(Rect2(o + Vector2(r.x0, r.y - 3.0), Vector2(r.x1 - r.x0, 6.0)), col)
-	draw_string(WinTheme.font("ui_bold"), o + Vector2(72, 70), "SPACE PINBALL", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(255, 210, 70))
-	draw_string(WinTheme.font("mono"), o + Vector2(118, 84), "'96", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color8(100, 255, 255))
-
-	# Attack bumpers
-	for b in bumpers:
-		var flash: float = float(b.flash)
-		var body := Color8(230, 230, 245).lerp(Color8(255, 80, 80), flash)
-		var cap := Color8(40, 80, 220).lerp(Color8(255, 220, 80), flash)
-		draw_circle(o + b.pos, float(b.r) + 2.0, Color8(10, 10, 20))
-		draw_circle(o + b.pos, float(b.r), body)
-		draw_circle(o + b.pos, float(b.r) * 0.45, cap)
-
-	# Slingshots (triangular rebounds)
-	for s in slings:
-		var flash: float = float(s.flash)
-		var col := Color8(40, 120, 255).lerp(Color8(180, 220, 255), flash)
-		var pts: PackedVector2Array = PackedVector2Array([o + s.pts[0], o + s.pts[1], o + s.pts[2]])
-		draw_colored_polygon(pts, Color(col, 0.55))
-		draw_polyline(pts + PackedVector2Array([pts[0]]), Color8(120, 200, 255), 2.0)
-		_draw_arrow(o + (s.pts[0] + s.pts[1] + s.pts[2]) / 3.0, Vector2(s.kick).normalized(), Color8(255, 255, 100, 180))
-
-	# Flippers — white rubber / red tip like Space Cadet
-	_draw_flipper(o, true)
-	_draw_flipper(o, false)
-
-	# Center post hint
-	draw_circle(o + Vector2(140, 348), 3.0, Color8(200, 60, 60))
-
-	# Plunger
-	var py := 318.0 + plunge * 28.0
-	draw_rect(Rect2(o + Vector2(252, py), Vector2(18, 9)), Color8(210, 210, 230))
-	draw_rect(Rect2(o + Vector2(255, py + 9), Vector2(12, 40)), Color8(140, 145, 170))
-
-	# Ball
-	if alive or balls_left > 0:
-		draw_circle(o + ball, BALL_R + 1.2, Color8(0, 0, 0))
-		draw_circle(o + ball, BALL_R, Color8(220, 225, 235))
-		draw_circle(o + ball + Vector2(-1.4, -1.4), 1.4, Color8(255, 255, 255))
-
-	# Scanlines
-	for i in range(0, int(TABLE.y), 3):
-		draw_rect(Rect2(o + Vector2(0, i), Vector2(TABLE.x, 1)), Color(0, 0, 0, 0.07))
-
-
-func _draw_arrow(pos: Vector2, dir: Vector2, col: Color) -> void:
-	var d := dir.normalized()
-	var tip := pos + d * 7.0
-	var left := tip - d * 5.0 + Vector2(-d.y, d.x) * 3.5
-	var right := tip - d * 5.0 + Vector2(d.y, -d.x) * 3.5
-	draw_line(pos - d * 4.0, tip, col, 2.0)
-	draw_line(tip, left, col, 2.0)
-	draw_line(tip, right, col, 2.0)
-
-
-func _draw_flipper(o: Vector2, left: bool) -> void:
-	var piv := left_pivot if left else right_pivot
-	var tip := _flip_end(left)
-	draw_line(o + piv, o + tip, Color8(230, 230, 240), 8.0)
-	draw_line(o + piv, o + tip, Color8(255, 255, 255), 4.0)
-	# Red tip
-	var tip_base := piv.lerp(tip, 0.72)
-	draw_line(o + tip_base, o + tip, Color8(220, 40, 40), 8.0)
-	draw_circle(o + piv, 5.5, Color8(180, 180, 200))
+## Tests / attract mode: launch and keep flipping whenever the ball comes near the flippers.
+func autoplay(o: Node, secs := 14.0) -> void:
+	auto = true
+	plunge = 0.85
+	_launch()
+	var t := 0.0
+	var hold := 0.0
+	while t < secs and is_inside_tree():
+		# tap (don't cradle): flip as the ball drops onto a flipper, then let go
+		var dt: float = o.get_process_delta_time()
+		hold -= dt
+		if hold <= -0.25 and state == "play" and ball.y > 312.0 and vel.y > 0.0:
+			hold = 0.14
+			left_on = ball.x < 128.0
+			right_on = ball.x >= 128.0
+		elif hold <= 0.0:
+			left_on = false
+			right_on = false
+		if state == "plunge":
+			plunge = 0.9
+			_launch()
+		await o.get_tree().process_frame
+		t += o.get_process_delta_time()
