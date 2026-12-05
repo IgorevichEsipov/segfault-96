@@ -7,6 +7,8 @@ Everything in this game was made for it, procedurally, with no third-party asset
 | Asset | How it was made | Source |
 |---|---|---|
 | 3D models (office, 40 props, 6 rigged characters, animations) | Blender Python scripts | `tools/blender/*.py` |
+| Corporate Ladder pinball table (original design): playfield art and ramp | modelled and rendered in Blender from the layout data | `tools/blender/build_pinball_table.py`, `data/pinball_table.json` |
+| STACK OVERFLOW (original falling-block puzzle) and the pinball rules/physics | written for this game | `scripts/crt/stack_app.gd`, `scripts/crt/pinball_app.gd` |
 | Character texture atlases (clothes, skin, faces) | painted procedurally in the pack's atlas layout | `tools/blender/build_pack_cast.py`, `tools/blender/ps1_office_pack/` |
 | Textures (carpet, ceiling, walls, poster, vending front...) | procedural, generated in Python | `tools/blender/make_textures.py` |
 | Dialog portraits | Blender EEVEE renders of our own models | `tools/blender/render_portraits.py` |

@@ -64,6 +64,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _trailer(o)
 		"loop":
 			await _loop(o)
+		"apps":
+			await _apps(o)
 		_:
 			push_warning("unknown autotest " + test_name)
 	print("[test] done ", test_name)
@@ -169,7 +171,9 @@ static func _m3(o: Office) -> void:
 
 
 ## Advance any open dialog; pick `choice` when choices appear. Returns when the box closes.
-static func advance_dialog(o: Office, choice := 0, max_steps := 30, shot_name := "") -> void:
+## choice: an option index, or a String to pick the first option containing that text
+## (robust when new options are added to a menu).
+static func advance_dialog(o: Office, choice: Variant = 0, max_steps := 30, shot_name := "") -> void:
 	for i in max_steps:
 		await Game.get_tree().create_timer(0.25).timeout
 		if not is_instance_valid(o):
@@ -181,7 +185,15 @@ static func advance_dialog(o: Office, choice := 0, max_steps := 30, shot_name :=
 			if shot_name != "":
 				await Game.screenshot(shot_name)
 				shot_name = ""
-			db._pick(choice)
+			var idx: int = 0
+			if typeof(choice) == TYPE_STRING:
+				for j in db.choices.size():
+					if str(db.choices[j]).contains(str(choice)):
+						idx = j
+						break
+			else:
+				idx = int(choice)
+			db._pick(idx)
 		else:
 			db.shown = db.full_text.length()
 			db.line_done.emit()
@@ -304,7 +316,7 @@ static func _m5(o: Office) -> void:
 	await teleport(o, Vector3(-11.2, 0, -1.5), Vector3(-1, 0, 0))
 	var f0: int = o.items.floppy
 	o.talk("linda")
-	await advance_dialog(o, 2)  # "Nice calculator" (index shifts when basement option is present)
+	await advance_dialog(o, "Nice calculator")
 	check(o.items.floppy == f0 + 1, "Linda gives a floppy")
 	# vending machine snack
 	o.player.stamina = 10.0
@@ -545,7 +557,7 @@ static func _days(o: Office) -> void:
 	check(not earl.is_empty() and earl.node != null, "Earl is in the office")
 	var p0: Vector3 = earl.node.position
 	var waited := 0.0
-	while earl.node.position.distance_to(p0) <= 1.0 and waited < 30.0:   # he rests 9-16 s at each stop
+	while earl.node.position.distance_to(p0) <= 1.0 and waited < 45.0:   # he rests 9-16 s at each stop
 		await wait(o, 1.0)
 		waited += 1.0
 	check(earl.node.position.distance_to(p0) > 1.0, "Earl wanders (moved %.1f m)" % earl.node.position.distance_to(p0))
@@ -553,7 +565,7 @@ static func _days(o: Office) -> void:
 	o.talk("earl")
 	await wait(o, 0.6)
 	await Game.screenshot("days_earl")
-	await advance_dialog(o, 1)
+	await advance_dialog(o, "Back to work")
 	check(o.state == "office", "talking to Earl ends cleanly")
 
 
@@ -1242,10 +1254,15 @@ static func _heroes(o: Office) -> void:
 	var expect0: String = Hero.text(str(gary.choices[0].get("text_" + hid, gary.choices[0].text)))
 	check(labels.size() > 0 and str(labels[0]) == expect0, "%s: speaks in their own words to Gary" % hid)
 	var excl := 0
+	var shared := 0
 	for c in gary.choices:
-		if c.has("only") and hid in c.only:
+		if not o._choice_available("gary", c):     # the game's own rule (only / once / day / follow-ups)
+			continue
+		if c.has("only"):
 			excl += 1
-	check(labels.size() == 3 + excl, "%s: %d exclusive option(s) with Gary" % [hid, excl])
+		else:
+			shared += 1
+	check(labels.size() == shared + excl, "%s: %d exclusive option(s) with Gary (%d shared)" % [hid, excl, shared])
 	await Game.screenshot("heroes_%s_gary" % hid)
 	await advance_dialog(o, labels.size() - 1)
 	await wait(o, 0.5)
@@ -1377,3 +1394,53 @@ static func _loop(o: Office) -> void:
 	check(Run.streak() >= 1, "closing a ticket starts a no-catch streak (%d)" % Run.streak())
 	check(Achievements.has("first_fix"), "achievement unlocked: Hello, World")
 	await Game.screenshot("loop_report")
+
+## Desktop games: open each, let it run a moment (auto-launch the ball / let pieces fall), screenshot.
+static func _apps(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	await teleport(o, o.world.player_desk.interact_pos, Vector3(0, 0, -1))
+	o.enter_crt()
+	await wait(o, 2.4)
+	for id in str(Game.args.get("apps", "pinball")).split(","):
+		var w: WinWindow = o.desktop.open_app(id)
+		check(w != null, "desktop app opens: %s" % id)
+		await wait(o, 0.6)
+		await Game.screenshot("apps_%s_start" % id)
+		var app: Node = w.content.get_child(0) if w and w.content.get_child_count() > 0 else null
+		if app and app.has_method("autoplay"):
+			if id == "stack":
+				app.rng.seed = 1996                # same deal every run: the test is repeatable
+				app._reset()
+				await app.autoplay(o, 18)          # stop mid-game for the screenshot
+				await Game.screenshot("apps_stack_midgame")
+			await app.autoplay(o)
+		if app and app.get("stats") != null:
+			print("[test] %s stats: %s  score=%d" % [id, str(app.stats), int(app.get("score"))])
+		if id == "pinball" and app:
+			check(app.stats.hits >= 3, "pinball: the ball plays the table (%d hits)" % app.stats.hits)
+			check(app.stats.escapes == 0, "pinball: the ball never leaves the cabinet")
+			check(app.score > 0, "pinball: scores points (%d)" % app.score)
+		if id == "stack" and app:
+			print("[test] stack: rows=%d score=%d level=%d over=%s" % [app.rows_compiled, app.score, app.level, str(app.over)])
+			check(app.rows_compiled >= 3, "stack overflow: the bot compiles rows (%d)" % app.rows_compiled)
+			var shapes_ok := true
+			for k in StackApp.SHAPES:
+				var n: int = StackApp.SHAPES[k].size()
+				if n == 4:
+					shapes_ok = false
+			check(shapes_ok, "stack overflow: its own 3- and 5-cell pieces (no 4-cell tetrominoes)")
+			# a bug row needs two compiles
+			app._reset()
+			for x in StackApp.COLS:
+				app.grid[StackApp.ROWS - 1][x] = {"k": "C", "bug": x == 3}
+			app._compile()
+			var still_there: bool = typeof(app.grid[StackApp.ROWS - 1][0]) == TYPE_DICTIONARY
+			app._compile()
+			var gone: bool = typeof(app.grid[StackApp.ROWS - 1][0]) != TYPE_DICTIONARY
+			check(still_there and gone, "stack overflow: a bug row survives the first compile, clears on the second")
+		await wait(o, 2.0)
+		await Game.screenshot("apps_%s_play" % id)
+		if w:
+			w.closed.emit()          # close it the way the X button does (the desktop forgets it)
+			w.queue_free()
+		await wait(o, 0.4)

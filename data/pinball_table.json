@@ -1,0 +1,54 @@
+{
+  "_comment": "CORPORATE LADDER - the office pinball table (original design). Table units = pixels of the 280x372 playfield, x right, y down. The SAME data builds the Blender-rendered playfield art (tools/blender/build_pinball_table.py) and drives the physics (scripts/crt/pinball_app.gd), so art and collisions always match.",
+  "size": [280, 372],
+  "ball_r": 4.6,
+  "walls": [
+    {"pts": [[10, 372], [10, 96], [16, 60], [30, 36], [52, 20], [80, 10], [200, 10], [228, 20], [250, 36], [264, 60], [272, 96], [272, 372]], "bounce": 0.45, "kind": "rail"},
+    {"pts": [[246, 372], [246, 124]], "bounce": 0.3, "kind": "rail"},
+    {"pts": [[32, 236], [32, 300], [80, 331]], "bounce": 0.35, "kind": "guide"},
+    {"pts": [[224, 236], [224, 300], [176, 331]], "bounce": 0.35, "kind": "guide"},
+    {"pts": [[10, 330], [64, 362]], "bounce": 0.2, "kind": "apron"},
+    {"pts": [[246, 330], [192, 362]], "bounce": 0.2, "kind": "apron"},
+    {"pts": [[188, 100], [192, 70]], "bounce": 0.5, "kind": "ramp_guide"},
+    {"pts": [[238, 108], [234, 66]], "bounce": 0.5, "kind": "ramp_guide"}
+  ],
+  "gates": [
+    {"a": [246, 124], "b": [272, 100], "n": [-0.67, -0.74], "_comment": "one-way: ball leaves the plunger lane, never falls back in"}
+  ],
+  "flippers": {"left": [86, 334], "right": [170, 334], "len": 44, "rest": 0.62, "up": -0.5},
+  "slings": [
+    {"pts": [[46, 252], [46, 290], [74, 312]], "kick_edge": [0, 2], "kick": 330, "score": 50},
+    {"pts": [[210, 252], [210, 290], [182, 312]], "kick_edge": [0, 2], "kick": 330, "score": 50}
+  ],
+  "bumpers": [
+    {"pos": [96, 122], "r": 13, "kick": 380, "score": 100, "label": "JAVA"},
+    {"pos": [160, 122], "r": 13, "kick": 380, "score": 100, "label": "DECAF"},
+    {"pos": [128, 162], "r": 13, "kick": 380, "score": 100, "label": "CAFE"}
+  ],
+  "posts": [[76, 40, 76, 62], [110, 40, 110, 62], [146, 40, 146, 62], [180, 40, 180, 62]],
+  "lanes": [
+    {"x0": 77, "x1": 109, "y": 52, "label": "9"},
+    {"x0": 111, "x1": 145, "y": 52, "label": "TO"},
+    {"x0": 147, "x1": 179, "y": 52, "label": "5"}
+  ],
+  "targets": [
+    {"pos": [17, 142], "size": [6, 14], "label": "B"},
+    {"pos": [17, 160], "size": [6, 14], "label": "U"},
+    {"pos": [17, 178], "size": [6, 14], "label": "G"},
+    {"pos": [17, 196], "size": [6, 14], "label": "S"}
+  ],
+  "saucer": {"pos": [62, 92], "r": 7, "label": "COFFEE BREAK"},
+  "ramp": {
+    "mouth": [196, 66, 232, 88],
+    "min_speed": 150,
+    "path": [[214, 76], [230, 44], [214, 24], [168, 18], [100, 18], [56, 26], [36, 56], [28, 110], [30, 180], [40, 226]],
+    "exit_vel": [10, 160],
+    "secs": 1.1,
+    "label": "ELEVATOR"
+  },
+  "ranks": ["INTERN", "JUNIOR", "DEV", "SENIOR", "LEAD", "VP", "CEO"],
+  "rank_lights": {"x": 128, "y0": 300, "dy": -15},
+  "floor_lights": [[196, 108], [204, 118], [212, 128], [220, 138]],
+  "plunger": {"pos": [259, 352], "max": 900},
+  "ball_save_secs": 8
+}
