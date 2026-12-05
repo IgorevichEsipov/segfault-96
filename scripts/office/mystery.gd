@@ -63,7 +63,7 @@ func _tick_desk(delta: float) -> void:
 		return
 	if queue.size() > 0 and crt_time >= queue[0].t:
 		var ev: Dictionary = queue.pop_front()
-		if ev.kind == "line" and lv.has("glitch_lines"):
+		if ev.kind == "line" and lv.has("glitch_lines") and office.ticket_index == 0:
 			var g: Dictionary = lv.glitch_lines[0]
 			ide.code.glitch(int(g.line), g.text, 4.5 * linger(), g.id)
 			Audio.sfx("glitch", -16.0, 1.3)

@@ -1,0 +1,71 @@
+{
+  "_comment": "Thursday's follow-up tickets.",
+  "tickets": [
+    {
+      "file": "DRILL.C",
+      "ticket": {"from": "Earl (Facilities)", "subject": "fire drill",
+        "body": "The fire drill countdown goes up instead of down. The sirens have been going for forty minutes. Everyone is standing in the parking lot, except nobody can find the parking lot.\n\nYou'll want to fix that before the boss notices nobody's at their desks.\n\nHe always notices.\n\n- Earl"},
+      "code": [
+        "// DRILL.C - fire drill countdown",
+        "for (i = 3; i > 0; i++) {",
+        "    beep();",
+        "    print(\"Evacuate in \", i);",
+        "}",
+        "print(\"Drill complete. Please return to your desks.\");"
+      ],
+      "bugs": [
+        {"id": "main", "line": 2, "main": true, "title": "The countdown counts up",
+          "fixes": ["for (i = 3; i > 0; i--) {"],
+          "hacks": ["for (i = 3; i > 0; i++) { if (i > 20) break;  // HACK"],
+          "options": ["for (i = 3; i < 0; i++) {", "for (i = 3; i > 0; i--) {", "for (i = 3; i > 0; i += 2) {",
+            "for (i = 3; i > 0; i++) { if (i > 20) break;  // HACK"]}
+      ],
+      "trace": [
+        [2, {"i": "3"}, ""], [4, {}, "Evacuate in 3"], [2, {"i": "4"}, ""], [4, {}, "Evacuate in 4"],
+        [2, {"i": "5"}, ""], [4, {}, "Evacuate in 5", "HUNG: the countdown is counting UP. The sirens have been on for 40 minutes."]
+      ],
+      "fixed_trace": [
+        [2, {"i": "3"}, ""], [4, {}, "Evacuate in 3"], [2, {"i": "2"}, ""], [4, {}, "Evacuate in 2"],
+        [2, {"i": "1"}, ""], [4, {}, "Evacuate in 1"], [2, {"i": "0  (loop ends)"}, ""],
+        [6, {}, "Drill complete. Please return to your desks."]
+      ],
+      "hints": ["A countdown should go down. Watch i.", "i++ adds one every time, so i > 0 stays true forever.",
+        "Use i-- on line 2."],
+      "duck": [2]
+    },
+    {
+      "file": "STAFF.BAS",
+      "ticket": {"from": "Linda (Accounting)", "subject": "the staff directory skips someone",
+        "body": "Dev.\n\nI was printing the staff directory for the fire drill roll call. It goes 212, 213, 215.\n\nThere's a comment next to the skip. It says 'per K.'\n\nI would like to know who 214 is. I would also like to not know. Fix it and let's find out.\n\n- L."},
+      "code": [
+        "' STAFF.BAS - staff directory printout",
+        "FOR id = 212 TO 215",
+        "  IF id = 214 THEN GOTO 6   ' per K.",
+        "  PRINT id; \"  \"; NAME$(id)",
+        "  ' (next)",
+        "NEXT id"
+      ],
+      "bugs": [
+        {"id": "main", "line": 3, "main": true, "title": "One record is deliberately skipped",
+          "fixes": ["  ' (no special cases)", "  IF id = 214 THEN GOTO 4"],
+          "hacks": [],
+          "options": ["  IF id = 215 THEN GOTO 6   ' per K.", "  ' (no special cases)", "  GOTO 6",
+            "  IF id = 214 THEN END"]}
+      ],
+      "trace": [
+        [2, {"id": "212"}, ""], [4, {}, "212  CHEN"], [2, {"id": "213"}, ""], [4, {}, "213  DIAZ"],
+        [2, {"id": "214"}, ""], [3, {}, ""], [2, {"id": "215"}, ""],
+        [4, {}, "215  DEV", "TEST FAILED: employee #214 is missing from the directory."]
+      ],
+      "fixed_trace": [
+        [2, {"id": "212"}, ""], [4, {}, "212  CHEN"], [2, {"id": "213"}, ""], [4, {}, "213  DIAZ"],
+        [2, {"id": "214"}, ""], [4, {}, "214  [RECORD SEALED - SEE ARCHIVE]"], [2, {"id": "215"}, ""],
+        [4, {}, "215  DEV"]
+      ],
+      "hints": ["Count the printed IDs. One is missing.",
+        "Line 3 jumps straight past one particular ID. 'per K.' - who is K?",
+        "Take out the special case on line 3 so every ID gets printed."],
+      "duck": [3]
+    }
+  ]
+}

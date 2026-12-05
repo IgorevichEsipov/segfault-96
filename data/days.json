@@ -1,0 +1,83 @@
+{
+  "_comment": "Daily drama. 'at'/'until' are office-clock minutes after midnight (540 = 9:00 AM, 1020 = 5:00 PM). Event types: intercom, email, flicker, fax, bark (npc + text), meeting (the boss is busy in the conference room until 'until'), elevator13. 'barks' add day-specific gossip to each NPC's ambient lines.",
+  "1": {
+    "events": [
+      {"at": 565, "type": "email", "from": "Steve (Sales)", "subject": "BACK FROM VACATION!!!", "body": "Hey team! I'm back! Tan, rested, and ready to synergize.\n\nDid anybody water my plant? Someone has watered my plant. Nobody has a key to my office. I don't have an office.\n\n- Steve"},
+      {"at": 630, "type": "meeting", "until": 675, "text": "Mr. Kowalski is in the conference room for 'Monday Momentum' until 11:15."},
+      {"at": 700, "type": "flicker", "text": "The lights flicker. Somewhere behind the server closet door, the hum changes pitch."},
+      {"at": 780, "type": "intercom", "text": "INTERCOM: 'Would the owner of the 1971 Plymouth in the lot please... never mind. It has been there since 1971.'"},
+      {"at": 870, "type": "email", "from": "Human Resources", "subject": "Records migration (no action needed)", "body": "Reminder: employee records continue migrating to the ARCHIVE this week.\n\nNo action is needed. Please do not ask which records. Please do not ask which archive.\n\nHR"},
+      {"at": 930, "type": "meeting", "until": 960, "text": "Mr. Kowalski has booked the conference room for a 'quick touch-base' until 4:00."}
+    ],
+    "barks": {
+      "linda": ["Steve's back. Tan lines, no paperwork.", "Somebody keeps faxing us blank pages. At 3 AM."],
+      "priya": ["Is it normal that the badge reader said WELCOME BACK on my first day?"],
+      "frank": ["Mondays. I've had about two thousand of them. Felt like one."],
+      "gary": ["Server closet's drawing more power than the whole floor. Nothing's switched on in there."]
+    }
+  },
+  "2": {
+    "events": [
+      {"at": 575, "type": "fax", "subject": "FAX RECEIVED (03:00 AM, no sender)", "body": "MERIDIAN BUSINESS SYSTEMS\nPERFORMANCE REVIEW - DRAFT 1\n\nEmployee: DEV\nDate: next week\nOutcome: RETAINED\n\nThis page was not sent by anyone. Please disregard."},
+      {"at": 660, "type": "meeting", "until": 705, "text": "Mr. Kowalski is in a budget review until 11:45. (The budget is reviewing him.)"},
+      {"at": 735, "type": "bark", "npc": "gary", "text": "Packets coming FROM the server closet. Nothing in there is plugged in."},
+      {"at": 840, "type": "intercom", "text": "INTERCOM: 'Priya's presentation is in the conference room at 3. Attendance is... encouraged.'"},
+      {"at": 900, "type": "flicker", "text": "The lights dip. For a second every monitor on the floor shows the same blinking cursor."},
+      {"at": 960, "type": "meeting", "until": 990, "text": "Mr. Kowalski is 'attending' Priya's presentation until 4:30. Front row. Not blinking."}
+    ],
+    "barks": {
+      "linda": ["The fax machine printed a performance review for next week. It was signed already."],
+      "priya": ["I'm presenting to Mr. Kowalski today. He doesn't blink, right? I'm not imagining that?"],
+      "steve": ["Fax machine called me by name this morning. I'm in Sales, I know a pitch when I hear one."],
+      "frank": ["That fax machine is older than you, kid. It still remembers every number it ever dialed."]
+    }
+  },
+  "3": {
+    "events": [
+      {"at": 600, "type": "email", "from": "Priya (Intern)", "subject": "FRANK'S 25 YEARS PARTY 3PM!!!", "body": "Break room, 3:00! Cake! Balloons! (One balloon. Budget.)\n\nSign the card!! I found an old one in Frank's drawer to copy the wording from. It says 'Congratulations on 25 years!' It's dated 1983.\n\n- Priya"},
+      {"at": 720, "type": "elevator13", "text": "*DING* The elevator display reads 13. The doors open on nothing. Then they close."},
+      {"at": 780, "type": "meeting", "until": 825, "text": "Mr. Kowalski has joined the party committee in the conference room until 1:45. Nobody invited him."},
+      {"at": 900, "type": "intercom", "text": "INTERCOM: 'Cake in the break room. Mr. Kowalski will attend. Mr. Kowalski does not eat cake.'"},
+      {"at": 960, "type": "bark", "npc": "frank", "text": "Twenty-five years. My badge says I started in '71. Funny how that adds up."}
+    ],
+    "barks": {
+      "linda": ["Twenty-five years, my foot. Frank was here when I started and I've been here since... huh."],
+      "steve": ["I'm on cake duty. I'm great at cake duty. It's the eating part."],
+      "gary": ["Elevator controller logged a stop at floor 13. We don't have a 13. I checked the blueprints. The blueprints have a 13."],
+      "priya": ["Frank's card from 1983 says 'Congratulations on 25 years' too. Isn't that weird?? That's weird."]
+    }
+  },
+  "4": {
+    "events": [
+      {"at": 590, "type": "intercom", "text": "INTERCOM: 'Fire drill at 10:00. The countdown software is being... looked at.'"},
+      {"at": 660, "type": "email", "from": "Human Resources", "subject": "RE: records request (DENIED)", "body": "Your request for personnel file #214 has been denied.\n\nThe file is sealed by order of K.\n\nHR would like to remind you that curiosity is not listed among the company values.\n\nHR"},
+      {"at": 720, "type": "meeting", "until": 770, "text": "Mr. Kowalski is in a closed-door meeting until 12:50. With himself."},
+      {"at": 690, "type": "flicker", "text": "The lights flicker twice. Earl stops mopping and looks straight up."},
+      {"at": 840, "type": "bark", "npc": "linda", "text": "Earl has keys to every room. Even rooms that aren't on the floor plan."},
+      {"at": 900, "type": "fax", "subject": "FAX RECEIVED (no sender)", "body": "ROLL CALL - FIRE DRILL\n\nPresent: 215\nAccounted for: 1\nRetained: 214\n\nThank you for your cooperation."}
+    ],
+    "barks": {
+      "linda": ["Personnel file 214 is sealed 'by order of K.' K. Like it's a name. Like it's only one letter."],
+      "gary": ["Badge reader shows 215 people badged in today. There are seven of us."],
+      "steve": ["Fire drill! Love a fire drill. It's like a sale, but everybody leaves."],
+      "priya": ["During the drill I counted us outside. Then inside. Inside was more?"]
+    }
+  },
+  "5": {
+    "events": [
+      {"at": 570, "type": "intercom", "text": "INTERCOM: 'It's Casual Friday! Mr. Kowalski reminds you that casual does not mean slow.'"},
+      {"at": 640, "type": "meeting", "until": 680, "text": "Mr. Kowalski is in the weekly synergy sync until 11:20."},
+      {"at": 780, "type": "bark", "npc": "priya", "text": "Doesn't it feel like we just did Monday? Like, the SAME Monday?"},
+      {"at": 840, "type": "flicker", "text": "Every light on the floor goes out for one long second. When they come back, the printer is printing."},
+      {"at": 850, "type": "fax", "subject": "PRINT JOB (owner: KOWALSKI.EXE)", "body": "PAGE 40 OF 40\n\n[the page is a face. it is his face. it is smiling the way a photocopy smiles.]"},
+      {"at": 930, "type": "meeting", "until": 975, "text": "Mr. Kowalski is holding an all-hands in the conference room until 4:15. All hands. All of them."},
+      {"at": 980, "type": "intercom", "text": "INTERCOM: 'The office will be locked at 5. Everyone will be here Monday. Everyone.'"}
+    ],
+    "barks": {
+      "linda": ["It's Friday. Feels like a Friday I've had before."],
+      "steve": ["Casual Friday! I wore my golf shirt. Kowalski wore the same suit. He always wears the same suit."],
+      "gary": ["Printer's got a job queued from a user that doesn't exist. Forty pages. It's on page thirty-nine."],
+      "frank": ["Friday, kid. If you're going to do something about him, do it today."]
+    }
+  }
+}

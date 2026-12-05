@@ -119,7 +119,8 @@
     {"id": "priya", "pos": [10.6, 1.3], "face": -90},
     {"id": "frank", "pos": [12.5, 8.35], "face": 180},
     {"id": "vending", "pos": [15.1, -9], "face": -90, "invisible": true},
-    {"id": "steve", "pos": [9.9, -10.5], "face": 25}
+    {"id": "steve", "pos": [9.9, -10.5], "face": 25},
+    {"id": "earl", "pos": [10.5, -7.0], "face": 0, "wander": [[10.5, -7.0], [-3.0, 3.2], [-11.5, 7.0], [-7.4, -7.25], [4.75, -6.3], [11.5, 4.5]]}
   ],
   "player_spawn": {"pos": [-0.5, 3.4], "face": 180},
   "player_desk": "c5",

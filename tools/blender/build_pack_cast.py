@@ -437,6 +437,35 @@ def tex_frank():
     return save_tex('tex_frank', cv)
 
 
+def tex_earl():
+    cv = Cv(128, 128)
+    sk = H('#d9a47e')
+    paint_head(cv, dict(skin=sk, hair=H('#8c8c88'), iris=H('#4a5a4a'), hairline=4, side=12, back=24, mouth='flat',
+                        brow=H('#6a6a68'), wrinkles=True, bags=True))
+    for y in range(20, 32):                                           # grey stubble
+        for x in range(64 - 15, 64 + 15):
+            if (x + y) % 2 == 0 and not (25 <= y <= 27 and abs(x - 64) < 4):
+                cv.p(x, y, shade(sk, .74))
+    cov, covd = H('#5a6a7a'), H('#46525e')                            # coveralls
+    cv.r(*R_TORSO, cov)
+    cv.dith(*R_TORSO, covd, 2)
+    cv.r(63, 56, 2, 40, covd)                                         # zip
+    cv.r(68, 64, 12, 6, (236, 232, 220)); cv.r(69, 66, 10, 1, H('#b02a2a')); cv.r(70, 68, 6, 1, H('#b02a2a'))  # name patch
+    cv.r(0, 88, 128, 3, H('#2a2a2e'))                                 # belt
+    for x in (44, 46, 48, 50):
+        cv.r(x, 91, 1, 3, H('#d8b040'))                               # ring of keys
+    cv.r(52, 75, 8, 9, covd)                                          # chest pocket
+    cv.r(*R_TTOP, cov)
+    cv.r(*R_TBOT, cov)
+    paint_common(cv, dict(sleeve=cov, cuff=covd, skin=sk, pants=cov, shoe=H('#3a2a1e'), sole=H('#1e1612')))
+    for x in range(66, 104, 10):                                      # knee patches / wear
+        cv.r(x, 104, 6, 4, covd)
+    cv.r(*SW(0), H('#24324a'))                                        # cap
+    cv.r(*SW(1), H('#8a6a3e'))                                        # mop handle
+    cv.r(*SW(2), (210, 206, 190)); cv.dith(*SW(2), (170, 166, 150), 0)  # mop strings
+    return save_tex('tex_earl', cv)
+
+
 # ----------------------------------------------------------------- character builder (pack conventions)
 def build_character(label, tex, cfg):
     s = cfg['scale']
@@ -476,6 +505,13 @@ def build_character(label, tex, cfg):
         add(box6(f'{label}_GlassBridge', (.028, .006, .007), tex, {'all': R_FRAME}, M=G @ T((0, -.118, 1.678))))
     if cfg.get('bun'):
         add(box6(label + '_HairBun', (.075, .07, .07), tex, {'all': SW(0)}, M=Hm @ T((0, .1, 1.745)) @ R(rx=20)))
+    if cfg.get('cap'):    # work cap + brim
+        add(box6(label + '_HairCap', (.205, .225, .06), tex, {'all': SW(0)}, M=Hm @ T((0, .005, 1.79))))
+        add(box6(label + '_HairBrim', (.17, .1, .014), tex, {'all': SW(0)}, M=Hm @ T((0, -.13, 1.772)) @ R(rx=-8)))
+    if cfg.get('mop'):    # held in the right hand (character's right = -X)
+        bx = -1 * (ax + .72 * math.sin(math.radians(ang))) - .01
+        add(box6(label + '_MopHandle', (.026, .026, 1.35), tex, {'all': SW(1)}, M=C @ T((bx, -.07, .86)) @ R(rx=8)))
+        add(box6(label + '_MopHead', (.26, .12, .08), tex, {'all': SW(2)}, M=C @ T((bx, -.17, .06))))
     if cfg.get('hood'):   # bunched hood behind the neck, green lining on top
         add(box6(label + '_Hood', (.22, .1, .1), tex, {'all': SW(0), 'top': SW(1)}, M=C @ T((0, .085, 1.46)) @ R(rx=-15)))
     return parts
@@ -494,7 +530,11 @@ CAST = {
         arm=(.222, .88, 7),
         leg=(.082, [(0.93, .08, .086), (0.50, .06, .066, 0, .005), (0.10, .042, .046)], 1.0),
         shoe=[(0.0, .045, .105, 0, -.045), (0.04, .045, .1, 0, -.042), (0.075, .04, .05, 0, -.004)], bun=True)),
-    "frank": ("Frank", tex_frank, dict(scale=.975, head=1.02, hair=None,
+    "earl": ("Earl", tex_earl, dict(scale=.97, head=1.0, hair=None,
+        torso=[(0.88, .18, .12), (1.05, .18, .125), (1.30, .205, .128), (1.44, .228, .12), (1.50, .086, .076)],
+        arm=(.262, 1.05, 8),
+        leg=(.098, [(0.93, .09, .095), (0.50, .072, .078, 0, .005), (0.10, .055, .06)], 1.06),
+        shoe=[(0.0, .062, .132, 0, -.05), (0.07, .062, .126, 0, -.048), (0.12, .054, .07, 0, -.005)], cap=True, mop=True)),    "frank": ("Frank", tex_frank, dict(scale=.975, head=1.02, hair=None,
         torso=[(0.88, .18, .12), (1.05, .205, .16, 0, -.028), (1.30, .215, .14), (1.44, .232, .12), (1.50, .088, .078)],
         arm=(.27, 1.0, 8),
         leg=(.1, [(0.93, .088, .093), (0.50, .068, .072, 0, .005), (0.10, .05, .054)], 1.04),

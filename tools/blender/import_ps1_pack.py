@@ -194,7 +194,7 @@ def rig_and_export(key, label, meshes):
             assign(o, leg_w)
         elif n.startswith(("Shoe_", "Heel_")):
             assign(o, lambda p, side=side: "leg_l." + side)
-        elif n.startswith("Briefcase"):
+        elif n.startswith(("Briefcase", "Mop")):
             assign(o, lambda p: "arm_l.R")
         else:
             assign(o, lambda p: "spine")

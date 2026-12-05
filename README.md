@@ -50,7 +50,13 @@ F10 step, Enter/double-click to edit, F7 compile, then Submit.
 2. Roam the office: talk to Linda (boss intel), Gary (real hints), Priya (help that may backfire),
    Frank (war stories plus hints), and the vending machine. Grab power-ups.
 3. Sit at your desk and debug: run, step, watch variables, edit, and compile. Wrong fixes cost
-   20 s and show an "illegal operation" dialog.
+   20 s and show an "illegal operation" dialog. Each day has three tickets: when you submit one,
+   the next arrives in BugTrack and your Inbox. Press Q (Circle) or the taskbar's Stand Up button
+   to leave your desk at any time.
+   Each day also has its own drama (`data/days.json`): intercom announcements, emails, light
+   flickers, the fax printing by itself, gossip, and the boss's scheduled meetings in the conference
+   room (your window to slip out). Earl the janitor wanders the office and seems to know more than
+   anyone else.
 4. Avoid Mr. Kowalski. He has a vision cone that cubicle walls block, and he hears running and
    coughing. A "?" and a low sting warn you while his suspicion builds. Hide spots: under empty
    desks, behind plants, in the supply closet, and in the bathroom stall.

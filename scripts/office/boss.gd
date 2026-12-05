@@ -41,7 +41,10 @@ var _cued := false
 var _watch_t := 0.0
 var _watch_pos := Vector3.ZERO
 var stuck_count := 0
-const MOVING_STATES := ["arriving", "patrol", "investigate", "chase", "meeting", "to_desk", "walk_off"]
+const MOVING_STATES := ["arriving", "patrol", "investigate", "chase", "meeting", "to_desk", "walk_off", "to_meeting"]
+const MEET_SPOT := Vector3(6.3, 0, -9.5)            # head of the conference table
+const MEET_ROOM := Rect2(1.0, -12.0, 7.0, 5.0)      # conference room (x, z)
+var meeting_left := 0.0
 
 
 func setup(o: Node, w: OfficeWorld, p: Player, level_cfg: Dictionary) -> void:
@@ -224,6 +227,21 @@ func _physics_process(delta: float) -> void:
 			_face(player.global_position - global_position, delta)
 			if state_t > 5.0:
 				_start_patrol()
+		"to_meeting":
+			meeting_left -= delta
+			_move_along(delta, walk_speed * 1.1)
+			if path.is_empty():
+				state = "in_meeting"
+				state_t = 0.0
+		"in_meeting":   # holding court in the conference room; only notices you if you walk in
+			meeting_left -= delta
+			model.play("Talk")
+			_face(Vector3(-1, 0, 0), delta)
+			velocity = Vector3.ZERO
+			if MEET_ROOM.has_point(Vector2(player.global_position.x, player.global_position.z)):
+				_perceive(delta)
+			if meeting_left <= 0.0:
+				_start_patrol()
 		"walk_off":   # after a rant he stomps off somewhere else; no perception on the way
 			_move_along(delta, walk_speed)
 			if path.is_empty():
@@ -291,7 +309,7 @@ func _move_along(delta: float, spd: float) -> void:
 
 
 func _check_stuck(delta: float) -> void:
-	if state in ["rant", "chat", "pause", "offstage"]:
+	if state in ["rant", "chat", "pause", "offstage", "in_meeting"]:
 		_stuck_t = 0.0
 		_last_pos = global_position
 		return
@@ -443,6 +461,20 @@ func go_to_desk(p: Vector3) -> void:
 	state = "to_desk"
 	path = world.path_between(global_position, p)
 	path.append(p)
+
+
+## Scheduled meeting: walk to the conference room and stay there for secs.
+func go_to_meeting(secs: float) -> void:
+	if state == "rant":
+		return
+	if state == "offstage":
+		arrive_by_elevator()
+	state = "to_meeting"
+	state_t = 0.0
+	meeting_left = secs
+	detection = 0.0
+	path = world.path_between(global_position, MEET_SPOT)
+	path.append(MEET_SPOT)
 
 
 func chat() -> void:

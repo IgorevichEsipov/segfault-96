@@ -26,6 +26,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _m8(o)
 		"bossfix":
 			await _bossfix(o)
+		"days":
+			await _days(o)
 		"sit":
 			await _sit(o)
 		"m6":
@@ -148,8 +150,8 @@ static func _m3(o: Office) -> void:
 	o.desktop.screensaver = null
 	ide._submit()
 	await Game.get_tree().create_timer(3.0).timeout
-	check(Game.main.screen is ReportCard, "submit shows the report card")
-	await Game.screenshot("m3_report")
+	check(Game.main.screen == o and o.ticket_index == 1 and o.state == "crt", "submitting closes ticket 1; ticket 2 arrives")
+	await Game.screenshot("m3_next_ticket")
 
 
 ## Advance any open dialog; pick `choice` when choices appear. Returns when the box closes.
@@ -387,7 +389,21 @@ static func _m7(o: Office) -> void:
 	await shot(o, "m7_l%d_fixed" % lv)
 	ide._submit()
 	await Game.get_tree().create_timer(3.0).timeout
-	check(Game.main.screen is ReportCard, "L%d: report card shown" % lv)
+	# the rest of the day's tickets
+	while Game.main.screen == o and o.ticket_index < o.tickets.size():
+		click_msgbox(o)
+		var t2 := o.desktop.ide()
+		if t2 == null:
+			break
+		for b2 in t2.bugs:
+			t2.working[int(b2.line) - 1] = b2.fixes[0]
+		t2._compile()
+		await wait_idle(o)
+		check(t2.main_fixed, "L%d ticket %d (%s): build green" % [lv, o.ticket_index + 1, t2.level.file])
+		click_msgbox(o)
+		t2._submit()
+		await Game.get_tree().create_timer(3.0).timeout
+	check(Game.main.screen is ReportCard, "L%d: report card shown after all tickets" % lv)
 	await Game.screenshot("m7_l%d_report" % lv)
 	check(int(Game.save.xp) > 0, "L%d: XP awarded (total %d, career level %d)" % [lv, int(Game.save.xp), Progress.career_level()])
 	if lv < Game.LEVEL_COUNT_PLAYABLE:
@@ -470,6 +486,60 @@ static func _sit(o: Office) -> void:
 		o.cam.look_at(sp + Vector3(0, 0.8, 0) + face * 0.15)
 		await wait(o, 0.45)
 		await Game.screenshot(v[0])
+
+
+## Standing up after using the Inbox, timed daily drama, the boss's meetings, and Earl.
+static func _days(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	check(o.tickets.size() == 3, "Monday has %d tickets" % o.tickets.size())
+	# 1) the stand-up bug: focus the Inbox list (search-as-you-type), then press Q / Circle
+	await teleport(o, o.world.player_desk.interact_pos)
+	o.enter_crt()
+	await wait(o, 2.2)
+	click_msgbox(o)
+	var m := o.desktop.mail()
+	if m:
+		m.list.grab_focus()
+	var ev := InputEventAction.new()
+	ev.action = "cancel"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await wait(o, 0.5)
+	check(o.state == "office", "Q stands up even with the Inbox list focused (state=%s)" % o.state)
+	# 2) daily drama: jump the clock and let the day's events fire
+	o.time_left = o.time_total * (1.0 - (701.0 - 540.0) / 480.0)   # 11:41 AM
+	await wait(o, 0.6)
+	check(o.fired_events.size() >= 3, "Monday's events up to 11:41 fired (%d)" % o.fired_events.size())
+	check(o.extra_mail.size() >= 1, "drama email arrived")
+	await Game.screenshot("days_event")
+	# 3) the boss's scheduled meeting
+	o.boss.go_to_meeting(40.0)
+	var t0 := 0.0
+	while o.boss.state == "to_meeting" and t0 < 25.0:
+		await wait(o, 0.5)
+		t0 += 0.5
+	check(o.boss.state == "in_meeting", "boss reaches the conference room for his meeting (%s)" % o.boss.state)
+	o.cam_override = true
+	o.cam.global_position = Vector3(5.0, 2.3, -7.4)
+	o.cam.look_at(Vector3(6.0, 1.0, -9.8))
+	await wait(o, 0.4)
+	await Game.screenshot("days_meeting")
+	o.cam_override = false
+	# 4) Earl wanders, and talks
+	var earl: Dictionary = o.world.npc_bodies.get("earl", {})
+	check(not earl.is_empty() and earl.node != null, "Earl is in the office")
+	var p0: Vector3 = earl.node.position
+	var waited := 0.0
+	while earl.node.position.distance_to(p0) <= 1.0 and waited < 30.0:   # he rests 9-16 s at each stop
+		await wait(o, 1.0)
+		waited += 1.0
+	check(earl.node.position.distance_to(p0) > 1.0, "Earl wanders (moved %.1f m)" % earl.node.position.distance_to(p0))
+	await teleport(o, earl.node.position + Vector3(0.8, 0, 0.8))
+	o.talk("earl")
+	await wait(o, 0.6)
+	await Game.screenshot("days_earl")
+	await advance_dialog(o, 1)
+	check(o.state == "office", "talking to Earl ends cleanly")
 
 
 ## Regression tests for: boss stuck in one spot, back-to-back catches, elevator trap, day length,
