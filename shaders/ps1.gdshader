@@ -55,8 +55,8 @@ void fragment() {
 	vec4 tex = use_texture ? texture(albedo_tex, uv) : vec4(1.0);
 	vec4 c = tex * vcol * tint;
 	c.rgb = mix(c.rgb, flash_color.rgb, flash);
-	if (c.a < 0.5) {
-		discard;
-	}
+	// Early scissor (cheaper than a late discard on weak GL Compatibility GPUs).
+	ALPHA = c.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ALBEDO = mix(c.rgb, ps1_fog_color.rgb, fogf);
 }

@@ -23,9 +23,16 @@ func setup(model_name: String) -> CharModel:
 	return self
 
 
+func set_anim_active(on: bool) -> void:
+	if anim:
+		anim.active = on
+
+
 func play(anim_name: String, speed := 1.0, blend := 0.15) -> void:
 	if anim == null:
 		return
+	if not anim.active:
+		anim.active = true
 	if not anim.has_animation(anim_name):
 		# tolerate exporter prefixes like "Armature|Walk"
 		for a in anim.get_animation_list():

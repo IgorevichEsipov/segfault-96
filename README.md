@@ -246,6 +246,15 @@ in Godot once (or run `godot --headless --path . --import`) to reimport.
 - Short fog and draw distance, with fixed and rail cameras per room (camera-relative or tank
   controls).
 
+### Low-end / Options > Graphics
+
+- **Low**: 30 FPS cap, scanlines/dither/particles off, CRT desk monitor idles (~3 Hz) while you walk,
+  3D world freezes while you are at the desktop, distant NPC animations culled.
+- **Medium** (default): 60 FPS, scanlines + dither on, desk refreshes ~6 Hz when not seated.
+- **High**: live dual viewports (desk always updating), full FX.
+
+Toggles for scanlines, dither, and particles can still be flipped individually after picking a preset.
+
 ## Automated tests
 
 Each milestone has a scripted play-test that drives the real game and saves screenshots to

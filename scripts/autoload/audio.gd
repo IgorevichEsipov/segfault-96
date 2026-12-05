@@ -163,7 +163,16 @@ func _process(delta: float) -> void:
 		var base := -7.0 if mode == "muffled" else -4.0
 		var duck := 1.0 - 0.9 * walkman_level        # the office fades away under the headphones
 		normal_player.volume_db = base + linear_to_db(maxf(0.001, (1.0 - tension) * duck))
-		tense_player.volume_db = base + linear_to_db(maxf(0.001, tension * duck))
+		var tense_db := base + linear_to_db(maxf(0.001, tension * duck))
+		# On Low, stop decoding the unused tense loop until the boss actually pressures you.
+		if Game.quality() == 0 and tension < 0.04 and _tension_target < 0.04:
+			tense_player.volume_db = -80.0
+			if tense_player.playing:
+				tense_player.stop()
+		else:
+			if not tense_player.playing and tense_player.stream and _music_on:
+				tense_player.play()
+			tense_player.volume_db = tense_db
 		hum_player.volume_db = -28.0 if mode == "muffled" else -24.0
 	walkman_level = move_toward(walkman_level, _walkman_target, delta * 1.5)
 	if walkman_player.playing:

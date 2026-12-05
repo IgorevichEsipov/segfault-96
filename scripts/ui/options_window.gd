@@ -50,7 +50,22 @@ func _new_page() -> Control:
 
 func _general() -> void:
 	var p := _new_page()
-	var y := 10.0
+	var y := 6.0
+	var ql := WinTheme.label("Graphics")
+	ql.position = Vector2(12, y + 5)
+	p.add_child(ql)
+	var qb := OptionButton.new()
+	for n in ["Low (30 FPS, lighter)", "Medium (recommended)", "High"]:
+		qb.add_item(n)
+	qb.selected = Game.quality()
+	qb.position = Vector2(140, y)
+	qb.size = Vector2(250, 22)
+	qb.item_selected.connect(func(i):
+		Game.apply_quality_preset(i)
+		_apply()
+		_general())   # refresh checkboxes to match the preset
+	p.add_child(qb)
+	y += 28
 	for d in [["Music volume", "music_vol"], ["Sound volume", "sfx_vol"]]:
 		var l := WinTheme.label(d[0])
 		l.position = Vector2(12, y + 4)
@@ -65,17 +80,18 @@ func _general() -> void:
 		var key: String = d[1]
 		s.value_changed.connect(func(v): Game.settings[key] = v; Audio.apply_volumes())
 		p.add_child(s)
-		y += 30
-	for d in [["CRT scanlines", "scanlines"], ["Dithering (15-bit colour)", "dither"], ["Fullscreen", "fullscreen"],
+		y += 28
+	for d in [["CRT scanlines", "scanlines"], ["Dithering (15-bit colour)", "dither"],
+			["Smoke / particle FX", "particles"], ["Fullscreen", "fullscreen"],
 			["Tank controls (rotate with left/right)", "tank_controls"]]:
 		var c := CheckBox.new()
 		c.text = d[0]
-		c.button_pressed = bool(Game.settings[d[1]])
+		c.button_pressed = bool(Game.settings.get(d[1], true))
 		c.position = Vector2(10, y)
 		var key: String = d[1]
 		c.toggled.connect(func(on): Game.settings[key] = on; _apply())
 		p.add_child(c)
-		y += 24
+		y += 22
 	var wl := WinTheme.label("Vertex wobble")
 	wl.position = Vector2(12, y + 5)
 	p.add_child(wl)
@@ -87,7 +103,7 @@ func _general() -> void:
 	ob.size = Vector2(200, 22)
 	ob.item_selected.connect(func(i): Game.settings.wobble = i; _apply())
 	p.add_child(ob)
-	y += 30
+	y += 28
 	var dl := WinTheme.label("Workday length")
 	dl.position = Vector2(12, y + 5)
 	p.add_child(dl)
@@ -99,9 +115,11 @@ func _general() -> void:
 	ob2.size = Vector2(200, 22)
 	ob2.item_selected.connect(func(i): Game.settings.workday = i)
 	p.add_child(ob2)
-	y += 34
-	var note := WinTheme.label("Settings are saved when you press OK. Workday length applies from the next day.", "ui", WinTheme.SHADOW)
+	y += 30
+	var note := WinTheme.label("Low caps at 30 FPS and idles the CRT desk when you walk. OK saves. Workday length = next day.", "ui", WinTheme.SHADOW)
 	note.position = Vector2(12, y)
+	note.size = Vector2(p.size.x - 20, 36)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	p.add_child(note)
 
 

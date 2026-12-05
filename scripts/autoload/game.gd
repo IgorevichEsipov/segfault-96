@@ -26,6 +26,8 @@ static func day_short(i: int) -> String:
 var settings := {
 	"music_vol": 0.75, "sfx_vol": 0.9, "scanlines": true, "dither": true,
 	"wobble": 1, "tank_controls": false, "fullscreen": false, "workday": 1,
+	# 0=Low (30 FPS, lighter CRT desk, no particles/scanlines/dither), 1=Medium, 2=High
+	"quality": 1, "particles": true,
 }
 var save := _default_save()
 var meta := _default_meta()             # survives New Week: unlocks, achievements, lifetime stats
@@ -111,9 +113,34 @@ func wipe_progress() -> void:
 	save = _default_save()
 
 
+## 0=Low, 1=Medium, 2=High. Bundles the toggles that matter on weak GPUs.
+func apply_quality_preset(q: int) -> void:
+	settings.quality = clampi(q, 0, 2)
+	match int(settings.quality):
+		0:
+			settings.scanlines = false
+			settings.dither = false
+			settings.particles = false
+		1:
+			settings.scanlines = true
+			settings.dither = true
+			settings.particles = true
+		_:
+			settings.scanlines = true
+			settings.dither = true
+			settings.particles = true
+
+
+func quality() -> int:
+	return clampi(int(settings.get("quality", 1)), 0, 2)
+
+
 func apply_settings() -> void:
 	RenderingServer.global_shader_parameter_set("ps1_snap_res",
 		[Vector2(640, 480), Vector2(320, 240), Vector2(160, 120)][clampi(int(settings.wobble), 0, 2)])
+	# Cap FPS on Low so weak CPUs/iGPUs stay smooth instead of rendering 60 discarded frames.
+	if not args.has("autotest"):
+		Engine.max_fps = 30 if quality() == 0 else 60
 	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != mode and not args.has("autotest"):
 		DisplayServer.window_set_mode(mode)

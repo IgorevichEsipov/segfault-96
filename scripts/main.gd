@@ -58,8 +58,10 @@ func _ready() -> void:
 func apply_settings() -> void:
 	scanlines.visible = bool(Game.settings.scanlines)
 	if screen is Office:
-		(screen as Office).post_mat.set_shader_parameter("dither_on", bool(Game.settings.dither))
-		(screen as Office).player.tank_controls = bool(Game.settings.tank_controls)
+		var o := screen as Office
+		o.post_mat.set_shader_parameter("dither_on", bool(Game.settings.dither))
+		o.player.tank_controls = bool(Game.settings.tank_controls)
+		o.apply_perf_settings()
 
 
 func set_screen(n: Node) -> void:

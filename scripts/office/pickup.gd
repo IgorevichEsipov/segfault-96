@@ -46,9 +46,11 @@ func _process(delta: float) -> void:
 			if not interact.is_empty():
 				interact.enabled = true
 		return
+	# Spin every frame (cheap). Flash uniforms only ~8 Hz — material uploads dominate on low-end.
 	model.rotation.y += delta * 1.6
 	position.y = base_y + 0.06 + sin(t * 3.0) * 0.03
-	PS1.set_param(mats, "flash", 0.25 + 0.25 * sin(t * 5.0))
+	if int(t * 8.0) != int((t - delta) * 8.0):
+		PS1.set_param(mats, "flash", 0.25 + 0.25 * sin(t * 5.0))
 
 
 func take(respawn_secs := 0.0) -> void:
