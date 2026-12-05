@@ -3,7 +3,7 @@
   "day": "Tuesday",
   "title": "The Phantom Fax",
   "file": "FAXSEND.C",
-  "time_limit": 330,
+  "time_limit": 870,
   "ticket": {
     "from": "Gary (IT)",
     "subject": "RE: RE: FW: fax daemon segfaults at 06:00",

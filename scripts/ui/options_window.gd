@@ -87,8 +87,20 @@ func _general() -> void:
 	ob.size = Vector2(200, 22)
 	ob.item_selected.connect(func(i): Game.settings.wobble = i; _apply())
 	p.add_child(ob)
+	y += 30
+	var dl := WinTheme.label("Workday length")
+	dl.position = Vector2(12, y + 5)
+	p.add_child(dl)
+	var ob2 := OptionButton.new()
+	for n in ["Short (~9 min)", "Normal (~15 min)", "Relaxed (~22 min)"]:
+		ob2.add_item(n)
+	ob2.selected = int(Game.settings.get("workday", 1))
+	ob2.position = Vector2(140, y)
+	ob2.size = Vector2(200, 22)
+	ob2.item_selected.connect(func(i): Game.settings.workday = i)
+	p.add_child(ob2)
 	y += 34
-	var note := WinTheme.label("Settings are saved when you press OK.", "ui", WinTheme.SHADOW)
+	var note := WinTheme.label("Settings are saved when you press OK. Workday length applies from the next day.", "ui", WinTheme.SHADOW)
 	note.position = Vector2(12, y)
 	p.add_child(note)
 

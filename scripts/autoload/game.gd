@@ -13,6 +13,7 @@ const DAY_LINES := [
 ]
 const WORKDAY_START_MIN := 540     # 9:00 AM
 const WORKDAY_LENGTH_MIN := 480    # ... until the 5:00 PM deadline
+const WORKDAY_SPEED := [0.6, 1.0, 1.5]   # Options > Workday length: Short / Normal / Relaxed
 
 
 static func day_name(i: int) -> String:
@@ -24,7 +25,7 @@ static func day_short(i: int) -> String:
 
 var settings := {
 	"music_vol": 0.75, "sfx_vol": 0.9, "scanlines": true, "dither": true,
-	"wobble": 1, "tank_controls": false, "fullscreen": false,
+	"wobble": 1, "tank_controls": false, "fullscreen": false, "workday": 1,
 }
 var save := _default_save()
 var level_index := 1

@@ -3,7 +3,7 @@
   "day": "Monday",
   "title": "Off By One",
   "file": "PRINTINV.C",
-  "time_limit": 360,
+  "time_limit": 900,
   "ticket": {
     "from": "Linda (Accounting)",
     "subject": "URGENT!!! invoice printout is haunted",

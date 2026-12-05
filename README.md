@@ -45,7 +45,8 @@ F10 step, Enter/double-click to edit, F7 compile, then Submit.
 ## How a workday plays
 
 1. 9:00 AM. A coworker calls with the bug ticket (also in your Inbox). The in-game clock runs
-   to the 5:00 PM deadline (a few real minutes; penalties move the clock forward).
+   to the 5:00 PM deadline: about 15 real minutes on Normal (Options > Workday length: Short ~9,
+   Normal ~15, Relaxed ~22). Penalties move the clock forward.
 2. Roam the office: talk to Linda (boss intel), Gary (real hints), Priya (help that may backfire),
    Frank (war stories plus hints), and the vending machine. Grab power-ups.
 3. Sit at your desk and debug: run, step, watch variables, edit, and compile. Wrong fixes cost

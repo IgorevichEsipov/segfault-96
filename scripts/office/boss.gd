@@ -37,6 +37,11 @@ var walk_speed := 1.5
 var chase_speed := 2.6
 var fury := false         # set by the office when patience is Furious or worse
 var _cued := false
+# stuck watchdog: if he hasn't really moved for a few seconds he re-routes, then relocates
+var _watch_t := 0.0
+var _watch_pos := Vector3.ZERO
+var stuck_count := 0
+const MOVING_STATES := ["arriving", "patrol", "investigate", "chase", "meeting", "to_desk", "walk_off"]
 
 
 func setup(o: Node, w: OfficeWorld, p: Player, level_cfg: Dictionary) -> void:
@@ -51,7 +56,7 @@ func setup(o: Node, w: OfficeWorld, p: Player, level_cfg: Dictionary) -> void:
 
 func _ready() -> void:
 	collision_layer = OfficeWorld.LAYER_BOSS
-	collision_mask = OfficeWorld.LAYER_WORLD
+	collision_mask = OfficeWorld.LAYER_WORLD   # not LAYER_DOOR: he can never be trapped behind the elevator doors
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.3
@@ -219,6 +224,10 @@ func _physics_process(delta: float) -> void:
 			_face(player.global_position - global_position, delta)
 			if state_t > 5.0:
 				_start_patrol()
+		"walk_off":   # after a rant he stomps off somewhere else; no perception on the way
+			_move_along(delta, walk_speed)
+			if path.is_empty():
+				_start_patrol()
 		"to_desk":
 			_move_along(delta, walk_speed * 1.3)
 			if path.is_empty():
@@ -228,6 +237,7 @@ func _physics_process(delta: float) -> void:
 				state_t = 0.0
 	_update_bubble()
 	_check_stuck(delta)
+	_watchdog(delta)
 	if state != "offstage":
 		elevator_timer -= delta
 		if elevator_timer <= 0.0 and state in ["patrol", "pause"] and not _player_can_see_me():
@@ -289,8 +299,44 @@ func _check_stuck(delta: float) -> void:
 	if _stuck_t > 2.0:
 		if global_position.distance_to(_last_pos) < 0.3 and not path.is_empty():
 			path.remove_at(0)  # skip the waypoint we can't reach
+			if state == "patrol":
+				_skip_unreachable()
 		_stuck_t = 0.0
 		_last_pos = global_position
+
+
+## If he has barely moved for 3 s while he should be walking, re-route along the waypoint graph;
+## if that keeps failing, put him back on the graph (or send him upstairs if you can see him).
+func _watchdog(delta: float) -> void:
+	if not (state in MOVING_STATES):
+		_watch_t = 0.0
+		_watch_pos = global_position
+		return
+	_watch_t += delta
+	if _watch_t < 3.0:
+		return
+	var moved := global_position.distance_to(_watch_pos)
+	_watch_t = 0.0
+	_watch_pos = global_position
+	if moved > 0.5:
+		stuck_count = 0
+		return
+	stuck_count += 1
+	if state == "chase":
+		_investigate(last_seen)          # can't go straight at you: go around
+	elif stuck_count >= 3:
+		stuck_count = 0
+		var wp := world.waypoints[world.nearest_waypoint(global_position)]
+		if _player_can_see_me():
+			leave_and_return()
+		else:
+			global_position = wp
+			_start_patrol()
+	elif state == "patrol" or state == "arriving":
+		_start_patrol()
+	elif not path.is_empty():
+		var goal := path[path.size() - 1]
+		path = world.path_between(global_position, goal)
 
 
 func _start_patrol() -> void:
@@ -318,6 +364,12 @@ func _next_patrol_leg() -> void:
 	path = PackedVector3Array([world.waypoints[nxt]])
 
 
+## Patrol legs always start from where he actually is, so an unreachable waypoint can't strand him.
+func _skip_unreachable() -> void:
+	cur_wp = world.nearest_waypoint(global_position)
+	prev_wp = -1
+
+
 func _investigate(p: Vector3) -> void:
 	state = "investigate"
 	state_t = 0.0
@@ -334,8 +386,24 @@ func _catch() -> void:
 	caught_player.emit()
 
 
+## After a rant he walks off to the far side of the office and leaves you alone for a while,
+## so one mistake can't turn into back-to-back catches.
 func end_rant() -> void:
-	_start_patrol()
+	immunity = 20.0
+	detection = 0.0
+	var far := -1
+	var best := 0.0
+	for i in world.waypoints.size():
+		var dd: float = world.waypoints[i].distance_to(player.global_position)
+		if dd > best and dd < 30.0:
+			best = dd
+			far = i
+	if far < 0:
+		_start_patrol()
+		return
+	state = "walk_off"
+	state_t = 0.0
+	path = world.path_between(global_position, world.waypoints[far])
 
 
 ## Teleport into the elevator car, DING, doors open, walk out with a new absurd deadline.

@@ -24,6 +24,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _pack(o)
 		"m8":
 			await _m8(o)
+		"bossfix":
+			await _bossfix(o)
 		"sit":
 			await _sit(o)
 		"m6":
@@ -468,6 +470,59 @@ static func _sit(o: Office) -> void:
 		o.cam.look_at(sp + Vector3(0, 0.8, 0) + face * 0.15)
 		await wait(o, 0.45)
 		await Game.screenshot(v[0])
+
+
+## Regression tests for: boss stuck in one spot, back-to-back catches, elevator trap, day length,
+## and the firing screen's text varying.
+static func _bossfix(o: Office) -> void:
+	var b := o.boss
+	check(o.time_total >= 780.0, "workday lasts %.0f s (~%d min) on Normal" % [o.time_total, int(o.time_total / 60)])
+	# 1) shoved into a wall with a goal straight through it -> must work his way out
+	b.arrive_by_elevator()
+	b.elevator_timer = 999.0
+	b.immunity = 999.0
+	await teleport(o, Vector3(-11.0, 0, 9.0))
+	b.global_position = Vector3(2.0, 0, -9.6)       # conference room
+	b.state = "patrol"
+	b.cur_wp = 14
+	b.path = PackedVector3Array([o.world.waypoints[14]])  # out in the cubicle farm, behind the wall
+	var start := b.global_position
+	await wait(o, 14.0)
+	check(b.global_position.distance_to(start) > 2.0, "boss stuck against a wall frees himself (moved %.1f m, state %s)" % [b.global_position.distance_to(start), b.state])
+	# 2) after a catch he walks off; standing still in the open must not get you caught again
+	await teleport(o, Vector3(-0.5, 0, 2.0), Vector3(1, 0, 0))
+	b.immunity = 0.0
+	b.global_position = Vector3(1.5, 0, 2.0)
+	b.model.face_instant(Vector3(-1, 0, 0))
+	b.state = "pause"
+	b.pause_t = 99.0
+	o.patience = 100.0
+	b._catch()
+	await advance_dialog(o, 0)
+	await wait(o, 12.0)
+	var dist := b.global_position.distance_to(o.player.global_position)
+	check(o.catches == 1, "no back-to-back catch while standing still (catches=%d)" % o.catches)
+	check(dist > 5.0, "boss walked away after the rant (%.1f m, state %s)" % [dist, b.state])
+	# 3) elevator held open by the player when he arrives -> he still gets out
+	b.leave_and_return()
+	b.elevator_timer = 999.0
+	await teleport(o, Vector3(-13.0, 0, 9.5))
+	o.open_elevator(false)
+	await wait(o, 0.3)
+	b.arrive_by_elevator()
+	b.elevator_timer = 999.0
+	b.immunity = 999.0
+	await wait(o, 8.0)
+	check(b.global_position.x > -15.6, "boss never trapped in the elevator car (x=%.1f)" % b.global_position.x)
+	# 4) the firing screen varies
+	var seen := {}
+	for i in 4:
+		var s := BSOD.new()
+		s.reason = "review" if i % 2 == 0 else "deadline"
+		s._compose()
+		seen["\n".join(s.lines)] = true
+		s.free()
+	check(seen.size() == 4, "firing screen text differs each time (%d unique of 4)" % seen.size())
 
 
 ## Progression, the patience system and the hidden side quest.
