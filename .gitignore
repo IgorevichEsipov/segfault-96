@@ -12,6 +12,9 @@ build/
 audio/music/_src/
 audio/music/*.wav
 audio/music/*.wav.import
+audio/sfx/_src/
+audio/sfx/*.wav
+audio/sfx/*.wav.import
 
 # Trailer ffmpeg / VO work files (finals stay tracked in marketing/trailer/)
 marketing/trailer/_work/
@@ -23,5 +26,7 @@ marketing/trailer/joined.mp4
 marketing/trailer/end.mp4
 marketing/trailer/narration.wav
 
-# Accidental dump folders
+# Accidental dump folders / machine-named portrait clones
 screenshots/
+assets/portraits/*-*_Laptop.png
+assets/portraits/*-*_Laptop.png.import
