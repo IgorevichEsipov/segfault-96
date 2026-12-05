@@ -52,8 +52,8 @@ func setup(o: Node, w: OfficeWorld, p: Player, level_cfg: Dictionary) -> void:
 	world = w
 	player = p
 	cfg = level_cfg
-	walk_speed = float(cfg.get("speed", 1.5))
-	chase_speed = float(cfg.get("chase_speed", 2.6))
+	walk_speed = float(cfg.get("speed", 1.5)) * Hero.boss_speed()
+	chase_speed = float(cfg.get("chase_speed", 2.6)) * Hero.boss_speed()
 	rng.randomize()
 
 
@@ -122,8 +122,10 @@ func _perceive(delta: float) -> void:
 			var rate := 0.55 + 1.6 * closeness
 			if player.is_running:
 				rate *= 1.4
-			if p_state == "smoke" or p_state == "hack":
+			if p_state == "smoke":
 				rate *= 1.3
+			elif p_state == "hack":
+				rate *= Hero.hack_visibility()
 			detection += rate * delta * float(cfg.get("detect_mult", 1.0)) * Progress.detect_mult()
 			if detection > 0.4 and not _cued:
 				_cued = true

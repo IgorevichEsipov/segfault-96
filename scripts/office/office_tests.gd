@@ -56,6 +56,8 @@ static func run(o: Office, test_name: String) -> void:
 		"audit":
 			await _audit(o)
 			return
+		"heroes":
+			await _heroes(o)
 		"gallery":
 			await _gallery(o)
 		_:
@@ -993,3 +995,49 @@ static func _gallery(o: Office) -> void:
 	o.cam.look_at(spot.pos + Vector3(0.1, 0.45, 0), Vector3.UP)
 	await wait(o, 0.3)
 	await Game.screenshot("gallery_hide")
+
+## Playable developers + difficulty: run with --hero=<id> [--difficulty=<id>].
+static func _heroes(o: Office) -> void:
+	var hid := Hero.id()
+	o.boss.elevator_timer = 999.0
+	print("[test] hero=%s difficulty=%s" % [hid, Hero.difficulty().id])
+	check(o.player.model.get_child(0).name.to_lower().contains(hid) or ResourceLoader.exists("res://assets/models/char_%s.glb" % hid),
+		"%s: model char_%s loads" % [hid, hid])
+	check(ResourceLoader.exists("res://assets/portraits/%s.png" % hid), "%s: portrait exists" % hid)
+	var st: Dictionary = Hero.info().stats
+	# stats really change the game
+	if int(st.debug) >= 5:
+		check(Progress.speed_mult() > 1.25 and Hero.hint_bonus() == 1, "%s: debug 5 = faster steps + hint bonus" % hid)
+	if int(st.hack) >= 5:
+		check(Hero.erp_career(5) == 3 and Hero.hack_risk_mult() < 0.7, "%s: hack 5 = ERP at career 3, less audit risk" % hid)
+	if int(st.charisma) >= 5:
+		check(Hero.npc_bonus() and Hero.patience_regen() > 1.3, "%s: charisma 5 = better talk + faster patience" % hid)
+	check(absf(o.time_total - 900.0 * Hero.time_mult()) < 1.0, "%s: day length follows difficulty (%.0f s)" % [hid, o.time_total])
+	# NPC dialog: the character's own words, and the options only they get
+	await teleport(o, o.world.npc_bodies.gary.pos + o.world.npc_bodies.gary.face * 0.9, -o.world.npc_bodies.gary.face)
+	o.talk("gary")
+	for i in 40:     # click through Gary's opening line until the choices show
+		await o.get_tree().create_timer(0.25).timeout
+		if o.dialog_box.waiting_choice:
+			break
+		o.dialog_box.shown = o.dialog_box.full_text.length()
+		o.dialog_box.line_done.emit()
+	await wait(o, 0.3)
+	var labels: Array = o.dialog_box.choices.duplicate()
+	print("[test] gary choices: ", labels)
+	var gary: Dictionary = o.dialog_data.npcs.gary.tree.start
+	var expect0: String = Hero.text(str(gary.choices[0].get("text_" + hid, gary.choices[0].text)))
+	check(labels.size() > 0 and str(labels[0]) == expect0, "%s: speaks in their own words to Gary" % hid)
+	var excl := 0
+	for c in gary.choices:
+		if c.has("only") and hid in c.only:
+			excl += 1
+	check(labels.size() == 3 + excl, "%s: %d exclusive option(s) with Gary" % [hid, excl])
+	await Game.screenshot("heroes_%s_gary" % hid)
+	await advance_dialog(o, labels.size() - 1)
+	await wait(o, 0.5)
+	# the talk-back when caught is the character's own
+	var sig: String = str(Hero.info().recover.text)
+	print("[test] signature talk-back: ", sig)
+	check(sig != "", "%s: has a signature talk-back" % hid)
+	await shot(o, "heroes_%s_walk" % hid)

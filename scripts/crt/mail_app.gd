@@ -82,7 +82,7 @@ func _open(i: int) -> void:
 	if m.has("id") and desktop and desktop.office and desktop.office.mystery:
 		desktop.office.mystery._found(m.id)
 	body.clear()
-	body.append_text("[b]From:[/b] %s\n[b]Subject:[/b] %s\n\n%s" % [m.from, m.subject, m.body])
+	body.append_text(Hero.text("[b]From:[/b] %s\n[b]Subject:[/b] %s\n\n%s" % [m.from, m.subject, m.body]))
 	_update_reply()
 
 

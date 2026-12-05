@@ -40,9 +40,9 @@
     "meeting": "INTERCOM: 'Surprise all-hands quick-sync! Mr. Kowalski is personally collecting attendees.' Hide!",
     "recover": {
       "prompt": "(Say something. Carefully.)",
-      "honest": {"text": "You're right. It won't happen again.", "reply": ["...Good. Honesty. I can work with honesty.", "Don't make me walk over here again."]},
+      "honest": {"text": "You're right. It won't happen again.", "text_chang": "You are correct. It will not happen again.", "text_vlad": "Fine. My mistake. Once.", "text_brad": "Totally my bad, boss. You have my word.", "text_dameon": "Yeah, yeah. My bad. Won't happen again. Probably.", "reply": ["...Good. Honesty. I can work with honesty.", "Don't make me walk over here again."]},
       "synergy": {"text": "I was syncing with Accounting. Synergy-wise.", "win": ["SYNERGY! Finally. Someone who GETS it.", "Carry on. Synergize. Proactively."], "lose": ["Don't you dare synergy ME.", "I invented that word. In a seminar. In 1987."]},
-      "claim": {"text": "I just fixed a critical bug, actually.", "true": ["Oh. Well. That's... good. That's very good.", "Carry on, then. Quietly."], "false": ["There is no fix. I check the logs.", "I AM the logs."]},
+      "claim": {"text": "I just fixed a critical bug, actually.", "text_chang": "I fixed a critical defect. It took 41 minutes.", "text_vlad": "I fixed it. You are welcome.", "text_brad": "Just closed a big one, boss! Team effort. Mostly me.", "text_dameon": "I fixed your shitty code, actually.", "true": ["Oh. Well. That's... good. That's very good.", "Carry on, then. Quietly."], "false": ["There is no fix. I check the logs.", "I AM the logs."]},
       "root": {"text": "What's your employee number, Mr. Kowalski?", "reply": ["...", "M Y   E M P L O Y E E   N U M B E R   I S   1 9 7 1.", "...What were we talking about? Back to work."]}
     },
     "tiers": {
@@ -75,13 +75,15 @@
       ],
       "tree": {
         "start": {"lines": ["@level"], "choices": [
-          {"text": "Any gossip on the boss?", "next": "intel"},
-          {"text": "Nice calculator.", "next": "calc", "once": "linda_calc"},
+          {"text": "Any gossip on the boss?", "text_chang": "Where is Mr. Kowalski. Precisely.", "text_vlad": "Where is he. I need ten minutes without him.", "text_brad": "Linda! Looking sharp. What's the big guy up to?", "text_dameon": "Where's that mustache-wearing bastard hiding today?", "next": "intel"},
+          {"text": "Your ledger has a rounding error in column F.", "next": "chang_ledger", "only": ["chang"], "once": "linda_ledger"},
+          {"text": "Nice calculator.", "text_dameon": "Sweet calculator. That thing kicks ass.", "text_chang": "That is a TI-36. Good choice.", "next": "calc", "once": "linda_calc"},
           {"text": "Gotta go.", "next": "bye"}
         ]},
         "intel": {"lines": ["He's doing 'management by walking around'. Every couple of minutes he rides the elevator back to his office, then comes out yelling a new deadline.", "Listen for the DING. And stay out of his line of sight. Cubicle walls are your friends. They're my only friends."], "fx": {"intel": 25}},
         "calc": {"lines": ["...Thank you. Finally someone in this building with taste.", "Here. This floppy has my 'backup' on it. It's a backup of nothing. Use it for yours."], "fx": {"rep": 1, "item": "floppy"}},
-        "bye": {"lines": ["Bye. Close the... there's no door. Never mind."]}
+        "bye": {"lines": ["Bye. Close the... there's no door. Never mind."]},
+        "chang_ledger": {"lines": ["...It does. Three years I've been telling them.", "Finally, someone on this floor who can count. Here. I keep a spare."], "fx": {"item": "floppy", "rep": 2}}
       },
       "level": {
         "1": "Is it fixed yet? No? Then why are you standing at my desk.",
@@ -104,13 +106,19 @@
       ],
       "tree": {
         "start": {"lines": ["Ticket number?"], "choices": [
-          {"text": "Could you help me with my bug? Please?", "next": "hint"},
-          {"text": "Just tell me what's wrong, nerd.", "next": "rude"},
+          {"text": "Could you help me with my bug? Please?", "text_chang": "Your gateway config has a race condition. Also, I need a hint.", "text_vlad": "Gary. A hint. Now. I have seen your hard drive.", "text_brad": "Gary, my man! Best IT guy on the floor. Little help?", "text_dameon": "Help me with this shit before I fix it myself and embarrass you.", "next": "hint"},
+          {"text": "Just tell me what's wrong, nerd.", "text_chang": "Just give me the core dump.", "text_dameon": "Spit it out, nerd. I don't have all fucking day.", "next": "rude"},
+          {"text": "Give me the server room password.", "next": "pw", "only": ["vlad", "dameon"], "once": "gary_pw"},
+          {"text": "Gary! Softball Saturday? We need a catcher.", "next": "softball", "only": ["brad"], "once": "gary_softball"},
+          {"text": "Your subnet mask is wrong on the fourth floor.", "next": "mask", "only": ["chang"], "once": "gary_mask"},
           {"text": "What's that blinking light?", "next": "light"}
         ]},
         "hint": {"lines": ["@hint"], "fx": {"hint": true, "rep": 1}},
         "rude": {"lines": ["Sure. Your problem is a layer 8 issue.", "Layer 8 is the user. Ticket closed. Have a nice day."], "fx": {"rep": -1}},
-        "light": {"lines": ["That's the activity LED on the main file server.", "When it stops blinking, we all go home. Forever."]}
+        "light": {"lines": ["That's the activity LED on the main file server.", "When it stops blinking, we all go home. Forever."]},
+        "pw": {"lines": ["...It's THURSDAY. It's always THURSDAY.", "Please don't tell anyone I told you. Take a floppy. Take it and go."], "fx": {"item": "floppy", "rep": -1}},
+        "softball": {"lines": ["...You want ME? On the TEAM?", "I mean. Sure. Yes. Okay. Here, the real fix, no charge. @hint"], "fx": {"hint": true, "rep": 2}},
+        "mask": {"lines": ["...", "It IS wrong. Nobody ever notices. Okay. You're alright. @hint"], "fx": {"hint": true, "rep": 1}}
       },
       "hints": {
         "1": ["Off-by-one. Classic fencepost error. N items means indices 0 to N-1.", "Set a breakpoint inside the loop and watch i. If i ever EQUALS count, you're reading memory you don't own."],
@@ -133,15 +141,17 @@
       ],
       "tree": {
         "start": {"lines": ["Hi!!! Can I help?? I can help! I took a class!"], "choices": [
-          {"text": "Sure, help me find the bug!", "next": "gamble"},
+          {"text": "Sure, help me find the bug!", "text_chang": "...Okay. Please do not touch anything.", "text_dameon": "Sure, kid. Try not to break shit.", "next": "gamble"},
           {"text": "Seen the boss anywhere?", "next": "boss"},
-          {"text": "I'm good, thanks Priya.", "next": "nice"}
+          {"text": "I'm good, thanks Priya.", "text_brad": "You're crushing it, Priya. Future CTO right here.", "next": "nice"},
+          {"text": "Kid, never let anyone call you an intern. You're a dev. Act like it.", "next": "mentor", "only": ["dameon"], "once": "priya_mentor"}
         ]},
         "gamble": {"lines": ["Okay okay okay! Give me one second!"], "fx": {"gamble": true}},
         "gamble_good": {"lines": ["I found this in the copier! It's a floppy! Is it yours? It's yours now!"], "fx": {"item": "floppy", "rep": 1}},
         "gamble_bad": {"lines": ["I helped by defragmenting your hard drive! It said 'do not turn off' so I unplugged it to be safe!", "...Is that bad? That sounds bad. SORRY!"], "fx": {"penalty": 15}},
         "boss": {"lines": ["He went toward the break room! Or the bathroom! Or he's right behind you!", "...He's not behind you. Yet."], "fx": {"intel": 10}},
-        "nice": {"lines": ["Okay!! You're doing great! I believe in you!", "...Sorry, was that weird? That was weird."], "fx": {"rep": 1}}
+        "nice": {"lines": ["Okay!! You're doing great! I believe in you!", "...Sorry, was that weird? That was weird."], "fx": {"rep": 1}},
+        "mentor": {"lines": ["...Nobody's ever said that to me.", "Okay. OKAY. I found this disk in the copier. It's yours. I'm going to go ship something!"], "fx": {"item": "floppy", "rep": 2}}
       }
     },
     "frank": {
@@ -157,7 +167,9 @@
       ],
       "tree": {
         "start": {"lines": ["What."], "choices": [
-          {"text": "Got any advice for this bug?", "next": "advice"},
+          {"text": "Got any advice for this bug?", "text_chang": "Frank. What does this GOTO actually jump to?", "text_dameon": "Got any advice, or just war stories, old man?", "next": "advice"},
+          {"text": "Skip the story. Here's the stack trace.", "next": "trace", "only": ["chang"], "once": "frank_trace"},
+          {"text": "Frank. Who really has root on the mainframe?", "next": "root", "only": ["vlad"], "once": "frank_root"},
           {"text": "Can I borrow a book?", "next": "book"},
           {"text": "Want to come out to the patio?", "next": "patio"}
         ]},
@@ -168,6 +180,8 @@
         "story": {"lines": ["It was 1971. The mainframe filled a room the size of this floor. We had 64 kilobytes and we were GRATEFUL.", "One night a moth got into relay 70. Shut down payroll for a week. We taped the moth into the logbook.", "Anyway. @hint"], "fx": {"hint": true, "rep": 1, "penalty": 8}},
         "notime": {"lines": ["Then no advice. Kids today. Always in a hurry to go nowhere."], "fx": {"rep": -1}},
         "book": {"lines": ["Take one off my desk. Return it with notes in the margins, or don't return it at all.", "Reading. Remember reading? It's like the Internet but it's true."]},
+        "trace": {"lines": ["...Huh. A kid who reads stack traces.", "Fine. No story. @hint"], "fx": {"hint": true, "rep": 1}},
+        "root": {"lines": ["...You've got the look. I had it once.", "Root's me, kid. Always was. Here's where he's walking, since you asked so nicely."], "fx": {"rep": 1, "intel": 20}},
         "patio": {"lines": ["I quit in '89. Best thing I ever did. Second best was my COBOL certification.", "That patio's got a cough you can hear from here. Don't start, kid. I mean it."]}
       },
       "hints": {
@@ -244,7 +258,9 @@
       ],
       "tree": {
         "start": {"lines": ["@level"], "choices": [
-          {"text": "How was the vacation?", "next": "vac"},
+          {"text": "How was the vacation?", "text_brad": "Steve-o! How was the back nine?", "text_dameon": "How was your fake vacation, Steve?", "next": "vac"},
+          {"text": "Want to split the Henderson commission?", "next": "deal", "only": ["brad"], "once": "steve_deal"},
+          {"text": "Steve, your golf swing is garbage and everybody knows it.", "next": "golf", "only": ["dameon"], "once": "steve_golf"},
           {"text": "Got anything useful?", "next": "disk", "once": "steve_disk"},
           {"text": "Seen the boss?", "next": "intel"},
           {"text": "Gotta go.", "next": "bye"}
@@ -252,7 +268,9 @@
         "vac": {"lines": ["Vacation? I was 'working from home'. My home has eighteen holes and a cart path.", "Don't tell Kowalski. He thinks I closed the Henderson account. I closed a sand trap."], "fx": {"rep": 1}},
         "disk": {"lines": ["Here. Free trial disk from a magazine. Five hundred hours of online!", "Use it as a coaster. Or a backup. Your call, chief."], "fx": {"item": "floppy"}},
         "intel": {"lines": ["Kowalski? Lurking by the elevator. He rides it up and down like it's a cardio machine.", "Advice from Sales: always carry a folder. Nobody stops a guy with a folder."], "fx": {"intel": 15}},
-        "bye": {"lines": ["Go get 'em, tiger. Whatever it is you do."]}
+        "bye": {"lines": ["Go get 'em, tiger. Whatever it is you do."]},
+        "deal": {"lines": ["Ha! I like you. You've got Sales in your blood.", "Here, borrow my pager. Kowalski's on it. Don't ask how."], "fx": {"intel": 30, "rep": 1}},
+        "golf": {"lines": ["...", "...You're right. Nobody's ever been honest with me. Here. Take the folder. Nobody stops a guy with a folder."], "fx": {"rep": 1, "intel": 15}}
       },
       "level": {
         "1": "Hey, it's the code guy! Steve. Sales. Back from 'vacation'. Did I miss anything? Don't answer.",

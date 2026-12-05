@@ -96,20 +96,20 @@ static func add_fragment(id: String, cipher := 0) -> bool:
 
 # ---- skill effects (one place to read them)
 static func speed_mult() -> float:
-	return 1.0 + 0.25 * rank("speed")
+	return (1.0 + 0.25 * rank("speed")) * Hero.debug_speed()
 
 
 static func compile_mult() -> float:
-	return 1.0 - 0.2 * rank("speed")
+	return (1.0 - 0.2 * rank("speed")) * Hero.compile_mult()
 
 
 static func patience_loss_mult() -> float:
-	return 1.0 - 0.15 * rank("thick")
+	return (1.0 - 0.15 * rank("thick")) * Hero.patience_loss_mult()
 
 
 static func detect_mult() -> float:
-	return 1.0 - 0.12 * rank("sneak")
+	return (1.0 - 0.12 * rank("sneak")) * Hero.detect_mult()
 
 
 static func noise_mult() -> float:
-	return 1.0 - 0.2 * rank("sneak")
+	return (1.0 - 0.2 * rank("sneak")) * Hero.noise_mult()

@@ -6,6 +6,7 @@ var screen: Node = null
 var scanlines: ColorRect
 var overlay: CanvasLayer
 var pause_menu: PauseMenu = null
+var just_unlocked := ""   # developer unlocked by the week just finished (announced on the end screen)
 
 
 func _ready() -> void:
@@ -87,6 +88,14 @@ func level_complete(stats: Dictionary) -> void:
 	var best: Dictionary = Game.save.best
 	if not best.has(str(lv)) or int(best[str(lv)].score) < rc.score:
 		best[str(lv)] = {"score": rc.score, "rating": rc.rating}
+	# a strong week (three or more days rated A or better) unlocks Dameon for good
+	if lv >= Game.LEVEL_COUNT_PLAYABLE:
+		var good := 0
+		for k in best:
+			if str(best[k].rating).begins_with("A"):
+				good += 1
+		if good >= 3 and Hero.unlock("dameon"):
+			just_unlocked = "dameon"
 	Game.save_game()
 	Audio.set_music_mode("normal")
 	set_screen(rc)
@@ -118,6 +127,9 @@ func show_demo_end() -> void:
 	txt += "\nYour week: "
 	for k in Game.save.best:
 		txt += "%s %s   " % [Game.day_short(int(k)), Game.save.best[k].rating]
+	if just_unlocked != "":
+		txt = "NEW DEVELOPER UNLOCKED: %s\n(Pick him next time you start a New Week.)\n\n" % Hero.info(just_unlocked).name + txt
+		just_unlocked = ""
 	var fund := float(Game.save.get("retirement", 0.0))
 	if fund > 0.0:
 		txt += "\n\nRETIREMENT FUND (ERP): $%s. %s" % [ErpTerminal.money(fund), retirement_verdict(fund)]
