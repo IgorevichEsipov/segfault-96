@@ -446,6 +446,11 @@ func _input(event: InputEvent) -> void:
 		_close_start()
 		stand_up_requested.emit()
 		return
+	if event.is_action_pressed("ability") and not is_busy() and screensaver == null \
+			and not (get_viewport().gui_get_focus_owner() is LineEdit) and office and office.get("kit"):
+		get_viewport().set_input_as_handled()
+		office.kit.use()
+		return
 	if event.is_action_pressed("sip") and not is_busy() and screensaver == null \
 			and not (get_viewport().gui_get_focus_owner() is LineEdit):
 		get_viewport().set_input_as_handled()

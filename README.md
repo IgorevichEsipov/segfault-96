@@ -39,6 +39,7 @@ UI, 320x240 3D, integer-scaled).
 | Stand up from the CRT / back | Q | Circle |
 | Pager map | Tab (hold) | Triangle |
 | Sip coffee (at your desk) | C | R1 |
+| Special ability | F | L1 |
 | Pause | Esc, P | Start |
 
 At the CRT you use the mouse (or the left stick drives a virtual cursor; Cross clicks).
@@ -74,6 +75,18 @@ coworker conversations, and some options only they get (`data/characters.json`, 
 | Brad | 3 | 1 | 5 | 2 | Talk-backs nearly always land, faster patience recovery, coworkers give more; loud, bad at the ERP |
 | Dameon | 5 | 5 | 2 | 5 | Unlockable. Elite at everything except manners (mature language) |
 | ??? | | | | | Reserved for a future update |
+
+Every developer also has a **special ability** (press F / L1; limited uses per day), a **weakness**
+that is always on, and their own **vice**. A craving meter (HUD, bottom right) fills during the day.
+Feed the vice and you get a short bonus. Ignore it and withdrawal kicks in until you do (`scripts/office/hero_kit.gd`).
+
+| Developer | Ability | Weakness | Vice (how to feed it) | Withdrawal |
+|---|---|---|---|---|
+| Terry | Look Busy (x2): wipes suspicion, +patience | Caffeine-Dependent | Coffee (sip at desk / break room) | Walks and debugs slower |
+| Chang | Deep Focus (x2, at the PC): 3x faster for 30 s | Socially Awkward: talking costs 10 s | Handheld gaming (a few seconds of Bug Sweeper) | One hint level fewer |
+| Vlad | Kill Switch (x1): lights out, the boss is blind for 15 s | Intimidating: coworkers help less | Cigarettes (patio) | Louder, easier to spot |
+| Brad | Water Cooler Moment (x2): traps a nearby boss for 15 s | Loud: footsteps carry further | Schmoozing (talk to a coworker) | Boss patience stops recovering |
+| Dameon | God Mode (x1, at the PC): types the fix and compiles | No Filter: catches cost 50% more patience | Junk food (vending machine) | Swears out loud; the boss hears |
 
 **Dameon** unlocks permanently once you finish a week with three or more days rated A or better.
 

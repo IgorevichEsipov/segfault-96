@@ -25,6 +25,10 @@ const EFFECT_INFO := {
 	"pager": ["PAGER", Color(0.1, 0.45, 0.2)],
 	"intel": ["INTEL", Color(0.15, 0.35, 0.55)],
 	"meeting": ["MEETING", Color(0.15, 0.4, 0.5)],
+	"focus": ["DEEP FOCUS", Color(0.15, 0.35, 0.7)],
+	"blackout": ["BLACKOUT", Color(0.3, 0.3, 0.5)],
+	"satisfied": ["SATISFIED", Color(0.1, 0.55, 0.2)],
+	"withdrawal": ["WITHDRAWAL", Color(0.75, 0.1, 0.1)],
 }
 
 
@@ -146,7 +150,7 @@ func _draw() -> void:
 		var y := 430.0
 		for k in chips:
 			var info: Array = EFFECT_INFO[k]
-			var label: String = "%s %ds" % [info[0], int(ceil(office.effects[k]))]
+			var label: String = str(info[0]) if k == "withdrawal" else "%s %ds" % [info[0], int(ceil(office.effects[k]))]
 			var tw := WinTheme.font("ui").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
 			draw_rect(Rect2(x, y, tw, 16), FACE)
 			draw_rect(Rect2(x, y, tw, 16), Color8(0, 0, 0), false)
@@ -200,6 +204,8 @@ func _draw() -> void:
 		_chrome(Rect2(230, 400, 180, 22))
 		_text(Vector2(242, 415), t2, Color8(0, 80, 0))
 
+	_dev_panel(Vector2(472, 412))
+
 	# --- Minimap
 	if office.effects.has("pager") or office.effects.has("intel") or Input.is_action_pressed("map"):
 		_minimap(Rect2(472, 72, 160, 124), office.effects.has("pager") or office.effects.has("intel"))
@@ -222,6 +228,29 @@ func _patience(p: Vector2) -> void:
 	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(68 * pt / 100.0, 6)), col)
 
 
+## Who you are: your ability (key + charges left) and your vice's craving meter.
+func _dev_panel(p: Vector2) -> void:
+	var kit: HeroKit = office.kit if office.get("kit") else null
+	if kit == null:
+		return
+	_chrome(Rect2(p, Vector2(160, 42)), Hero.hero_name().to_upper(), 156)
+	var ab := "%s %s x%d" % [Controls.prompt("ability"), kit.ability_name(), kit.charges]
+	_text(p + Vector2(6, 26), ab, Color8(0, 0, 80) if kit.charges > 0 else Color8(128, 128, 128), 11, "ui")
+	if kit.vice.is_empty():
+		return
+	var col := Color8(0, 140, 40)
+	if kit.in_withdrawal():
+		col = Color8(200, 30, 20) if int(_blink * 3) % 2 == 0 else Color8(140, 20, 10)
+	elif kit.craving >= 75.0:
+		col = Color8(200, 120, 0)
+	var vn := str(kit.vice.name).to_upper()
+	_text(p + Vector2(6, 39), vn.left(10), Color8(0, 0, 0), 11, "ui")
+	var r := Rect2(p + Vector2(74, 31), Vector2(80, 8))
+	draw_rect(r, Color8(0, 0, 0))
+	var frac := 0.0 if kit.satisfied() else kit.craving / 100.0
+	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(78 * frac, 6)), col)
+
+
 func _draw_crt_overlay() -> void:
 	var b: Boss = office.boss
 	if b and b.visible and office.state == "crt":
@@ -233,6 +262,10 @@ func _draw_crt_overlay() -> void:
 	if office.state == "crt" and office.tier != "Calm":
 		_chrome(Rect2(440, 416, 192, 36), "BOSS", 188)
 		_patience(Vector2(448, 440))
+	# at the PC the panel only shows when it matters (it would cover the ticket text otherwise)
+	var kit: HeroKit = office.kit if office.get("kit") else null
+	if office.state == "crt" and kit and (kit.craving >= 75.0 or kit.in_withdrawal() or office.effects.has("focus")):
+		_dev_panel(Vector2(472, 370))
 	_draw_common()
 
 

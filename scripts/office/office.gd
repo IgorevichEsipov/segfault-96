@@ -93,6 +93,7 @@ var green_rewarded := false
 var bonus_rewarded := 0
 # progression + hidden side quest
 var mystery: Mystery
+var kit: HeroKit
 var extra_mail: Array = []
 var anomaly_xp := 0
 # several tickets (bugs) per day, one after another
@@ -135,6 +136,9 @@ func _ready() -> void:
 	if Progress.rank("tools") >= 1:
 		items.floppy += 1
 	audit = maxf(0.0, float(Game.save.get("audit", 0.0)) - 10.0)   # the auditors cool off overnight
+	kit = HeroKit.new()          # the developer's ability, weakness and vice
+	add_child(kit)
+	kit.setup(self)
 	mystery = Mystery.new()
 	add_child(mystery)
 	mystery.setup(self, level_index)
@@ -331,7 +335,7 @@ func _set_fog(f: Array) -> void:
 
 # ------------------------------------------------------------------ queries used by the IDE / HUD
 func hint_level() -> int:
-	var lvl := 1 + int(Game.save.books) + bonus_hints + npc_hints + (1 if Progress.rank("pattern") >= 1 else 0) + Hero.hint_bonus()
+	var lvl := 1 + int(Game.save.books) + bonus_hints + npc_hints + (1 if Progress.rank("pattern") >= 1 else 0) + Hero.hint_bonus() + kit.hint_delta()
 	if nicotine_active():
 		lvl += 1
 	return lvl
@@ -468,7 +472,7 @@ func _tick_effects(delta: float) -> void:
 		var n := int(items.cigarettes)
 		ashtray_it.enabled = n > 0
 		ashtray_it.label = ("Light another (%d left)" if _clock - _last_smoke_end < 25.0 else "Smoke (%d left)") % n
-	player.speed_mult = 1.35 if effects.has("coffee") else (0.85 if effects.has("jitters") else 1.0)
+	player.speed_mult = (1.35 if effects.has("coffee") else (0.85 if effects.has("jitters") else 1.0)) * kit.walk_mult()
 
 
 func _tick_tricks(delta: float) -> void:
@@ -575,6 +579,10 @@ func _tick_barks(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if state == "office" and event.is_action_pressed("ability"):
+		kit.use()
+		get_viewport().set_input_as_handled()
+		return
 	if state == "office" and event.is_action_pressed("interact"):
 		if player.is_hidden():
 			if _hide_t > 0.3:
@@ -695,7 +703,7 @@ func _on_caught() -> void:
 	var task: String = tasks[rng.randi() % tasks.size()]
 	impossible_tasks.append({"text": task, "done": false})
 	apply_penalty(20.0, "Caught!")
-	var cost := float(boss_cfg.get("catch_cost", 20))
+	var cost := float(boss_cfg.get("catch_cost", 20)) * float(kit.weakness.get("patience_loss", 1.0))
 	var lost := change_patience(-cost, "")
 	var lines := rant.duplicate()
 	lines.append("NEW TASK: \"%s\". It's in your Inbox. Reply before you submit ANYTHING." % task)
@@ -858,6 +866,7 @@ func light_up() -> void:
 	chain = chain + 1 if _clock - _last_smoke_end < 25.0 else 1
 	max_chain = maxi(max_chain, chain)
 	await _smoke()
+	kit.satisfy("smoke")
 	_last_smoke_end = _clock
 
 
@@ -945,6 +954,7 @@ func _drink(p: Pickup) -> void:
 	effects.erase("jitters")
 	cups += 1
 	items.coffee = MUG_MAX
+	kit.satisfy("coffee")
 	if player.state == "smoke":
 		player.state = "walk"
 	hud.popup("COFFEE RUSH (15 s)", Color(0.9, 0.7, 0.4))
@@ -965,8 +975,9 @@ func sip_coffee() -> bool:
 	Audio.sfx("slurp")
 	effects["coffee"] = 20.0
 	effects.erase("jitters")
+	kit.satisfy("coffee")
 	if cups >= 5:
-		hud.popup("Cup #%d. Maybe water next time.", Color(1, 0.55, 0.4))
+		hud.popup("Cup #%d. Maybe water next time." % cups, Color(1, 0.55, 0.4))
 	elif cups >= 3:
 		hud.popup("COFFEE RUSH (20 s): getting shaky", Color(0.9, 0.7, 0.4))
 	else:
@@ -1099,6 +1110,10 @@ func talk(id: String) -> void:
 			cm.play("Talk")
 	await _run_node(id, "start")
 	dialog_box.close()
+	if id != "vending" and state == "dialog":
+		kit.satisfy("talk")                     # Brad's vice: a good chat
+		if kit.talk_cost() > 0.0:               # Chang's weakness: it went on too long
+			apply_penalty(kit.talk_cost(), "Awkward small talk")
 	if cm:
 		cm.play(prev_anim if prev_anim != "" else "Idle")
 		if id != "linda" and not n.data.has("wander"):
@@ -1156,7 +1171,7 @@ func _run_node(id: String, key: String) -> void:
 	var fx: Dictionary = node.get("fx", {})
 	if fx.get("gamble", false):
 		var rep := int(Game.save.reputation.get(id, 0))
-		var good := rng.randf() < 0.5 + 0.1 * rep + (0.2 if Hero.npc_bonus() else 0.0)
+		var good := rng.randf() < (0.5 + 0.1 * rep + (0.2 if Hero.npc_bonus() else 0.0)) * kit.npc_help()
 		await _run_node(id, "gamble_good" if good else "gamble_bad")
 		return
 	_apply_fx(id, fx)
@@ -1190,7 +1205,7 @@ func _apply_fx(id: String, fx: Dictionary) -> void:
 			hud.popup("Hint unlocked! (Hint LV %d)" % hint_level(), Color(0.5, 0.9, 1))
 			_refresh_ide()
 	if fx.has("intel"):
-		effects["intel"] = float(fx.intel) * (1.5 if Hero.npc_bonus() else 1.0)
+		effects["intel"] = float(fx.intel) * (1.5 if Hero.npc_bonus() else 1.0) * kit.npc_help()
 		var nxt := int(boss.elevator_timer)
 		hud.toast("BOSS INTEL: he's on your minimap for %d s.\nNext elevator trip in about %d s." % [int(fx.intel), nxt], 4.0, Color(0.6, 0.85, 1))
 	if fx.has("item"):
@@ -1201,6 +1216,7 @@ func _apply_fx(id: String, fx: Dictionary) -> void:
 	if fx.has("penalty"):
 		apply_penalty(float(fx.penalty), "")
 	if fx.get("snack", false):
+		kit.satisfy("vending")
 		player.stamina = player.max_stamina()
 		player.exhausted = false
 		Audio.sfx("vend")
@@ -1379,7 +1395,7 @@ func _tick_patience(delta: float) -> void:
 	post_mat.set_shader_parameter("vignette", Color(0.6, 0.0, 0.0, vs))
 	# quietly working at your desk slowly earns his trust back
 	if state == "crt" and patience < 100.0:
-		var regen := float(boss_cfg.get("regen", 0.35)) * (1.5 if Progress.rank("thick") >= 2 else 1.0) * Hero.patience_regen()
+		var regen := float(boss_cfg.get("regen", 0.35)) * (1.5 if Progress.rank("thick") >= 2 else 1.0) * Hero.patience_regen() * kit.regen_mult()
 		patience = minf(100.0, patience + regen * delta)
 		_update_tier()
 

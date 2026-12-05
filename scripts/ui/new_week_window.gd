@@ -10,7 +10,7 @@ var big: TextureRect
 var name_l: Label
 var title_l: Label
 var bio_l: Label
-var perk_l: Label
+var perk_l: RichTextLabel
 var bars: StatBars
 var diff_desc: Label
 var diff_btns := {}
@@ -86,21 +86,28 @@ func _ready() -> void:
 	bio_l = WinTheme.label("")
 	bio_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bio_l.position = Vector2(px, 114)
-	bio_l.size = Vector2(288, 70)
+	bio_l.size = Vector2(288, 56)
 	c.add_child(bio_l)
-	perk_l = WinTheme.label("", "ui_bold", Color8(0, 0, 128))
-	perk_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	perk_l.position = Vector2(px, 186)
-	perk_l.size = Vector2(288, 48)
+	perk_l = RichTextLabel.new()          # ability / weakness / vice
+	perk_l.bbcode_enabled = true
+	perk_l.scroll_active = false
+	perk_l.add_theme_font_override("normal_font", WinTheme.font("ui"))
+	perk_l.add_theme_font_override("bold_font", WinTheme.font("ui_bold"))
+	perk_l.add_theme_font_size_override("normal_font_size", 11)
+	perk_l.add_theme_font_size_override("bold_font_size", 11)
+	perk_l.add_theme_color_override("default_color", WinTheme.DARK)
+	perk_l.add_theme_constant_override("line_separation", 1)
+	perk_l.position = Vector2(px, 170)
+	perk_l.size = Vector2(290, 124)
 	c.add_child(perk_l)
 	# --- difficulty
 	var sep := ColorRect.new()
 	sep.color = WinTheme.SHADOW
-	sep.position = Vector2(8, 244)
+	sep.position = Vector2(8, 300)
 	sep.size = Vector2(c.size.x - 16, 1)
 	c.add_child(sep)
 	var dl := WinTheme.label("Difficulty", "ui_bold")
-	dl.position = Vector2(8, 252)
+	dl.position = Vector2(8, 306)
 	c.add_child(dl)
 	var group := ButtonGroup.new()
 	var dx := 8.0
@@ -110,7 +117,7 @@ func _ready() -> void:
 		db.text = d.name
 		db.toggle_mode = true
 		db.button_group = group
-		db.position = Vector2(dx, 270)
+		db.position = Vector2(dx, 324)
 		db.size = Vector2(142, 24)
 		db.pressed.connect(func(): _set_diff(did); Audio.sfx("click", -6.0))
 		c.add_child(db)
@@ -118,7 +125,7 @@ func _ready() -> void:
 		dx += 148
 	diff_desc = WinTheme.label("")
 	diff_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	diff_desc.position = Vector2(8, 302)
+	diff_desc.position = Vector2(8, 354)
 	diff_desc.size = Vector2(c.size.x - 16, 40)
 	c.add_child(diff_desc)
 	# --- buttons
@@ -162,13 +169,19 @@ func _select(hid: String) -> void:
 	bars.queue_redraw()
 	if inf.get("locked", false):
 		bio_l.text = str(inf.bio)
-		perk_l.text = "Not playable yet."
+		perk_l.text = "[b]Not playable yet.[/b]"
 	elif not unlocked:
 		bio_l.text = "Somebody's been shipping code at 3 AM under a name nobody recognises."
-		perk_l.text = "LOCKED: " + str(inf.get("unlock", ""))
+		perk_l.text = "[color=#800000][b]LOCKED:[/b][/color] " + str(inf.get("unlock", ""))
 	else:
 		bio_l.text = str(inf.bio)
-		perk_l.text = str(inf.get("perk", ""))
+		var ab: Dictionary = inf.get("ability", {})
+		var wk: Dictionary = inf.get("weakness", {})
+		var vc: Dictionary = inf.get("vice", {})
+		perk_l.text = ("[color=#000080][b]+ %s[/b] (%s, x%d a day):[/color] %s\n" % [ab.get("name", ""),
+				Controls.key_name("ability"), int(ab.get("charges", 0)), ab.get("desc", "")] +
+			"[color=#900000][b]- %s:[/b][/color] %s\n" % [wk.get("name", ""), wk.get("desc", "")] +
+			"[color=#6a3a00][b]Vice: %s.[/b][/color] %s" % [vc.get("name", ""), vc.get("desc", "")])
 	start_btn.disabled = not unlocked
 
 

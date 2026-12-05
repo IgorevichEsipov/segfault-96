@@ -1041,3 +1041,49 @@ static func _heroes(o: Office) -> void:
 	print("[test] signature talk-back: ", sig)
 	check(sig != "", "%s: has a signature talk-back" % hid)
 	await shot(o, "heroes_%s_walk" % hid)
+	var kit := o.kit
+	# weakness
+	if kit.talk_cost() > 0.0:
+		check(o.penalties >= kit.talk_cost(), "%s: weakness (%s) cost time after talking" % [hid, kit.weakness.name])
+	if float(kit.weakness.get("noise", 1.0)) > 1.0:
+		check(Hero.runtime_noise > 1.3, "%s: weakness (%s) makes footsteps louder" % [hid, kit.weakness.name])
+	# vice: craving -> withdrawal -> satisfied
+	o.effects.erase("satisfied")   # (Brad's chat with Gary already fed his vice)
+	kit.craving = 99.99
+	await wait(o, 1.0)
+	check(kit.in_withdrawal(), "%s: ignoring the vice (%s) causes withdrawal" % [hid, kit.vice.name])
+	await shot(o, "heroes_%s_withdrawal" % hid)
+	kit.satisfy(str(kit.vice.satisfy))
+	check(not kit.in_withdrawal() and kit.satisfied() and kit.craving == 0.0, "%s: feeding the vice cures it" % hid)
+	# ability
+	var where: String = kit.ability.get("where", "any")
+	var b := o.boss
+	if where == "crt":
+		o.enter_crt()
+		await wait(o, 2.4)
+	elif kit.ability.id == "water_cooler":
+		b.visible = true
+		b.state = "pause"
+		b.global_position = o.player.global_position + Vector3(3, 0, 0)
+	else:
+		b.visible = true
+		b.detection = 0.6
+	var c0 := kit.charges
+	var used := kit.use()
+	await wait(o, 0.4)
+	check(used and kit.charges == c0 - 1, "%s: ability %s fires (%d left)" % [hid, kit.ability_name(), kit.charges])
+	match str(kit.ability.id):
+		"look_busy":
+			check(b.detection == 0.0, "look busy: suspicion wiped")
+		"deep_focus":
+			check(o.effects.has("focus") and o.desktop.ide()._step_interval() < 0.2, "deep focus: steps 3x faster")
+		"kill_switch":
+			check(o.effects.has("blackout") and b.immunity > 10.0, "kill switch: the boss is blind")
+		"water_cooler":
+			check(b.state == "hold", "water cooler: the boss is stuck telling a story")
+		"god_mode":
+			await wait(o, 4.0)
+			check(o.desktop.ide().main_fixed, "god mode: the bug fixes itself")
+	await Game.screenshot("heroes_%s_ability" % hid)
+	if kit.charges == 0:
+		check(not kit.use(), "%s: no charges left, ability refuses" % hid)

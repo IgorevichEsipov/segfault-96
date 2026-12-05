@@ -27,6 +27,7 @@ var pause_t := 0.0
 var state_t := 0.0
 var elevator_timer := 12.0
 var immunity := 0.0
+var hold_secs := 0.0
 var last_seen := Vector3.ZERO
 var sees_player := false
 var meeting_t := 0.0
@@ -228,6 +229,12 @@ func _physics_process(delta: float) -> void:
 			model.play("Talk")
 			_face(player.global_position - global_position, delta)
 			if state_t > 5.0:
+				_start_patrol()
+		"hold":          # cornered by Brad at the water cooler
+			model.play("Talk")
+			_face(player.global_position - global_position, delta)
+			if state_t > hold_secs:
+				bubble.text = ""
 				_start_patrol()
 		"to_meeting":
 			meeting_left -= delta
@@ -477,6 +484,14 @@ func go_to_meeting(secs: float) -> void:
 	detection = 0.0
 	path = world.path_between(global_position, MEET_SPOT)
 	path.append(MEET_SPOT)
+
+
+## Stop and talk for `secs` (Brad's Water Cooler Moment), with a line in the speech bubble.
+func hold(secs: float, line: String) -> void:
+	state = "hold"
+	state_t = 0.0
+	hold_secs = secs
+	bubble.text = line
 
 
 func chat() -> void:
