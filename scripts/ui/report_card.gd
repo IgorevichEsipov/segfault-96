@@ -132,7 +132,7 @@ func _next() -> void:
 	if int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE:
 		Game.main.show_demo_end()
 	else:
-		Game.main.start_level(int(stats.level) + 1)
+		Game.main.clock_in(int(stats.level) + 1)
 
 
 func _career() -> void:

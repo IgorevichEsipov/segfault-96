@@ -775,6 +775,9 @@ static func _anims(o: Office) -> void:
 
 
 static func _m1(o: Office) -> void:
+	# Earl wanders through the lobby doorway this test walks through: park him for the duration
+	if o.world.npc_bodies.has("earl"):
+		o.world.npc_bodies.earl.w = {"idx": 0, "path": [], "pause": 9999.0}
 	await shot(o, "m1_spawn")
 	# walk the aisle east, through the break room to the patio
 	var route := [Vector3(6, 0, 2), Vector3(7, 0, -3.25), Vector3(10, 0, -3.5), Vector3(14.5, 0, -3.5),
@@ -790,10 +793,10 @@ static func _m1(o: Office) -> void:
 			Vector3(6, 0, 2), Vector3(-0.5, 0, 2.6)]:
 		await walk_to(o, p, true)
 	await shot(o, "m1_mydesk")
-	for p in [Vector3(-6.8, 0, 2), Vector3(-6.8, 0, 9.2)]:
+	for p in [Vector3(-6.8, 0, 2), Vector3(-6.8, 0, 7.5)]:
 		await walk_to(o, p, true)
 	await shot(o, "m1_farm_south")
-	for p in [Vector3(-8, 0, 7.5), Vector3(-11, 0, 8)]:
+	for p in [Vector3(-9.2, 0, 7.5), Vector3(-11, 0, 8)]:
 		await walk_to(o, p, true)
 	await shot(o, "m1_lobby")
 	await walk_to(o, Vector3(-12, 0, 2.5))
@@ -1087,3 +1090,19 @@ static func _heroes(o: Office) -> void:
 	await Game.screenshot("heroes_%s_ability" % hid)
 	if kit.charges == 0:
 		check(not kit.use(), "%s: no charges left, ability refuses" % hid)
+	# headphones: your own walkman track, NOW PLAYING, and Brad sings along (no stealth bonus)
+	var wm: Dictionary = Hero.info().walkman
+	o.effects["headphones"] = 20.0
+	o.put_on_headphones()
+	await wait(o, 1.2)
+	check(Audio.walkman_player.playing and Audio.walkman_player.stream == Audio._load(Audio.WALKMAN_DIR + str(wm.track) + ".ogg", true),
+		"%s: headphones play their track (%s - %s)" % [hid, wm.artist, wm.title])
+	check(Audio.walkman_level > 0.5, "%s: walkman fades in over the office music" % hid)
+	if wm.get("sings", false):
+		check(o.boss.hear_mult() == 1.0, "%s: sings along, so no stealth bonus" % hid)
+	else:
+		check(o.boss.hear_mult() < 1.0, "%s: headphones make the boss notice less" % hid)
+	await Game.screenshot("heroes_%s_walkman" % hid)
+	o.effects["headphones"] = 0.05
+	await wait(o, 2.0)
+	check(Audio.walkman_level < 0.1, "%s: headphones off, the track fades out" % hid)

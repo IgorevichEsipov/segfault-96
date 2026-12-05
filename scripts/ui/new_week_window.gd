@@ -203,7 +203,7 @@ func _start() -> void:
 	Game.save.hero = sel
 	Game.save.difficulty = diff
 	Game.save_game()
-	Game.main.start_level(1)
+	Game.main.clock_in(1)
 
 
 ## Four stats as 5-pip bars, drawn in the desktop's style.

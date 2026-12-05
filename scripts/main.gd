@@ -38,6 +38,8 @@ func _ready() -> void:
 			game_over("review", "After careful consideration, management has decided to transition your role\ninto an exciting opportunity elsewhere.")
 		"demo_end":
 			show_demo_end()
+		"clockin":
+			clock_in(int(Game.args.get("level", "1")))
 		"cover":
 			set_screen(CoverArt.new())   # store art renderer (marketing/steam)
 		_:
@@ -71,6 +73,20 @@ func set_screen(n: Node) -> void:
 
 func show_title() -> void:
 	set_screen(TitleScreen.new())
+
+
+## Start a workday the dramatic way: punch the time clock, ride the elevator, then the office.
+## (Automated tests go straight in.)
+func clock_in(i: int) -> void:
+	if Game.args.has("autotest"):
+		start_level(i)
+		return
+	var ci := ClockIn.new()
+	ci.day = i
+	ci.finished.connect(func():
+		Game.clock_in_result = ci.result
+		start_level(i))
+	set_screen(ci)
 
 
 func start_level(i: int) -> void:

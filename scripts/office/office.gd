@@ -139,6 +139,7 @@ func _ready() -> void:
 	kit = HeroKit.new()          # the developer's ability, weakness and vice
 	add_child(kit)
 	kit.setup(self)
+	_apply_clock_in()
 	mystery = Mystery.new()
 	add_child(mystery)
 	mystery.setup(self, level_index)
@@ -461,6 +462,8 @@ func _tick_effects(delta: float) -> void:
 		effects[k] -= delta
 		if effects[k] <= 0.0:
 			effects.erase(k)
+			if k == "headphones":
+				Audio.walkman_off()
 			# First few cups are clean. Overdo it and the jitters show up.
 			if k == "coffee" and cups >= 3:
 				effects["jitters"] = 8.0 if cups < 5 else 18.0
@@ -841,7 +844,7 @@ func collect(p: Pickup) -> void:
 		"headphones":
 			effects["headphones"] = 20.0
 			Audio.sfx("click")
-			hud.popup("Headphones: boss notices you less (20 s)", Color(1, 0.7, 0.3))
+			put_on_headphones()
 		"pager":
 			effects["pager"] = 45.0
 			Audio.sfx("pager")
@@ -983,6 +986,21 @@ func sip_coffee() -> bool:
 	else:
 		hud.popup("COFFEE RUSH: faster debugging (20 s)", Color(0.9, 0.7, 0.4))
 	return true
+
+
+## Headphones on: the developer's own walkman track (audio/walkman), and a NOW PLAYING note.
+func put_on_headphones() -> void:
+	var wm: Dictionary = Hero.info().get("walkman", {})
+	if wm.is_empty() or not Audio.walkman_on(str(wm.track)):
+		hud.popup("Headphones: boss notices you less (20 s)", Color(1, 0.7, 0.3))
+		return
+	hud.toast("NOW PLAYING  (%s)\n%s - \"%s\"\n%s" % [wm.get("genre", ""), wm.artist, wm.title, wm.get("quip", "")],
+		5.0, Color(1, 0.85, 0.45))
+
+
+## Brad sings along, so his headphones don't make him any quieter.
+func headphones_stealth() -> bool:
+	return effects.has("headphones") and not bool(Hero.info().get("walkman", {}).get("sings", false))
 
 
 func coffee_active() -> bool:
@@ -1329,6 +1347,26 @@ func level_submit(stats: Dictionary) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if Game.main and Game.main.has_method("level_complete"):
 		Game.main.level_complete(stats)
+
+
+## How you punched the time clock this morning.
+func _apply_clock_in() -> void:
+	var r := Game.clock_in_result
+	Game.clock_in_result = ""
+	if r == "late":
+		patience = 90.0
+		get_tree().create_timer(7.5).timeout.connect(func():
+			if is_inside_tree() and state != "over":
+				hud.toast("Mr. Kowalski saw you punch in late. Patience -10.", 4.0, Color(1, 0.6, 0.5)))
+	elif r == "perfect":
+		on_promotions(Progress.add_xp(10))
+		get_tree().create_timer(7.5).timeout.connect(func():
+			if is_inside_tree() and state != "over":
+				hud.popup("Punched in at exactly 9:00. +10 XP", Color(0.6, 1, 0.7)))
+
+
+func _exit_tree() -> void:
+	Audio.walkman_off()     # never carry the headphones into the report card or the next day
 
 
 func _game_over(reason: String) -> void:

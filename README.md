@@ -88,6 +88,22 @@ Feed the vice and you get a short bonus. Ignore it and withdrawal kicks in until
 | Brad | Water Cooler Moment (x2): traps a nearby boss for 15 s | Loud: footsteps carry further | Schmoozing (talk to a coworker) | Boss patience stops recovering |
 | Dameon | God Mode (x1, at the PC): types the fix and compiles | No Filter: catches cost 50% more patience | Junk food (vending machine) | Swears out loud; the boss hears |
 
+**Clocking in.** Every workday starts in the lobby: the time clock ticks toward 9:00:00 and you punch
+your card yourself (E / Cross). In the last three seconds before nine is **perfect timing** (+10 XP).
+Earlier is fine. After nine is **late**, and Mr. Kowalski starts the day 10 patience down. Then the
+elevator crawls up to the 4th floor... *DING*. (Esc skips it.)
+
+**Headphones** play the developer's own walkman track, an original 90s-genre loop with a joke band
+(`audio/walkman/`, synthesized by `tools/audio/make_walkman.py`; no real songs or melodies are used):
+
+| Developer | Genre | Now playing |
+|---|---|---|
+| Terry | Grunge | Static Pilots - "Monday (Unplugged From Life)" |
+| Chang | G-funk hip-hop | MC Stack Trace - "Segfault Boulevard" |
+| Vlad | Country | Hank Payroll & The Overtime Boys - "My Truck Got Laid Off" |
+| Brad | Boy-band pop | 4Ever Synergy - "Girl, You're My Quarterly Report" (he sings along: no stealth bonus) |
+| Dameon | Power ballad | Celestine Moonbeam - "Hold Me Like A Floppy Disk" |
+
 **Dameon** unlocks permanently once you finish a week with three or more days rated A or better.
 
 **Difficulty** (chosen at New Week): Intern (longer days, sleepier boss, more patience), Developer
@@ -157,6 +173,10 @@ blender -b -P tools/blender/render_portraits.py
 
 ```bash
 blender -b -P tools/audio/make_audio.py
+```
+
+```bash
+blender -b -P tools/audio/make_walkman.py
 ```
 
 ```bash
