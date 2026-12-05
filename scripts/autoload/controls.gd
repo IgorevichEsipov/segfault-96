@@ -31,9 +31,8 @@ var using_pad := false
 
 
 func _ready() -> void:
-	for a in ACTIONS:
-		bindings[a] = {"key": ACTIONS[a][1], "pad": ACTIONS[a][2]}
-	apply_bindings()
+	if bindings.is_empty():   # keep bindings Game already loaded from the save file
+		reset_defaults()
 
 
 func _input(event: InputEvent) -> void:
@@ -44,6 +43,9 @@ func _input(event: InputEvent) -> void:
 
 
 func load_from(data: Dictionary) -> void:
+	# Game (autoloaded first) may call this before our _ready(): make sure defaults exist
+	if bindings.is_empty():
+		reset_defaults()
 	for a in data:
 		if bindings.has(a):
 			bindings[a] = {"key": int(data[a].get("key", bindings[a].key)),

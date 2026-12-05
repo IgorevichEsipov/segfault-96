@@ -157,8 +157,8 @@ def ellipsoid(m, c, radii, keep_fn, mat, uv_fn, seg=8, rings=6, deform=True, smo
 
 
 HAIR_STYLES = {
-    "buzz": lambda n: (n.y > 0.5) if n.z > 0.3 else (n.y > 0.2 or (n.z < -0.3 and n.y > -0.35) or
-                                                     (abs(n.x) > 0.7 and n.y > 0.0)),
+    "buzz": lambda n: (n.y > 0.5) if n.z > 0.3 else (n.y > 0.2 or (n.z < -0.2 and n.y > -0.72) or
+                                                     (abs(n.x) > 0.7 and n.y > -0.1)),   # down to the nape
     "messy": lambda n: (n.y > 0.42) if n.z > 0.3 else (n.y > -0.05 or (n.z < -0.2 and n.y > -0.55) or
                                                        (abs(n.x) > 0.72 and n.y > -0.3 and n.z < 0.3)),
     "neat": lambda n: (n.y > 0.55) if n.z > 0.3 else (n.y > 0.0 or (n.z < -0.2 and n.y > -0.6) or
@@ -518,8 +518,9 @@ def paint_atlas(key, spec):
     A[y:y + h, x:x + w] = skin * (0.85 + 0.2 * (1 - V))[..., None] * _noise(U.shape, 0.03, rng)[..., None]
     x, y, w, h, U, V = _grid("misc")
     if spec.get("hood"):
-        img = _cloth("cotton", spec["hood"], U, V, rng)
-        img[V > 0.6] = rgb(top.get("inner", "orange")) * 0.9
+        # hood: hoodie-coloured outside, the green lining only shows along the top fold
+        img = _cloth("cotton", top.get("inner", "orange"), U, V, rng) * 0.92
+        img[V < 0.28] = rgb(spec["hood"])
         A[y:y + h, x:x + w] = img * _folds(U, V, rng, 0.3, 5)[..., None]
     elif pk == "skirt":
         img = _cloth("cotton", pants.get("color", "navy"), U, V, rng)
