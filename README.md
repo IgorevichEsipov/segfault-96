@@ -383,6 +383,41 @@ Open an issue on GitHub with the **Beta bug report** template, or send the same 
 Your save is `%APPDATA%\Godot\app_userdata\SEGFAULT '96\segfault96_save.json`. Delete it to start completely fresh.
 Note that one unlockable developer uses a lot of mature language.
 
+## macOS (beta testers)
+
+1. Unzip `SEGFAULT96-<version>-macOS.zip` and drag **SEGFAULT '96.app** into Applications.
+2. **First launch:** right-click (Control-click) the app, then **Open**, then **Open**. The beta isn't
+   notarized by Apple yet. After the first time it opens normally.
+3. If macOS says the app **"is damaged and can't be opened"**, run this in Terminal, then open it again:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/SEGFAULT '96.app"
+```
+
+It's a universal app (Apple Silicon and Intel; macOS 11+ on Apple Silicon, 10.13+ on Intel). Logs and saves
+live in `~/Library/Application Support/Godot/app_userdata/SEGFAULT '96/`.
+
+## Building the shipping folders
+
+**Windows:** `release/SEGFAULT96-<version>/` holds the installer, a portable copy and zip, the readme,
+the credits and SHA-256 checksums.
+
+```bash
+powershell -File tools/build/build_windows.ps1
+```
+
+**macOS** (built from Windows): `release/SEGFAULT96-<version>-macOS/` holds a universal, ad-hoc signed
+`SEGFAULT '96.app` (zipped), the Mac readme, the credits and checksums. This needs the Godot 4.7.2
+macOS export template. Apple notarization and a `.dmg` need a Mac and a paid Apple Developer ID, so
+Mac testers get the right-click > Open step above.
+
+```bash
+powershell -File tools/build/build_macos.ps1
+```
+
+Both builds take their version from `config/version` in `project.godot`. `build/` and `release/` are
+git-ignored, so attach the files to a GitHub Release instead.
+
 ## Building the Windows installer
 
 Needs Godot 4.7.2 with its export templates (in the editor: Editor > Manage Export Templates >
