@@ -12,6 +12,7 @@ Everything in this game was made for it, procedurally, with no third-party asset
 | Dialog portraits | Blender EEVEE renders of our own models | `tools/blender/render_portraits.py` |
 | Pixel fonts (UI, bold, mono) | hand-designed 5x7 glyphs | `tools/font/make_font.py` |
 | Music ("lounge" and "lounge_tense" loops) | composed and synthesized with numpy (FM electric piano, vibraphone, bass, brushed drums) | `tools/audio/make_audio.py` |
+| Title / trailer themes | cinematic pad + pulse beds (numpy); teaser VO is original script, synthesized locally for marketing | `tools/audio/make_trailer_theme.py`, `marketing/TRAILER_NOTES_90s.md` |
 | Sound effects (clicky keyboard, footsteps, modem, elevator ding, floppy, error chime...) | synthesized with numpy | `tools/audio/make_audio.py` |
 | Headphone tracks (grunge, G-funk, country, boy-band pop, power ballad loops) | composed and synthesized with numpy; original melodies and progressions, no samples, no real songs. The band names and song titles are made up | `tools/audio/make_walkman.py` |
 | Desktop UI, icons, cursors, screensaver | drawn in code | `scripts/ui/win_theme.gd`, `scripts/crt/*` |
@@ -42,3 +43,6 @@ conventions, adapted in `tools/blender/build_pack_cast.py`.
 ## Third-party audio / art
 
 None. Everything is original, so there are no CC0 or other third-party assets to attribute.
+
+For the full Steam shipping audit (runtime deps, capsule provenance, follow-ups), see
+`marketing/LICENSE_AUDIT.md`.

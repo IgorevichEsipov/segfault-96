@@ -118,7 +118,7 @@ func _show_desktop() -> void:
 		return
 	phase = "desktop"
 	queue_redraw()
-	Audio.set_music_mode("normal")
+	Audio.set_music_mode("title")
 	desktop_root = Control.new()
 	desktop_root.size = size
 	add_child(desktop_root)

@@ -30,6 +30,9 @@ const SPECS := [
 		"bubble": 0, "cam": [[0.85, 1.5, 6.1], [-0.55, 1.15, 5.2], 52.0]},
 	{"name": "library_logo", "size": [1280, 720], "scale": 1, "logo": [-1.0, -1.0], "mult": 15, "tag": 0,
 		"bubble": 0, "cam": []},
+	# Steam page background (store header backdrop)
+	{"name": "page_background", "size": [1438, 810], "scale": 3, "logo": [0.04, 0.08], "mult": 8, "tag": 2,
+		"bubble": 2, "cam": [[0.95, 1.55, 6.3], [-0.7, 1.1, 5.3], 58.0]},
 ]
 
 var vp3d: SubViewport

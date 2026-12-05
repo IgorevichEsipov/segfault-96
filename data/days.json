@@ -2,6 +2,7 @@
   "_comment": "Daily drama. 'at'/'until' are office-clock minutes after midnight (540 = 9:00 AM, 1020 = 5:00 PM). Event types: intercom, email, flicker, fax, bark (npc + text), meeting (the boss is busy in the conference room until 'until'), elevator13. 'barks' add day-specific gossip to each NPC's ambient lines.",
   "1": {
     "events": [
+      {"at": 548, "type": "email", "from": "Human Resources", "subject": "FW: Separation - CONFIDENTIAL (do not forward)", "body": "----- Original Message -----\nFrom: K.\nTo: Human Resources\nSubject: Separation - end of week\n\nProcess the separation for badge #214 effective Friday 5:00 PM.\n\nDo not discuss with the employee before then.\nDo not discuss with anyone.\nAct normal.\n\n- K.\n\n----- End -----\n\n(This message appears to have been forwarded to the wrong inbox. Please delete and disregard. — HR)"},
       {"at": 565, "type": "email", "from": "Steve (Sales)", "subject": "BACK FROM VACATION!!!", "body": "Hey team! I'm back! Tan, rested, and ready to synergize.\n\nDid anybody water my plant? Someone has watered my plant. Nobody has a key to my office. I don't have an office.\n\n- Steve"},
       {"at": 630, "type": "meeting", "until": 675, "text": "Mr. Kowalski is in the conference room for 'Monday Momentum' until 11:15."},
       {"at": 700, "type": "flicker", "text": "The lights flicker. Somewhere behind the server closet door, the hum changes pitch."},
@@ -73,10 +74,11 @@
       {"at": 840, "type": "flicker", "text": "Every light on the floor goes out for one long second. When they come back, the printer is printing."},
       {"at": 850, "type": "fax", "subject": "PRINT JOB (owner: KOWALSKI.EXE)", "body": "PAGE 40 OF 40\n\n[the page is a face. it is his face. it is smiling the way a photocopy smiles.]"},
       {"at": 930, "type": "meeting", "until": 975, "text": "Mr. Kowalski is holding an all-hands in the conference room until 4:15. All hands. All of them."},
-      {"at": 980, "type": "intercom", "text": "INTERCOM: 'The office will be locked at 5. Everyone will be here Monday. Everyone.'"}
+      {"at": 980, "type": "intercom", "text": "INTERCOM: 'The office will be locked at 5. Everyone will be here Monday. Everyone.'"},
+      {"at": 1000, "type": "email", "from": "Human Resources", "subject": "End-of-day procedures (all staff)", "body": "Please have your desk clear by 5:00 PM.\n\nPersonal items in a banker's box. Badge on the desk.\n\nThis is standard Friday language. It applies to everyone.\n\nEspecially some.\n\n- HR"}
     ],
     "barks": {
-      "linda": ["It's Friday. Feels like a Friday I've had before."],
+      "linda": ["It's Friday. Feels like a Friday I've had before.", "Facilities left empty boxes by the elevators. They do that when someone's... you know."],
       "steve": ["Casual Friday! I wore my golf shirt. Kowalski wore the same suit. He always wears the same suit."],
       "gary": ["Audit checks the ERP ledger every Friday. Whatever you did in there, I didn't see it.", "Printer's got a job queued from a user that doesn't exist. Forty pages. It's on page thirty-nine."],
       "frank": ["Friday, kid. If you're going to do something about him, do it today."]

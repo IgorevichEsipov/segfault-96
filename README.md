@@ -277,6 +277,7 @@ behind him, and the pixel-font logo.
 | `library_capsule.png` | 600x900 | Library capsule |
 | `library_hero.png` | 3840x1240 | Library hero (no text, per Steam rules) |
 | `library_logo.png` | 1280x720 | Library logo (transparent) |
+| `page_background.png` | 1438x810 | Store page background |
 
 Regenerate them (camera framing, logo placement and sizes live in `scripts/tools/cover_art.gd`):
 
@@ -286,7 +287,15 @@ godot --path . -- --start=cover
 
 Add `--only=main_capsule` to render a single one. The CRT shows `marketing/steam/src/crt_screen.png`.
 
-`marketing/screenshots/` has 11 gameplay screenshots at 1280x960 (2x the native 640x480, nearest-neighbour), from the automated play-tests. The `gallery` test stages the sneaking and hiding shots.
+`marketing/screenshots/` has 13 gameplay screenshots at 1280x960 (nearest-neighbour from native captures), plus letterboxed 1920x1080 copies in `marketing/screenshots/steam_1080/`. The `gallery` autotest stages stealth, hide, desk, break room, basement panel and dialog shots.
+
+`marketing/trailer/SEGFAULT96_Steam_Trailer.mp4` is a ~27 s atmospheric teaser (1080p): in-engine mood footage, original trailer theme + deadpan VO, no systems spoilers. Research notes and VO script: `marketing/TRAILER_NOTES_90s.md`. Title screen plays `audio/music/title_theme.ogg`. Rebuild store pack with:
+
+```bash
+powershell -File tools/marketing/publish_steam_pack.ps1
+```
+
+License / third-party audit: `marketing/LICENSE_AUDIT.md` (and `CREDITS.md`).
 
 ## Save data
 
