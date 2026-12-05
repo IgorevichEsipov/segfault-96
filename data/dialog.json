@@ -76,11 +76,13 @@
       "tree": {
         "start": {"lines": ["@level"], "choices": [
           {"text": "Any gossip on the boss?", "text_chang": "Where is Mr. Kowalski. Precisely.", "text_vlad": "Where is he. I need ten minutes without him.", "text_brad": "Linda! Looking sharp. What's the big guy up to?", "text_dameon": "Where's that mustache-wearing bastard hiding today?", "next": "intel"},
+          {"text": "What's cost center ARCHIVE?", "text_brad": "Linda, what's this ARCHIVE line that never gets a name?", "next": "basement", "once": "linda_basement"},
           {"text": "Your ledger has a rounding error in column F.", "next": "chang_ledger", "only": ["chang"], "once": "linda_ledger"},
           {"text": "Nice calculator.", "text_dameon": "Sweet calculator. That thing kicks ass.", "text_chang": "That is a TI-36. Good choice.", "next": "calc", "once": "linda_calc"},
           {"text": "Gotta go.", "next": "bye"}
         ]},
         "intel": {"lines": ["He's doing 'management by walking around'. Every couple of minutes he rides the elevator back to his office, then comes out yelling a new deadline.", "Listen for the DING. And stay out of his line of sight. Cubicle walls are your friends. They're my only friends."], "fx": {"intel": 25}},
+        "basement": {"lines": ["Accounting has a cost center called ARCHIVE. No people. No invoices. Just a line that says 'retention'.", "I asked what we retain. They said 'don't ask'. Then they asked why I asked. Then they asked again."], "fx": {"basement": "b_linda", "rep": 1}},
         "calc": {"lines": ["...Thank you. Finally someone in this building with taste.", "Here. This floppy has my 'backup' on it. It's a backup of nothing. Use it for yours."], "fx": {"rep": 1, "item": "floppy"}},
         "bye": {"lines": ["Bye. Close the... there's no door. Never mind."]},
         "chang_ledger": {"lines": ["...It does. Three years I've been telling them.", "Finally, someone on this floor who can count. Here. I keep a spare."], "fx": {"item": "floppy", "rep": 2}}
@@ -108,6 +110,7 @@
         "start": {"lines": ["Ticket number?"], "choices": [
           {"text": "Could you help me with my bug? Please?", "text_chang": "Your gateway config has a race condition. Also, I need a hint.", "text_vlad": "Gary. A hint. Now. I have seen your hard drive.", "text_brad": "Gary, my man! Best IT guy on the floor. Little help?", "text_dameon": "Help me with this shit before I fix it myself and embarrass you.", "next": "hint"},
           {"text": "Just tell me what's wrong, nerd.", "text_chang": "Just give me the core dump.", "text_dameon": "Spit it out, nerd. I don't have all fucking day.", "next": "rude"},
+          {"text": "Dump the elevator firmware for me.", "text_chang": "I need the elevator controller ROM dump.", "text_vlad": "Elevator firmware. Now.", "next": "basement", "only": ["chang", "vlad", "dameon"], "once": "gary_basement"},
           {"text": "Give me the server room password.", "next": "pw", "only": ["vlad", "dameon"], "once": "gary_pw"},
           {"text": "Gary! Softball Saturday? We need a catcher.", "next": "softball", "only": ["brad"], "once": "gary_softball"},
           {"text": "Your subnet mask is wrong on the fourth floor.", "next": "mask", "only": ["chang"], "once": "gary_mask"},
@@ -116,6 +119,7 @@
         "hint": {"lines": ["@hint"], "fx": {"hint": true, "rep": 1}},
         "rude": {"lines": ["Sure. Your problem is a layer 8 issue.", "Layer 8 is the user. Ticket closed. Have a nice day."], "fx": {"rep": -1}},
         "light": {"lines": ["That's the activity LED on the main file server.", "When it stops blinking, we all go home. Forever."]},
+        "basement": {"lines": ["Firmware dump from the elevator controller. Fifth stop labelled B.", "Commented out: DO NOT ENABLE. Author: F. Date: 1983.", "I leave that dump on a floppy when people ask nicely. Or when they scare me."], "fx": {"basement": "b_gary", "item": "floppy", "rep": 1}},
         "pw": {"lines": ["...It's THURSDAY. It's always THURSDAY.", "Please don't tell anyone I told you. Take a floppy. Take it and go."], "fx": {"item": "floppy", "rep": -1}},
         "softball": {"lines": ["...You want ME? On the TEAM?", "I mean. Sure. Yes. Okay. Here, the real fix, no charge. @hint"], "fx": {"hint": true, "rep": 2}},
         "mask": {"lines": ["...", "It IS wrong. Nobody ever notices. Okay. You're alright. @hint"], "fx": {"hint": true, "rep": 1}}
@@ -170,6 +174,7 @@
           {"text": "Got any advice for this bug?", "text_chang": "Frank. What does this GOTO actually jump to?", "text_dameon": "Got any advice, or just war stories, old man?", "next": "advice"},
           {"text": "Skip the story. Here's the stack trace.", "next": "trace", "only": ["chang"], "once": "frank_trace"},
           {"text": "Frank. Who really has root on the mainframe?", "next": "root", "only": ["vlad"], "once": "frank_root"},
+          {"text": "Tell me about the floor that isn't on the directory.", "text_chang": "The B-stop. You wrote it. Talk.", "text_vlad": "Level B. Override. Year.", "next": "basement", "only": ["chang", "vlad", "dameon"], "once": "frank_basement"},
           {"text": "Can I borrow a book?", "next": "book"},
           {"text": "Want to come out to the patio?", "next": "patio"}
         ]},
@@ -182,6 +187,7 @@
         "book": {"lines": ["Take one off my desk. Return it with notes in the margins, or don't return it at all.", "Reading. Remember reading? It's like the Internet but it's true."]},
         "trace": {"lines": ["...Huh. A kid who reads stack traces.", "Fine. No story. @hint"], "fx": {"hint": true, "rep": 1}},
         "root": {"lines": ["...You've got the look. I had it once.", "Root's me, kid. Always was. Here's where he's walking, since you asked so nicely."], "fx": {"rep": 1, "intel": 20}},
+        "basement": {"lines": ["I built a floor for people who couldn't leave.", "Override's the year I finished him. You know the number. You've been staring at it all week.", "Don't thank me. And don't stay down there."], "fx": {"basement": "b_frank", "rep": 1}},
         "patio": {"lines": ["I quit in '89. Best thing I ever did. Second best was my COBOL certification.", "That patio's got a cough you can hear from here. Don't start, kid. I mean it."]}
       },
       "hints": {
@@ -208,12 +214,14 @@
         "start": {"lines": ["@level"], "choices": [
           {"text": "Who are you?", "next": "who"},
           {"text": "What's really going on here?", "next": "truth"},
+          {"text": "Tell me about the basement.", "next": "basement", "once": "earl_basement"},
           {"text": "Any tips?", "next": "tips"},
           {"text": "Back to work.", "next": "bye"}
         ]},
         "who": {"lines": ["Earl. Facilities. Been here since the building had a basement.",
           "It doesn't have a basement anymore. That's facilities for you.",
-          "Everybody else here thinks it's 1996. I think it's always 1996. There's a difference."], "fx": {"rep": 1}},
+          "Everybody else here thinks it's 1996. I think it's always 1996. There's a difference."], "fx": {"rep": 1, "basement": "b_earl"}},
+        "basement": {"lines": ["The basement? Sure. Used to mop it.", "Then Facilities sealed it. Said there was nothing down there worth mopping.", "Funny. The mop still comes back wet."], "fx": {"basement": "b_earl", "rep": 1}},
         "truth": {"lines": ["@truth"]},
         "tips": {"lines": ["@tip"]},
         "bye": {"lines": ["Go on. The deadline won't move. Well. It will. Just never the way you want."]}

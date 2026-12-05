@@ -63,7 +63,8 @@ static func _default_save() -> Dictionary:
 	return {"unlocked": 1, "books": 0, "best": {}, "reputation": {},
 		"xp": 0, "sp": 0, "cp": 0, "skills": {}, "lore": [],
 		"retirement": 0.0, "audit": 0.0, "hero": "dev", "difficulty": "developer",
-		"mode": "week", "perks": [], "streak": 0, "best_streak": 0, "run_seed": 1996, "week_catches": 0}
+		"mode": "week", "perks": [], "streak": 0, "best_streak": 0, "run_seed": 1996, "week_catches": 0,
+		"basement_clues": [], "basement_open": false}
 
 
 static func _default_meta() -> Dictionary:

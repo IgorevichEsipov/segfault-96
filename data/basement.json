@@ -1,0 +1,76 @@
+{
+  "_comment": "THE BASEMENT: the company keeps mentioning Level B, but the elevator only has 1-4. Clues scatter across the week; piece enough together and the panel accepts 1971. Character strengths open different doors to the same truth.",
+  "clues": {
+    "b_earl": {
+      "title": "Facilities note",
+      "text": "Earl said the building 'had a basement'. Past tense. He also said he has been here since then.",
+      "day_min": 1,
+      "via": "talk"
+    },
+    "b_linda": {
+      "title": "Badge ledger",
+      "text": "Linda's yearbooks skip a floor. Floor B is listed as 'ARCHIVE / RETENTION' with no headcount and no budget code.",
+      "day_min": 1,
+      "via": "talk",
+      "prefer": ["brad", "dev"]
+    },
+    "b_gary": {
+      "title": "Elevator firmware",
+      "text": "Gary: the car's ROM still has a fifth stop. Someone commented it out in 1983 with '// DO NOT ENABLE - B'. The patch author is F.",
+      "day_min": 2,
+      "via": "talk",
+      "prefer": ["chang", "vlad", "dameon"]
+    },
+    "b_frank": {
+      "title": "Root confession",
+      "text": "Frank built the stop. 'Keeps them working.' The override is the year he wrote the supervisor: 1971. He will not ride it himself.",
+      "day_min": 3,
+      "via": "talk",
+      "prefer": ["vlad", "dameon", "chang"]
+    },
+    "b_closet": {
+      "title": "Supply closet stencil",
+      "text": "Behind the mops: a faded stencil on the concrete. B1 ACCESS - MAINT ONLY. Under it, chalk: 'panel. year. his birth that isn't.'",
+      "day_min": 2,
+      "via": "search",
+      "prefer": ["dameon", "vlad", "dev"]
+    },
+    "b_mail": {
+      "title": "Security circular",
+      "text": "Inter-office mail: 'Elevator B-stop remains disabled. Any attempt to strobe the car panel in the sequence YEAR-OF-INSTALL will page SUPERVISOR.DAEMON.'",
+      "day_min": 2,
+      "via": "mail"
+    },
+    "b_probe": {
+      "title": "ARCHIVE probe",
+      "text": "ERP PROBE returned: ARCHIVE.HOST = /basement/retention ; GATE = 1971 ; STATUS = humming.",
+      "day_min": 2,
+      "via": "erp",
+      "prefer": ["vlad", "dameon", "chang"]
+    },
+    "b_chang": {
+      "title": "Pattern note",
+      "text": "Chang's margin scribble: every 'retained' ID, every moth in Frank's log, every badge year - they all reduce to 1971 if you stop pretending the century matters.",
+      "day_min": 3,
+      "via": "talk",
+      "prefer": ["chang"]
+    }
+  },
+  "access": {
+    "day_min": 4,
+    "need_clues": 4,
+    "code": "1971",
+    "label": "Service override",
+    "hint_partial": "The panel wants a year. Not a floor.",
+    "wrong": "The car jolts. Somewhere below, something answers the call - then the doors refuse.",
+    "success_title": "LEVEL B",
+    "success": "The car drops a floor that is not on the directory.\n\nThe hum is typing. Two hundred and fourteen keyboards that never stop.\nA cursor blinks in the dark where a face should be.\n\nYou do not stay. You jam the doors, ride back to 4, and write it down before the building can forget you did.\n\n(THE BASEMENT - access logged. The Archive knows your name now.)"
+  },
+  "npc_lines": {
+    "earl_basement": ["The basement? Sure. Used to mop it.", "Then Facilities sealed it. Said there was nothing down there worth mopping.", "Funny. The mop still comes back wet."],
+    "linda_basement": ["Accounting has a cost center called ARCHIVE. No people. No invoices. Just a line that says 'retention'.", "I asked what we retain. They said 'don't ask'. Then they asked why I asked. Then they asked again."],
+    "gary_basement": ["Firmware dump from the elevator controller. Fifth stop labelled B.", "Commented out: DO NOT ENABLE. Author: F. Date: 1983.", "I leave that dump on a floppy when people ask nicely. Or when they scare me."],
+    "frank_basement": ["I built a floor for people who couldn't leave.", "Override's the year I finished him. You know the number. You've been staring at it all week.", "Don't thank me. And don't stay down there."],
+    "chang_basement": ["Look at the retained IDs. Look at the moth log. Look at his badge year.", "They are the same number wearing different hats.", "1971. Write it on the panel. Then go home."]
+  }
+}

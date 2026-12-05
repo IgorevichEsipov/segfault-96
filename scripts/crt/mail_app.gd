@@ -81,6 +81,8 @@ func _open(i: int) -> void:
 	var m: Dictionary = mails[i]
 	if m.has("id") and desktop and desktop.office and desktop.office.mystery:
 		desktop.office.mystery._found(m.id)
+	if m.has("basement") and desktop and desktop.office and desktop.office.basement:
+		desktop.office.basement.grant(str(m.basement))
 	body.clear()
 	body.append_text(Hero.text("[b]From:[/b] %s\n[b]Subject:[/b] %s\n\n%s" % [m.from, m.subject, m.body]))
 	_update_reply()

@@ -93,6 +93,7 @@ var green_rewarded := false
 var bonus_rewarded := 0
 # progression + hidden side quest
 var mystery: Mystery
+var basement: Node
 var kit: HeroKit
 var day_events: DayEvents
 var greeted := {}             # coworkers who've said hello today
@@ -163,6 +164,10 @@ func _ready() -> void:
 	add_child(mystery)
 	mystery.setup(self, level_index)
 	mystery.fragment_found.connect(_on_fragment)
+	basement = BasementMystery.new()
+	add_child(basement)
+	basement.setup(self)
+	basement.clue_found.connect(_on_basement_clue)
 	if Game.args.has("autotest") and Game.args.autotest != "none":
 		OfficeTests.run(self, Game.args.autotest)
 	elif level.has("intro"):
@@ -321,9 +326,14 @@ func _build_interactables() -> void:
 		var npc_id: String = id
 		n.interact = add_interactable(n.pos + n.face * 0.6, 1.4, lbl, func(): talk(npc_id), "npc")
 	if world.elevator.has("button"):
-		add_interactable(world.elevator.button, 1.2, "Press the elevator button", func(): open_elevator(false), "elevator")
+		add_interactable(world.elevator.button, 1.2, "Press the elevator button", func(): _elevator_use(), "elevator")
 	if world.erp.has("interact_pos"):
 		add_interactable(world.erp.interact_pos, 1.2, "Use the ERP terminal", use_erp, "erp")
+	# Stealth / physical route: search the supply closet for the B1 stencil.
+	for s in world.hide_spots:
+		if s.get("kind", "") == "closet":
+			add_interactable(s.pos + Vector3(0.8, 0, 0), 1.1, "Search the closet", func(): basement.search_closet(), "closet_search")
+			break
 
 
 func add_interactable(pos: Vector3, radius: float, label: String, cb: Callable, id := "") -> Dictionary:
@@ -367,6 +377,8 @@ func objective() -> String:
 		if build_green:
 			return "Submit the fix"
 		return "Run, fix, Compile, Submit"
+	if basement and basement.can_attempt():
+		return "Elevator panel — try the year"
 	if bugs_fixed >= bugs_total:
 		return "Day done. Clock out before 5"
 	if not _sat_once:
@@ -629,6 +641,10 @@ func _find_focus() -> void:
 	focus_interact = {}
 	if state != "office" or player.state != "walk":
 		return
+	# Keep the elevator prompt honest as clues accumulate.
+	for it in interactables:
+		if it.get("id", "") == "elevator" and basement:
+			it.label = basement.elevator_label()
 	var best := INF
 	var pp := player.global_position
 	for it in interactables:
@@ -827,6 +843,13 @@ func _on_boss_at_desk() -> void:
 	# not at your desk when he came to check: that's a catch
 	boss.detection = 1.0
 	boss._catch()
+
+
+func _elevator_use() -> void:
+	if basement:
+		basement.on_elevator()
+	else:
+		open_elevator(false)
 
 
 func open_elevator(arrival: bool) -> void:
@@ -1045,9 +1068,19 @@ func coffee_active() -> bool:
 
 
 # ------------------------------------------------------------------ ERP hack
+## High-hack heroes crack Gary's sticky note earlier; everyone else waits for Thursday.
+func erp_day_needed() -> int:
+	var h := Hero.stat("hack")
+	if h >= 5:
+		return 2
+	if h >= 4:
+		return 3
+	return ERP_DAY
+
+
 func erp_locked_reason() -> String:
-	if level_index < ERP_DAY:
-		return "MERIDIAN ERP/3\nLOGIN: ____   ACCESS DENIED.\n\nGary changes the password every Monday. By Thursday he gets lazy."
+	if level_index < erp_day_needed():
+		return "MERIDIAN ERP/3\nLOGIN: ____   ACCESS DENIED.\n\nGary changes the password every Monday. By %s he gets lazy." % Game.day_name(erp_day_needed())
 	if Progress.career_level() < Hero.erp_career(ERP_CAREER):
 		return ("MERIDIAN ERP/3\nLOGIN: GARY ... OK. Then 4,000 lines of 1971 ledger code scroll past.\n\n" +
 			"You can't make heads or tails of it yet. (Needs Career Level %d, %s. You're level %d.)") % [
@@ -1284,6 +1317,8 @@ func _apply_fx(id: String, fx: Dictionary) -> void:
 		player.exhausted = false
 		Audio.sfx("vend")
 		hud.popup("Snack! Stamina restored", Color(0.5, 1, 0.5))
+	if fx.has("basement") and basement:
+		basement.grant(str(fx.basement))
 
 
 # ------------------------------------------------------------------ the CRT
@@ -1611,6 +1646,12 @@ func on_promotions(msgs: Array) -> void:
 		hud.toast(m + "\n(Spend skill points in CAREER.EXE on your desktop.)", 4.5, Color(1, 0.9, 0.5))
 	if msgs.size() > 0:
 		Game.save_game()
+
+
+func _on_basement_clue(_id: String) -> void:
+	if basement and basement.count() >= 4:
+		Achievements.unlock("basement_clues4")
+	_refresh_ide()
 
 
 func _on_fragment(_id: String, _text: String) -> void:

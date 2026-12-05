@@ -403,6 +403,11 @@ func is_busy() -> bool:
 	return busy_time > 0.0
 
 
+## True while a message box / confirm owns the CRT (used by the HUD to hide popups).
+func has_modal() -> bool:
+	return overlay_layer != null and overlay_layer.get_child_count() > 0
+
+
 # ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
 	if office and office.has_method("clock_text"):
