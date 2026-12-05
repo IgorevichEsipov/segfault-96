@@ -122,7 +122,7 @@ func _pick(i: int) -> void:
 
 
 func _choice_rect(i: int) -> Rect2:
-	var top := 330.0 - choices.size() * 20 - 8
+	var top := 318.0 - choices.size() * 20 - 8
 	return Rect2(300, top + i * 20, 320, 18)
 
 
@@ -135,51 +135,47 @@ func _choice_at(p: Vector2) -> int:
 
 func _draw() -> void:
 	var box := Rect2(16, 336, 608, 128)
-	draw_rect(box, Color(0.03, 0.05, 0.16, 0.88))
+	# PANES 96 window chrome — matches the CRT desktop and new HUD.
+	draw_rect(box, WinTheme.FACE)
 	_frame(box)
+	draw_rect(Rect2(box.position + Vector2(3, 3), Vector2(box.size.x - 6, 18)), WinTheme.NAVY)
+	var f := WinTheme.font("ui_bold")
+	var tag := speaker + ("  —  " + title if title != "" else "")
+	draw_string(f, Vector2(28, 354), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 	var tx := 32.0
 	if portrait:
-		var pr := Rect2(28, 348, 96, 96)
-		draw_rect(pr.grow(2), Color(0.6, 0.65, 0.85))
+		var pr := Rect2(28, 362, 84, 84)
+		draw_rect(pr.grow(2), WinTheme.SHADOW)
+		draw_rect(pr.grow(1), WinTheme.LIGHT)
 		draw_texture_rect(portrait, pr, false)
-		tx = 140.0
-	# name tag
-	var f := WinTheme.font("ui_bold")
-	var tag := speaker + ("  -  " + title if title != "" else "")
-	var tw := f.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	var nr := Rect2(24, 318, tw + 20, 20)
-	draw_rect(nr, Color(0.12, 0.16, 0.45, 0.95))
-	_frame(nr)
-	draw_string(f, Vector2(34, 332), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 0.95, 0.6))
-	# text, word-wrapped at 2x size
+		tx = 128.0
 	var txt := full_text.substr(0, int(shown))
 	var lines := _wrap(full_text, 624.0 - tx - 16.0)
-	var y := 366.0
+	var y := 380.0
 	var used := 0
 	for l in lines:
 		var part := ""
 		if used < txt.length():
 			part = txt.substr(used, mini(l.length(), txt.length() - used))
 		used += l.length()
-		draw_string(f, Vector2(tx + 1, y + 1), part, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0, 0, 0))
-		draw_string(f, Vector2(tx, y), part, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1))
+		draw_string(f, Vector2(tx, y), part, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, WinTheme.DARK)
 		y += 15
 	if not typing() and not waiting_choice and int(Time.get_ticks_msec() / 300) % 2 == 0:
-		draw_rect(Rect2(600, 448, 8, 6), Color(1, 0.95, 0.6))
+		draw_rect(Rect2(600, 448, 8, 6), WinTheme.NAVY)
 	if waiting_choice:
 		for i in choices.size():
 			var r := _choice_rect(i)
-			draw_rect(r, Color(0.12, 0.16, 0.45, 0.95) if i == sel else Color(0.03, 0.05, 0.16, 0.9))
+			draw_rect(r, WinTheme.TIP if i == sel else WinTheme.FACE)
 			_frame(r)
 			draw_string(f, r.position + Vector2(10, 13), ("> " if i == sel else "  ") + str(choices[i]),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 0.6) if i == sel else Color(0.85, 0.85, 0.95))
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, WinTheme.DARK)
 
 
 func _frame(r: Rect2) -> void:
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(0.7, 0.75, 1.0))
-	draw_rect(Rect2(r.position, Vector2(1, r.size.y)), Color(0.7, 0.75, 1.0))
-	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), Color(0.2, 0.22, 0.4))
-	draw_rect(Rect2(r.position + Vector2(r.size.x - 1, 0), Vector2(1, r.size.y)), Color(0.2, 0.22, 0.4))
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), WinTheme.LIGHT)
+	draw_rect(Rect2(r.position, Vector2(1, r.size.y)), WinTheme.LIGHT)
+	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), WinTheme.DARK)
+	draw_rect(Rect2(r.position + Vector2(r.size.x - 1, 0), Vector2(1, r.size.y)), WinTheme.DARK)
 
 
 func _wrap(t: String, width: float) -> Array:

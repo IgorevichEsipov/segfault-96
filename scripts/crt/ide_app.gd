@@ -62,10 +62,13 @@ func _build_ui() -> void:
 	bar.size = Vector2(size.x, 24)
 	bar.add_theme_constant_override("separation", 2)
 	add_child(bar)
-	for d in [["run", "Run F5"], ["step", "Step F10"], ["bp", "Brkpt F9"], ["edit", "Edit..."],
-			["compile", "Compile F7"], ["submit", "Submit"], ["duck", "Duck"], ["floppy", "Floppy"]]:
+	for d in [["run", "Run", "Run the program (F5)"], ["step", "Step", "Step one line (F10)"],
+			["bp", "Break", "Toggle breakpoint (F9)"], ["edit", "Edit", "Change the selected line"],
+			["compile", "Compile", "Build it (F7)"], ["submit", "Submit", "Turn the ticket in"],
+			["duck", "Duck", "Highlight the suspicious lines"], ["floppy", "Floppy", "Undo a penalty or unlock a hint"]]:
 		var b := Button.new()
 		b.text = d[1]
+		b.tooltip_text = d[2]
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, 22)
 		var id: String = d[0]
@@ -565,8 +568,31 @@ func _refresh() -> void:
 	for i in mini(lvl, hints.size()):
 		hint_box.append_text("[color=#000080]Hint %d:[/color] %s\n" % [i + 1, hints[i]])
 	if lvl < hints.size():
-		hint_box.append_text("[color=#808080](More hints: talk to coworkers, read books, find floppies.)[/color]\n")
+		hint_box.append_text("[color=#808080](Need another hint? Talk to a coworker.)[/color]\n")
+	elif hints.size() > 0:
+		hint_box.append_text("[color=#008000]All hints unlocked. Fix it, Compile, Submit.[/color]\n")
 	if o:
-		btn.duck.text = "Duck x%d" % int(o.items.get("duck", 0))
-		btn.floppy.text = "Floppy x%d" % int(o.items.get("floppy", 0))
+		var ducks := int(o.items.get("duck", 0))
+		var flops := int(o.items.get("floppy", 0))
+		btn.duck.text = "Duck x%d" % ducks
+		btn.floppy.text = "Floppy x%d" % flops
+		btn.duck.visible = ducks > 0 or duck_used
+		btn.floppy.visible = flops > 0
 	btn.submit.disabled = not main_fixed
+	btn.submit.add_theme_color_override("font_color", Color8(0, 110, 0) if main_fixed else WinTheme.SHADOW)
+	if not running and (status.text in ["", "Ready.", "Running..."] or _is_coach(status.text)):
+		_set_status(_coach())
+
+
+func _coach() -> String:
+	if main_fixed:
+		return "Build is green. Hit Submit."
+	if compile_fails > 0:
+		return "Still broken. Edit the line, then Compile."
+	if pc >= 0:
+		return "See where it crashes, then Edit that line."
+	return "Run it. The crash shows you where to look."
+
+
+func _is_coach(t: String) -> bool:
+	return t.begins_with("Run it.") or t.begins_with("See where") or t.begins_with("Still broken") or t.begins_with("Build is green")

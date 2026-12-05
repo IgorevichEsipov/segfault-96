@@ -138,8 +138,8 @@ func _walk(delta: float) -> void:
 			Audio.sfx("step", -10.0 if not is_running else -4.0, randf_range(0.9, 1.1))
 	else:
 		model.play("Idle")
-	# a heavy smoker coughs when running - loud enough for the boss to hear
-	if is_running and lungs < 70.0:
+	# Heavy smokers cough when running — only kicks in once lungs are actually bad.
+	if is_running and lungs < 50.0:
 		_cough_timer -= delta
 		if _cough_timer <= 0.0:
 			_cough_timer = randf_range(2.5, 5.0) * (0.5 + lungs / 100.0)
@@ -209,3 +209,4 @@ func _set_collide(on: bool) -> void:
 
 func is_hidden() -> bool:
 	return state == "hide"
+

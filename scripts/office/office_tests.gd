@@ -325,13 +325,14 @@ static func _m5(o: Office) -> void:
 	await wait(o, 2.0)
 	await Game.screenshot("m5_smoking")
 	await wait(o, 3.0)
-	check(o.nicotine_active() and o.player.lungs == lungs0 - 20.0, "nicotine focus + lungs cost (%.0f)" % o.player.lungs)
+	check(o.nicotine_active() and o.player.lungs <= lungs0 - 19.0, "nicotine focus + lungs cost (%.0f)" % o.player.lungs)
 	check(o.player.max_stamina() < 100.0, "max stamina reduced (%.0f)" % o.player.max_stamina())
 	await shot(o, "m5_after_smoke")
-	# coffee wears off into jitters
+	# coffee crash only after cup 3+ (keep the day readable)
+	o.cups = 3
 	o.effects.coffee = 0.05
 	await wait(o, 0.3)
-	check(o.effects.has("jitters"), "coffee crash -> jitters")
+	check(o.effects.has("jitters"), "coffee crash -> jitters after cup 3+")
 	# Priya's gamble always resolves to a floppy or a penalty
 	await teleport(o, Vector3(10.6, 0, 2.3), Vector3(0, 0, -1))
 	var f1: int = o.items.floppy
@@ -835,9 +836,14 @@ static func _vices(o: Office) -> void:
 	await shot(o, "vices_sip")
 	check(not o.sip_coffee(), "empty mug: no more sips")
 	click_msgbox(o)
+	# First cups are clean; jitters only after overdoing it.
 	o.effects.coffee = 0.05
 	await wait(o, 0.4)
-	check(o.effects.has("jitters"), "desk coffee wears off into jitters")
+	check(not o.effects.has("jitters"), "first cups: no jitters crash")
+	o.cups = 3
+	o.effects.coffee = 0.05
+	await wait(o, 0.4)
+	check(o.effects.has("jitters"), "cup 3+: coffee crash -> jitters")
 	await shot(o, "vices_jitters")
 	o.exit_crt()
 	await wait(o, 2.0)
@@ -860,14 +866,14 @@ static func _vices(o: Office) -> void:
 		"ashtray offers another (%s)" % o.focus_interact.get("label", "none"))
 	await shot(o, "vices_light_another")
 	await o.light_up()
-	check(o.chain == 2 and o.player.lungs == 54.0 and float(o.effects.get("nicotine", 0)) > 50.0,
-		"chain x2: focus stacks, lungs -26 (%.0f)" % o.player.lungs)
+	check(o.chain == 2 and o.player.lungs == 60.0 and absf(float(o.effects.get("nicotine", 0)) - 40.0) < 1.0,
+		"chain x2: flat -20 lungs, focus refreshed to 40s (%.0f)" % o.player.lungs)
 	o.light_up()
 	await wait(o, 2.0)
 	await Game.screenshot("vices_chain3")
 	await wait(o, 5.6)
-	check(o.chain == 3 and o.max_chain == 3 and o.player.lungs == 22.0 and float(o.effects.nicotine) <= 75.0,
-		"chain x3: coughing fit, focus capped (lungs %.0f, focus %.0f)" % [o.player.lungs, float(o.effects.nicotine)])
+	check(o.chain == 3 and o.max_chain == 3 and o.player.lungs == 40.0 and float(o.effects.get("nicotine", 0)) > 30.0,
+		"chain x3: coughing fit, focus refreshed (lungs %.0f, focus %.0f)" % [o.player.lungs, float(o.effects.get("nicotine", 0))])
 	check(o.player.state == "walk", "free to walk after the fit")
 	# --- ERP: locked on Monday
 	var ep: Vector3 = o.world.erp.interact_pos

@@ -1,7 +1,7 @@
 class_name HUD
 extends Control
-## In-office HUD: deadline timer, stamina, lungs, active power-ups, inventory, bug counter,
-## strikes, boss detection eye, interaction prompt, floating popups and the pager minimap.
+## Lean in-office HUD: clock, one objective, situational meters, compact inventory.
+## Drawn in PANES 96 beige chrome so it matches the CRT desktop instead of a survival HUD.
 
 var office: Node
 var popups: Array = []
@@ -13,22 +13,26 @@ var card_t := 0.0
 var card_title := ""
 var card_sub := ""
 
+const FACE := Color8(192, 192, 192)
+const NAVY := Color8(0, 0, 128)
+const TIP := Color8(255, 255, 225)
+
+const EFFECT_INFO := {
+	"nicotine": ["FOCUS", Color(0.55, 0.35, 0.1)],
+	"coffee": ["COFFEE", Color(0.45, 0.28, 0.12)],
+	"jitters": ["JITTERS", Color(0.7, 0.2, 0.15)],
+	"headphones": ["QUIET", Color(0.25, 0.25, 0.55)],
+	"pager": ["PAGER", Color(0.1, 0.45, 0.2)],
+	"intel": ["INTEL", Color(0.15, 0.35, 0.55)],
+	"meeting": ["MEETING", Color(0.15, 0.4, 0.5)],
+}
+
 
 ## Full-screen "MONDAY  9:00 AM" card at the start of each workday.
 func day_card(title: String, sub: String, secs := 3.2) -> void:
 	card_title = title
 	card_sub = sub
 	card_t = secs
-
-const EFFECT_INFO := {
-	"nicotine": ["NICOTINE FOCUS", Color(0.95, 0.85, 0.5)],
-	"coffee": ["COFFEE RUSH", Color(0.85, 0.6, 0.35)],
-	"jitters": ["JITTERS", Color(0.9, 0.4, 0.3)],
-	"headphones": ["HEADPHONES", Color(1.0, 0.6, 0.2)],
-	"pager": ["PAGER", Color(0.5, 1.0, 0.6)],
-	"intel": ["BOSS INTEL", Color(0.6, 0.85, 1.0)],
-	"meeting": ["BOSS IN MEETING", Color(0.6, 0.9, 1.0)],
-}
 
 
 func _ready() -> void:
@@ -37,7 +41,7 @@ func _ready() -> void:
 
 
 func popup(text: String, col := Color.WHITE) -> void:
-	popups.append({"text": text, "t": 2.2, "col": col})
+	popups.append({"text": text, "t": 2.0, "col": col})
 
 
 func toast(text: String, secs := 3.5, col := Color(1, 1, 0.8)) -> void:
@@ -58,28 +62,32 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func _panel(r: Rect2, alpha := 0.62) -> void:
-	draw_rect(r, Color(0.02, 0.03, 0.08, alpha))
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(0.55, 0.6, 0.75, 0.9))
-	draw_rect(Rect2(r.position, Vector2(1, r.size.y)), Color(0.55, 0.6, 0.75, 0.9))
-	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), Color(0.1, 0.1, 0.2, 0.9))
-	draw_rect(Rect2(r.position + Vector2(r.size.x - 1, 0), Vector2(1, r.size.y)), Color(0.1, 0.1, 0.2, 0.9))
+func _chrome(r: Rect2, title := "", title_w := 0.0) -> void:
+	# Raised beige panel (same language as WinTheme windows).
+	draw_rect(r, FACE)
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color8(255, 255, 255))
+	draw_rect(Rect2(r.position, Vector2(1, r.size.y)), Color8(255, 255, 255))
+	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), Color8(0, 0, 0))
+	draw_rect(Rect2(r.position + Vector2(r.size.x - 1, 0), Vector2(1, r.size.y)), Color8(0, 0, 0))
+	draw_rect(Rect2(r.position + Vector2(1, r.size.y - 2), Vector2(r.size.x - 2, 1)), Color8(128, 128, 128))
+	draw_rect(Rect2(r.position + Vector2(r.size.x - 2, 1), Vector2(1, r.size.y - 2)), Color8(128, 128, 128))
+	if title != "":
+		var tw := title_w if title_w > 0.0 else r.size.x - 4.0
+		draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(tw, 14)), NAVY)
+		_text(r.position + Vector2(6, 13), title, Color.WHITE, 11, "ui_bold")
 
 
 func _text(p: Vector2, t: String, col := Color.WHITE, size_px := 11, kind := "ui_bold") -> void:
 	var f := WinTheme.font(kind)
-	draw_string(f, p + Vector2(1, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(0, 0, 0, 0.85))
 	draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 
 
 func _bar(p: Vector2, w: float, frac: float, col: Color, label: String, cap := 1.0) -> void:
-	_text(p, label, Color(0.85, 0.88, 1.0), 11, "ui")
-	var r := Rect2(p + Vector2(48, -8), Vector2(w, 8))
-	draw_rect(r, Color(0, 0, 0, 0.7))
-	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2((w - 2) * cap, 6)), Color(0.25, 0.25, 0.3, 0.8))
+	_text(p, label, Color8(0, 0, 0), 11, "ui")
+	var r := Rect2(p + Vector2(52, -8), Vector2(w, 8))
+	draw_rect(r, Color8(0, 0, 0))
+	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2((w - 2) * cap, 6)), Color8(64, 64, 64))
 	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2((w - 2) * clampf(frac, 0, 1), 6)), col)
-	for i in range(1, 10):
-		draw_rect(Rect2(r.position + Vector2(i * w / 10.0, 1), Vector2(1, 6)), Color(0, 0, 0, 0.35))
 
 
 func _draw() -> void:
@@ -89,120 +97,167 @@ func _draw() -> void:
 		_draw_crt_overlay()
 		return
 	var p: Player = office.player
-	# deadline
-	_panel(Rect2(8, 8, 172, 62))
-	_text(Vector2(16, 22), "%s  DEADLINE 5:00 PM" % Game.day_short(office.level_index), Color(0.8, 0.85, 1.0))
-	var tl: float = office.time_left
-	var tcol := Color(1, 1, 1) if tl > 60 else (Color(1, 0.35, 0.3) if int(_blink * 3) % 2 == 0 else Color(1, 0.8, 0.3))
-	_text(Vector2(16, 46), "%d:%02d" % [int(tl) / 60, int(tl) % 60], tcol, 22)
-	_text(Vector2(96, 44), office.clock_text(), Color(0.75, 0.8, 0.9), 11, "ui")
-	_text(Vector2(96, 60), "left", Color(0.55, 0.6, 0.7), 11, "ui")
-	# stamina / lungs
-	_panel(Rect2(8, 74, 172, 40))
-	_bar(Vector2(16, 90), 112, p.stamina / 100.0, Color(0.3, 0.9, 0.4) if not p.exhausted else Color(0.9, 0.5, 0.2),
-		"STAMINA", p.max_stamina() / 100.0)
-	_bar(Vector2(16, 106), 112, p.lungs / 100.0, Color(0.95, 0.45, 0.55), "LUNGS")
-	# bugs / strikes
-	_panel(Rect2(472, 8, 160, 54))
-	_text(Vector2(480, 22), "BUGS FIXED %d/%d" % [office.bugs_fixed, office.bugs_total],
-		Color(0.5, 1, 0.5) if office.build_green else Color(1, 0.9, 0.5))
-	_patience(Vector2(480, 40))
-	# active effects + inventory
-	var y: float = 440.0 - 18.0 * office.effects.size()
+	# --- Clock: the workday time is the number you read. "4h 48m left" is the deadline.
+	_chrome(Rect2(8, 8, 156, 56), Game.day_short(office.level_index), 152)
+	var mins_left := 0
+	if office.time_total > 0.0:
+		mins_left = int(round(office.time_left / office.time_total * float(Game.WORKDAY_LENGTH_MIN)))
+	var urgent: bool = mins_left < 30
+	var tcol := Color8(0, 0, 80) if not urgent else (Color8(180, 0, 0) if int(_blink * 3) % 2 == 0 else Color8(140, 80, 0))
+	_text(Vector2(14, 38), office.clock_text(), tcol, 16)
+	var left := "%dh %02dm left" % [mins_left / 60, mins_left % 60] if mins_left >= 60 else "%d min left" % mins_left
+	_text(Vector2(14, 54), left, Color8(64, 64, 64) if not urgent else tcol, 11, "ui")
+
+	# --- Objective + bugs (top-right). Objective wraps instead of clipping mid-word.
+	var obj: String = office.objective() if office.has_method("objective") else ""
+	var lines := _wrap(obj, 250.0)
+	var extra := 14.0 if lines.size() > 1 else 0.0
+	var panel_h := (48.0 if office.tier == "Calm" else 64.0) + extra
+	_chrome(Rect2(360, 8, 272, panel_h), "TODAY   %d/%d bugs" % [office.bugs_fixed, office.bugs_total], 268)
+	var oy := 32.0
+	for line in lines:
+		_text(Vector2(366, oy), line, Color8(0, 100, 0) if office.build_green else Color8(0, 0, 80), 11, "ui")
+		oy += 14.0
+	if office.tier != "Calm":
+		_patience(Vector2(366, oy + 12.0))
+
+	# --- Stamina only when it matters
+	var show_stam: bool = p.stamina < 95.0 or p.is_running or p.exhausted
+	var show_lungs: bool = p.lungs < 70.0 or bool(office.nicotine_active())
+	if show_stam or show_lungs:
+		var h := 22.0 + (14.0 if show_stam else 0.0) + (14.0 if show_lungs else 0.0)
+		_chrome(Rect2(8, 62, 168, h))
+		var y := 76.0
+		if show_stam:
+			_bar(Vector2(14, y), 100, p.stamina / 100.0,
+				Color8(0, 160, 40) if not p.exhausted else Color8(200, 120, 0),
+				"STAMINA", p.max_stamina() / 100.0)
+			y += 14
+		if show_lungs:
+			_bar(Vector2(14, y), 100, p.lungs / 100.0, Color8(180, 60, 80), "LUNGS")
+
+	# --- Active buffs as small chips
+	var chips: Array = []
 	for k in office.effects:
-		if not EFFECT_INFO.has(k):
-			continue
-		var info: Array = EFFECT_INFO[k]
-		_panel(Rect2(8, y - 12, 172, 16), 0.5)
-		_text(Vector2(14, y), info[0], info[1])
-		_text(Vector2(140, y), "%ds" % int(ceil(office.effects[k])), Color(1, 1, 1), 11, "ui")
-		y += 18
-	var inv := "DUCK %d  FLOPPY %d  BOOKS %d  MUG %d/%d  CIGS %d" % [int(office.items.duck), int(office.items.floppy),
-		int(Game.save.books), int(office.items.coffee), office.MUG_MAX, int(office.items.cigarettes)]
-	_panel(Rect2(8, 454, 318, 18), 0.5)
-	_text(Vector2(14, 467), inv, Color(0.9, 0.9, 1.0), 11, "ui")
-	_text(Vector2(334, 467), "HINT LV %d" % office.hint_level(), Color(0.6, 0.85, 1.0), 11, "ui")
-	_panel(Rect2(472, 454, 160, 18), 0.5)
-	_text(Vector2(478, 467), "CAREER LV %d  XP %d%s" % [Progress.career_level(), int(Game.save.xp),
-		"  SP!" if int(Game.save.sp) > 0 else ""], Color(1, 0.9, 0.55), 11, "ui")
-	# detection eye
+		if EFFECT_INFO.has(k):
+			chips.append(k)
+	if chips.size() > 0:
+		var x := 8.0
+		var y := 430.0
+		for k in chips:
+			var info: Array = EFFECT_INFO[k]
+			var label: String = "%s %ds" % [info[0], int(ceil(office.effects[k]))]
+			var tw := WinTheme.font("ui").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
+			draw_rect(Rect2(x, y, tw, 16), FACE)
+			draw_rect(Rect2(x, y, tw, 16), Color8(0, 0, 0), false)
+			draw_rect(Rect2(x + 1, y + 1, 3, 14), info[1])
+			_text(Vector2(x + 7, y + 12), label, Color8(0, 0, 0), 11, "ui")
+			x += tw + 4
+			if x > 300:
+				x = 8
+				y -= 18
+
+	# --- Inventory: only what you have
+	var bits: Array = []
+	if int(office.items.duck) > 0:
+		bits.append("Duck %d" % int(office.items.duck))
+	if int(office.items.floppy) > 0:
+		bits.append("Floppy %d" % int(office.items.floppy))
+	if int(Game.save.books) > 0:
+		bits.append("Books %d" % int(Game.save.books))
+	if int(office.items.coffee) > 0:
+		bits.append("Mug %d" % int(office.items.coffee))
+	if int(office.items.cigarettes) > 0:
+		bits.append("Cigs %d" % int(office.items.cigarettes))
+	if int(Game.save.sp) > 0:
+		bits.append("Skill pts!")
+	if bits.size() > 0:
+		var inv := "  ·  ".join(bits)
+		var iw := WinTheme.font("ui").get_string_size(inv, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16
+		_chrome(Rect2(8, 454, mini(iw, 400), 18))
+		_text(Vector2(14, 467), inv, Color8(0, 0, 0), 11, "ui")
+
+	# --- Boss detection
 	var b: Boss = office.boss
 	if b and b.detection > 0.01:
 		var w := 140.0
 		var cx := 320.0 - w / 2
-		_panel(Rect2(cx - 30, 8, w + 38, 24))
-		_eye(Vector2(cx - 14, 20), b.detection)
-		draw_rect(Rect2(cx, 15, w, 10), Color(0, 0, 0, 0.8))
+		_chrome(Rect2(cx - 28, 8, w + 40, 24))
+		_eye(Vector2(cx - 12, 20), b.detection)
+		draw_rect(Rect2(cx, 14, w, 10), Color8(0, 0, 0))
 		var dc := Color(1, 0.9, 0.3).lerp(Color(1, 0.2, 0.15), clampf(b.detection, 0, 1))
-		draw_rect(Rect2(cx + 1, 16, (w - 2) * clampf(b.detection, 0, 1), 8), dc)
-	# prompt
+		draw_rect(Rect2(cx + 1, 15, (w - 2) * clampf(b.detection, 0, 1), 8), dc)
+
+	# --- Interact prompt
 	if not office.focus_interact.is_empty():
-		var t := "%s %s" % [Controls.prompt("interact"), office.focus_interact.label]
+		var t := "%s  %s" % [Controls.prompt("interact"), office.focus_interact.label]
 		var tw := WinTheme.font("ui_bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		_panel(Rect2(320 - tw / 2 - 10, 404, tw + 20, 22))
-		_text(Vector2(320 - tw / 2, 419), t, Color(1, 1, 0.7))
+		_chrome(Rect2(320 - tw / 2 - 10, 400, tw + 20, 22))
+		_text(Vector2(320 - tw / 2, 415), t, Color8(0, 0, 80))
 	elif p.is_hidden():
-		var t2 := "Hidden. %s to come out" % Controls.prompt("interact")
-		_panel(Rect2(220, 404, 200, 22))
-		_text(Vector2(232, 419), t2, Color(0.7, 1, 0.7))
-	# minimap (pager / intel)
+		var t2 := "Hidden — %s to leave" % Controls.prompt("interact")
+		_chrome(Rect2(230, 400, 180, 22))
+		_text(Vector2(242, 415), t2, Color8(0, 80, 0))
+
+	# --- Minimap
 	if office.effects.has("pager") or office.effects.has("intel") or Input.is_action_pressed("map"):
-		_minimap(Rect2(472, 56, 160, 124), office.effects.has("pager") or office.effects.has("intel"))
+		_minimap(Rect2(472, 72, 160, 124), office.effects.has("pager") or office.effects.has("intel"))
 	_draw_common()
 
 
-const TIER_COL := {"Calm": Color(0.45, 0.9, 0.55), "Irritated": Color(1.0, 0.85, 0.35),
-	"Furious": Color(1.0, 0.45, 0.25), "Final Warning": Color(1.0, 0.15, 0.15)}
+const TIER_COL := {"Calm": Color8(0, 128, 0), "Irritated": Color8(160, 100, 0),
+	"Furious": Color8(180, 50, 0), "Final Warning": Color8(180, 0, 0)}
 
 
 func _patience(p: Vector2) -> void:
 	var pt: float = office.patience
 	var tr: String = office.tier
-	var col: Color = TIER_COL.get(tr, Color.WHITE)
+	var col: Color = TIER_COL.get(tr, Color.BLACK)
 	if tr == "Final Warning" and int(_blink * 4) % 2 == 0:
-		col = Color(1, 0.8, 0.8)
-	_text(p, "PATIENCE", Color(0.85, 0.88, 1.0), 11, "ui")
-	var r := Rect2(p + Vector2(56, -8), Vector2(88, 8))
-	draw_rect(r, Color(0, 0, 0, 0.7))
-	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(86 * pt / 100.0, 6)), col)
-	for mark in [60.0, 35.0, 15.0]:
-		draw_rect(Rect2(r.position + Vector2(1 + 86 * mark / 100.0, 0), Vector2(1, 8)), Color(1, 1, 1, 0.5))
-	_text(p + Vector2(0, 14), tr.to_upper(), col)
+		col = Color8(200, 80, 80)
+	_text(p, tr.to_upper(), col, 11, "ui")
+	var r := Rect2(p + Vector2(100, -8), Vector2(70, 8))
+	draw_rect(r, Color8(0, 0, 0))
+	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(68 * pt / 100.0, 6)), col)
 
 
 func _draw_crt_overlay() -> void:
-	# small boss proximity warning in the corner while at the CRT
 	var b: Boss = office.boss
 	if b and b.visible and office.state == "crt":
 		var d: float = b.global_position.distance_to(office.player.global_position)
 		if d < 7.0:
 			var a := 0.5 + 0.5 * sin(_blink * 10.0)
-			_panel(Rect2(440, 4, 196, 20), 0.75)
-			_text(Vector2(448, 18), "! FOOTSTEPS BEHIND YOU !", Color(1, 0.4 + a * 0.4, 0.3))
+			_chrome(Rect2(420, 4, 216, 22))
+			_text(Vector2(428, 18), "! Footsteps behind you !", Color(0.7 + a * 0.3, 0.15, 0.1))
 	if office.state == "crt" and office.tier != "Calm":
-		_panel(Rect2(440, 416, 196, 32), 0.75)
-		_patience(Vector2(448, 430))
+		_chrome(Rect2(440, 416, 192, 36), "BOSS", 188)
+		_patience(Vector2(448, 440))
 	_draw_common()
 
 
 func _draw_common() -> void:
-	var y := 250.0
+	var y := 240.0
 	for p in popups:
 		var a := clampf(p.t, 0.0, 1.0)
 		var t: String = p.text
-		var tw := WinTheme.font("ui_bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		_text(Vector2(320 - tw / 2, y - (2.2 - p.t) * 20), t, Color(p.col.r, p.col.g, p.col.b, a), 22)
-		y += 26
+		var tw := WinTheme.font("ui_bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var r := Rect2(320 - tw / 2 - 10, y - (2.0 - p.t) * 16 - 14, tw + 20, 22)
+		draw_rect(r, Color(FACE.r, FACE.g, FACE.b, a))
+		draw_rect(r, Color(0, 0, 0, a), false)
+		_text(Vector2(320 - tw / 2, y - (2.0 - p.t) * 16), t, Color(p.col.r, p.col.g, p.col.b, a), 18)
+		y += 24
 	if toast_t > 0.0:
-		var f := WinTheme.font("ui_bold")
+		var f := WinTheme.font("ui")
 		var lines := toast_text.split("\n")
 		var w := 0.0
 		for l in lines:
 			w = maxf(w, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x)
-		var r := Rect2(320 - w / 2 - 12, 120, w + 24, 10 + lines.size() * 13)
-		_panel(r, 0.8)
+		var r := Rect2(320 - w / 2 - 12, 112, w + 24, 24 + lines.size() * 14)
+		_chrome(r)
+		draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(r.size.x - 4, 12)), TIP)
+		_text(r.position + Vector2(6, 12), "Note", Color8(0, 0, 0), 11, "ui")
 		for i in lines.size():
-			_text(Vector2(r.position.x + 12, r.position.y + 17 + i * 13), lines[i], toast_col)
+			_text(Vector2(r.position.x + 10, r.position.y + 30 + i * 14), lines[i], Color8(0, 0, 0), 11, "ui")
 	_draw_card()
 
 
@@ -210,37 +265,59 @@ func _draw_card() -> void:
 	if card_t <= 0.0:
 		return
 	var a := clampf(card_t / 0.6, 0.0, 1.0)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, a))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, a * 0.72))
+	var panel := Rect2(120, 160, 400, 140)
+	draw_rect(panel, FACE)
+	draw_rect(panel, Color8(0, 0, 0), false)
+	draw_rect(Rect2(panel.position + Vector2(3, 3), Vector2(panel.size.x - 6, 22)), NAVY)
 	var f := WinTheme.font("ui_bold")
-	var w := f.get_string_size(card_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
-	draw_string(f, Vector2(320 - w / 2, 210), card_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 0.9, 0.45, a))
+	draw_string(f, Vector2(132, 179), "MERIDIAN BUSINESS SYSTEMS", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, a))
+	var w := f.get_string_size(card_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+	draw_string(f, Vector2(320 - w / 2, 230), card_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(0, 0, 0.5, a))
 	var c := "9:00 AM"
-	var cw := f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	draw_string(f, Vector2(320 - cw / 2, 248), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.8, 0.85, 1.0, a))
+	var cw := f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	draw_string(f, Vector2(320 - cw / 2, 258), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0, 0, 0, a))
 	var sw := WinTheme.font("ui").get_string_size(card_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	draw_string(WinTheme.font("ui"), Vector2(320 - sw / 2, 282), card_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 0.75, 0.8, a))
+	draw_string(WinTheme.font("ui"), Vector2(320 - sw / 2, 280), card_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.2, 0.2, 0.25, a))
 
 
 func _eye(c: Vector2, amount: float) -> void:
-	var col := Color(1, 1, 1).lerp(Color(1, 0.3, 0.2), clampf(amount, 0, 1))
+	var col := Color(0.1, 0.1, 0.15).lerp(Color(0.85, 0.15, 0.1), clampf(amount, 0, 1))
 	draw_rect(Rect2(c + Vector2(-9, -2), Vector2(18, 5)), col)
 	draw_rect(Rect2(c + Vector2(-6, -4), Vector2(12, 9)), col)
-	draw_rect(Rect2(c + Vector2(-2, -2), Vector2(5, 5)), Color(0.05, 0.05, 0.1))
+	draw_rect(Rect2(c + Vector2(-2, -2), Vector2(5, 5)), Color8(255, 255, 255))
 
 
 func _minimap(r: Rect2, show_boss: bool) -> void:
-	_panel(r, 0.75)
+	_chrome(r, "PAGER" if show_boss else "MAP", r.size.x - 4)
 	var w: OfficeWorld = office.world
 	var sx := (r.size.x - 10) / 40.0
-	var sz := (r.size.y - 10) / 25.0
+	var sz := (r.size.y - 24) / 25.0
 	var to_map := func(x: float, z: float) -> Vector2:
-		return r.position + Vector2(5 + (x + 18.5) * sx, 5 + (z + 12.5) * sz)
+		return r.position + Vector2(5 + (x + 18.5) * sx, 18 + (z + 12.5) * sz)
 	for seg in w.walls_2d:
-		draw_line(to_map.call(seg[0].x, seg[0].y), to_map.call(seg[1].x, seg[1].y), Color(0.6, 0.7, 0.9), 1.0)
+		draw_line(to_map.call(seg[0].x, seg[0].y), to_map.call(seg[1].x, seg[1].y), Color8(80, 80, 120), 1.0)
 	var pp: Vector3 = office.player.global_position
-	draw_rect(Rect2(to_map.call(pp.x, pp.z) - Vector2(2, 2), Vector2(4, 4)), Color(0.4, 1, 0.4))
+	draw_rect(Rect2(to_map.call(pp.x, pp.z) - Vector2(2, 2), Vector2(4, 4)), Color8(0, 160, 40))
 	if show_boss and office.boss and office.boss.visible:
 		var bp: Vector3 = office.boss.global_position
 		if int(_blink * 4) % 2 == 0:
-			draw_rect(Rect2(to_map.call(bp.x, bp.z) - Vector2(3, 3), Vector2(6, 6)), Color(1, 0.25, 0.2))
-	_text(r.position + Vector2(5, r.size.y - 4), "PAGER: K" if show_boss else "MAP", Color(0.5, 1, 0.6), 11, "ui")
+			draw_rect(Rect2(to_map.call(bp.x, bp.z) - Vector2(3, 3), Vector2(6, 6)), Color8(200, 30, 20))
+
+
+func _wrap(t: String, width: float) -> Array:
+	var f := WinTheme.font("ui")
+	var out: Array = []
+	var cur := ""
+	for word in t.split(" "):
+		var cand := word if cur == "" else cur + " " + word
+		if f.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > width and cur != "":
+			out.append(cur)
+			cur = word
+		else:
+			cur = cand
+	if cur != "":
+		out.append(cur)
+	if out.is_empty():
+		out.append("")
+	return out.slice(0, 2)

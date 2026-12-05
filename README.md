@@ -1,8 +1,10 @@
 # SEGFAULT '96
 
-A PS1-style (1996) comedy about an overworked developer in a 90s office. Walk the floor
-collecting power-ups and hints, dodge your boss Mr. Kowalski, then sit at your CRT and fix
-the bug in a fake 90s desktop before the 5:00 PM deadline.
+A PS1-style (1996) comedy about an overworked developer in a 90s office.
+
+**The loop, in one line:** walk the floor for a hint → sit at your CRT → fix the bug →
+don't get caught by Mr. Kowalski before 5:00 PM. Everything else (coffee, smokes, career
+skills, the Thursday ERP gag) is optional seasoning, not required reading.
 
 **One work week, Monday to Friday, 9 to 5.** Each workday is one bug (Mon off-by-one, Tue null
 pointer, Wed Y2K, Thu memory leak, Fri race condition), with the boss getting harder as the week
@@ -48,27 +50,15 @@ F10 step, Enter/double-click to edit, F7 compile, then Submit.
 1. 9:00 AM. A coworker calls with the bug ticket (also in your Inbox). The in-game clock runs
    to the 5:00 PM deadline: about 15 real minutes on Normal (Options > Workday length: Short ~9,
    Normal ~15, Relaxed ~22). Penalties move the clock forward.
-2. Roam the office: talk to Linda (boss intel), Gary (real hints), Priya (help that may backfire),
-   Frank (war stories plus hints), and the vending machine. Grab power-ups.
-3. Sit at your desk and debug: run, step, watch variables, edit, and compile. Wrong fixes cost
-   20 s and show an "illegal operation" dialog. Each day has three tickets: when you submit one,
-   the next arrives in BugTrack and your Inbox. Press Q (Circle) or the taskbar's Stand Up button
-   to leave your desk at any time.
-   Each day also has its own drama (`data/days.json`): intercom announcements, emails, light
-   flickers, the fax printing by itself, gossip, and the boss's scheduled meetings in the conference
-   room (your window to slip out). Earl the janitor wanders the office and seems to know more than
-   anyone else.
-4. Avoid Mr. Kowalski. He has a vision cone that cubicle walls block, and he hears running and
-   coughing. A "?" and a low sting warn you while his suspicion builds. Hide spots: under empty
-   desks, behind plants, in the supply closet, and in the bathroom stall.
-   **Manager patience** (HUD meter, tiers Calm > Irritated > Furious > Final Warning) replaces
-   instant failure. Getting caught, bad builds and missed desk-phone calls cost patience; a
-   green build, clean bonus fixes, answering his emails, dodges, and simply working at your desk
-   win it back. When caught you get one line to defend yourself (an apology, a buzzword gamble,
-   or claiming a fix, which only works if you actually made one). Furious makes him faster and
-   reddens the screen edges; Final Warning brings an HR email. Patience at zero is the
-   Performance Review (BSOD). Every catch still costs 20 s and adds an "Impossible Task" email.
-5. Submit for a graded report card (time, wrong builds, hacks, bonus bugs, strikes, dodges).
+2. Roam if you want a hint: Gary is reliable, Linda knows the boss's schedule, others are hit-or-miss.
+   The HUD objective line tells you what matters right now.
+3. Sit at your desk and debug in BugTrack: Run, fix the bad line, Compile, Submit. Wrong fixes cost
+   20 s. Each day has a few tickets in a row; stand up anytime with Q / Circle.
+4. Stay off Mr. Kowalski's radar. Cubicle walls block his vision cone; running and coughing don't.
+   Hide under desks, behind plants, in the closet or the stall. His **patience** meter only shows
+   when he's annoyed (Calm is silent). Caught → defend yourself once; empty patience → Performance
+   Review (BSOD).
+5. Submit for a graded report card.
 
 **Difficulty ramp** (per-day `boss` block in `data/levels/levelN.json`, N = 1 Monday .. 5 Friday): shorter deadlines,
 faster patrols with wider vision cones, more frequent elevator trips and interruptions, bigger
@@ -84,12 +74,9 @@ Speed Reader, Pattern Recognition, Thick Skin, Quiet Sneakers and Tool Upgrades 
 (Spoilers: `data/mystery.json`. Fragments, a hidden skill branch bought with Cipher points, and a
 true ending on Friday.)
 
-**Vices.** The break room machine pours you a coffee and fills your desk mug (3 cups). At the CRT,
-press C (R1) or the taskbar's Sip button: faster runs, steps and compiles for 20 s, then the jitters
-(your cursor shakes; five cups in a day and they last longer). The patio pack holds five cigarettes,
-and you can only light up at the patio ashtray. Each one in a back-to-back chain stacks Nicotine Focus
-(up to 75 s) but costs more Lungs (-20, -26, -32...). From the third in a row you get a coughing fit
-the whole floor can hear. Low Lungs mean less stamina and coughing whenever you run.
+**Vices (optional).** Coffee at the desk (C / R1) is a clean speed boost for the first couple of
+cups; overdo it (3+) and you get the jitters. Cigarettes are patio-only: flat lungs cost, 40 s of
+Nicotine Focus. Chain three and you'll cough loud enough for the boss. Lungs recover between smokes.
 
 **The ERP hack** (Thursday onward, Career Level 5 "Lead Developer"). The MERIDIAN ERP/3 terminal in
 the server closet runs the 1971 payroll ledger. Run "micro-transaction" batches into a retirement
