@@ -6,8 +6,9 @@ extends Node
 ## full-screen when seated).
 
 const WORLD_RES := Vector2i(320, 240)
-const INDOOR_FOG := [Color(0.16, 0.17, 0.2), 8.0, 22.0]
-const OUTDOOR_FOG := [Color(0.62, 0.68, 0.74), 9.0, 34.0]
+# Slightly brighter indoor fog so the office reads clearly at 320x240.
+const INDOOR_FOG := [Color(0.34, 0.34, 0.36), 12.0, 30.0]
+const OUTDOOR_FOG := [Color(0.66, 0.72, 0.78), 10.0, 36.0]
 const VOICE := {"linda": 1.1, "gary": 0.85, "priya": 1.35, "frank": 0.72, "boss": 0.6, "vending": 1.7, "dev": 1.0}
 
 var world_vp: SubViewport
@@ -233,6 +234,24 @@ func _build_world() -> void:
 		world.add_child(lbl)
 		n.bubble = lbl
 		bark_cooldown[id] = rng.randf_range(2, 8)
+		if dialog_data.get("npcs", {}).has(id):
+			var tag := Label3D.new()
+			tag.font = WinTheme.font("ui_bold")
+			tag.font_size = 32
+			tag.pixel_size = 0.005
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			tag.outline_size = 8
+			tag.modulate = Color(1.0, 0.95, 0.65)
+			tag.text = dialog_data.npcs[id].get("name", id)
+			tag.position = Vector3(0, 1.9, 0)
+			tag.no_depth_test = true
+			tag.visible = false
+			var host: Node3D = n.node if n.node else world
+			if n.node == null:
+				tag.position = n.pos + Vector3(0, 1.9, 0)
+			host.add_child(tag)
+			n.name_tag = tag
 	if world.npc_bodies.has("linda"):
 		# Linda hammers her clicky keyboard all day (positional ambience)
 		typist = AudioStreamPlayer3D.new()
@@ -316,6 +335,22 @@ func hint_level() -> int:
 	if nicotine_active():
 		lvl += 1
 	return lvl
+
+
+## One-line coach for the HUD. Keeps the day focused on: hints → desk → fix → submit.
+func objective() -> String:
+	if state == "crt":
+		if build_green:
+			return "Submit the fix"
+		return "Run · fix · Compile · Submit"
+	if bugs_fixed >= bugs_total:
+		return "Day done — clock out before 5"
+	if not _sat_once:
+		if npc_hints <= 0:
+			return "Ask a coworker, then sit (E)"
+		return "Sit at your desk (E)"
+	var n := bugs_fixed + 1
+	return "Fix bug %d of %d before 5 PM" % [mini(n, bugs_total), bugs_total]
 
 
 func nicotine_active() -> bool:
@@ -409,6 +444,7 @@ func _process(delta: float) -> void:
 		cam.h_offset = 0
 		cam.v_offset = 0
 	_find_focus()
+	_tick_name_tags()
 	if player.is_hidden():
 		_hide_t += delta
 	Audio.set_tension(boss.detection if boss.visible else 0.0,
@@ -421,13 +457,17 @@ func _tick_effects(delta: float) -> void:
 		effects[k] -= delta
 		if effects[k] <= 0.0:
 			effects.erase(k)
-			if k == "coffee":
-				effects["jitters"] = 10.0 if cups < 5 else 22.0
-				hud.popup("Caffeine crash: JITTERS", Color(0.9, 0.5, 0.3))
+			# First few cups are clean. Overdo it and the jitters show up.
+			if k == "coffee" and cups >= 3:
+				effects["jitters"] = 8.0 if cups < 5 else 18.0
+				hud.popup("Too much coffee: JITTERS", Color(0.9, 0.5, 0.3))
+	# Lungs recover between smokes so they aren't a second health bar to babysit.
+	if player.lungs < 100.0 and _clock - _last_smoke_end > 10.0 and not nicotine_active():
+		player.lungs = minf(100.0, player.lungs + 1.4 * delta)
 	if not ashtray_it.is_empty():
 		var n := int(items.cigarettes)
 		ashtray_it.enabled = n > 0
-		ashtray_it.label = ("Light another one (%d left)" if _clock - _last_smoke_end < 25.0 else "Light a cigarette (%d left)") % n
+		ashtray_it.label = ("Light another (%d left)" if _clock - _last_smoke_end < 25.0 else "Smoke (%d left)") % n
 	player.speed_mult = 1.35 if effects.has("coffee") else (0.85 if effects.has("jitters") else 1.0)
 
 
@@ -494,6 +534,24 @@ func _tick_typist(delta: float) -> void:
 	else:
 		_type_burst = rng.randi_range(6, 26)
 		_type_t = rng.randf_range(0.8, 3.5)
+
+
+func _tick_name_tags() -> void:
+	if state != "office":
+		for id in world.npc_bodies:
+			var tag: Label3D = world.npc_bodies[id].get("name_tag")
+			if tag:
+				tag.visible = false
+		return
+	var here: Vector3 = player.global_position
+	for id in world.npc_bodies:
+		var n: Dictionary = world.npc_bodies[id]
+		var tag: Label3D = n.get("name_tag")
+		if tag == null:
+			continue
+		var at: Vector3 = n.node.global_position if n.node else n.pos
+		var talking: bool = n.bubble and str(n.bubble.text) != ""
+		tag.visible = not talking and here.distance_to(at) < 5.5
 
 
 func _tick_barks(delta: float) -> void:
@@ -786,9 +844,7 @@ func _take_pack(p: Pickup) -> void:
 	light_up()
 
 
-## Smoke one (patio only: the ashtray is the only place you can light up). Back-to-back
-## cigarettes stack Nicotine Focus, but each one in a chain costs more Lungs, and from the
-## third in a row you get a coughing fit loud enough to carry indoors.
+## Patio-only smoke. Flat lungs cost; focus refreshes to 40s. Chain 3+ still coughs (comedy + noise).
 func light_up() -> void:
 	if int(items.cigarettes) <= 0 or player.state != "walk":
 		return
@@ -817,13 +873,12 @@ func _smoke() -> void:
 		att.queue_free()
 	get_tree().create_timer(3.0).timeout.connect(smoke.queue_free)
 	smokes += 1
-	var cost := 20.0 + 6.0 * (chain - 1)
+	# Flat cost keeps the vice readable: smoke = focus buff + a stamina hit, not a spreadsheet.
+	var cost := 20.0
 	player.lungs = maxf(10.0, player.lungs - cost)
 	player.stamina = minf(player.stamina, player.max_stamina())
-	var focus := minf(float(effects.get("nicotine", 0.0)) + 30.0, 75.0)
-	effects["nicotine"] = focus
+	effects["nicotine"] = 40.0
 	if chain >= 3:
-		# coughing fit: you're stuck hacking your lungs up, and the whole floor hears it
 		Audio.sfx("cough", 0.0, 0.85)
 		player.noise_radius = 14.0
 		player.coughed.emit()
@@ -834,16 +889,12 @@ func _smoke() -> void:
 		await get_tree().create_timer(0.6).timeout
 	if player.state == "smoke":
 		player.state = "walk"
-	var head := "NICOTINE FOCUS (%d s): clearer hints, faster debugging." % int(focus)
-	if chain >= 2:
-		head = "CHAIN SMOKING x%d. NICOTINE FOCUS (%d s)." % [chain, int(focus)]
-	var foot := "The Surgeon General is very disappointed in you."
+	var msg := "Nicotine Focus (40 s) — clearer hints. %d left." % int(items.cigarettes)
 	if chain >= 3:
-		foot = "COUGHING FIT. Everyone on the floor heard that. Your doctor would like a word."
+		msg = "Coughing fit! Boss can hear you. Focus 40 s, %d left." % int(items.cigarettes)
 	elif player.lungs <= 30.0:
-		foot = "Your lungs sound like the fax machine."
-	hud.toast("%s\nCOST: Lungs -%d (now %d%%: less stamina, you cough when you run). %d left in the pack.\n%s" % [
-		head, int(cost), int(player.lungs), int(items.cigarettes), foot], 5.5, Color(1, 0.85, 0.6))
+		msg = "Focus 40 s, but your lungs are shot (%d%%). %d left." % [int(player.lungs), int(items.cigarettes)]
+	hud.toast(msg, 3.5, Color(1, 0.85, 0.6))
 	_refresh_ide()
 
 
@@ -890,13 +941,12 @@ func _drink(p: Pickup) -> void:
 	items.coffee = MUG_MAX
 	if player.state == "smoke":
 		player.state = "walk"
-	hud.popup("COFFEE RUSH (15 s), then jitters", Color(0.9, 0.7, 0.4))
-	hud.toast("You top up your mug: %d cups to sip at your desk (%s)." % [MUG_MAX, Controls.key_name("sip")], 3.5,
+	hud.popup("COFFEE RUSH (15 s)", Color(0.9, 0.7, 0.4))
+	hud.toast("Mug refilled (%d sips). Press %s at your desk to drink." % [MUG_MAX, Controls.key_name("sip")], 3.0,
 		Color(0.95, 0.8, 0.55))
 
 
-## A sip from the mug on your desk while you work: faster runs, steps and compiles for a while,
-## then the jitters (your cursor shakes). Too many cups in one day and the jitters get worse.
+## Sip at the desk: faster runs/steps/compiles. Clean boost until cup 3+, then a short crash.
 func sip_coffee() -> bool:
 	if state != "crt" or desktop.is_busy():
 		return false
@@ -910,7 +960,9 @@ func sip_coffee() -> bool:
 	effects["coffee"] = 20.0
 	effects.erase("jitters")
 	if cups >= 5:
-		hud.popup("Cup #%d today. Your heart is doing a drum solo." % cups, Color(1, 0.55, 0.4))
+		hud.popup("Cup #%d. Maybe water next time.", Color(1, 0.55, 0.4))
+	elif cups >= 3:
+		hud.popup("COFFEE RUSH (20 s) — getting shaky", Color(0.9, 0.7, 0.4))
 	else:
 		hud.popup("COFFEE RUSH: faster debugging (20 s)", Color(0.9, 0.7, 0.4))
 	return true

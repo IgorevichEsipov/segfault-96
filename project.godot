@@ -79,11 +79,11 @@ ps1_light_dir={
 }
 ps1_light_color={
 "type": "color",
-"value": Color(0.35, 0.34, 0.3, 1)
+"value": Color(0.5, 0.47, 0.4, 1)
 }
 ps1_ambient={
 "type": "color",
-"value": Color(0.72, 0.72, 0.76, 1)
+"value": Color(0.86, 0.84, 0.8, 1)
 }
 ps1_time={
 "type": "float",

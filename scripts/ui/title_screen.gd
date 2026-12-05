@@ -169,7 +169,7 @@ func _show_desktop() -> void:
 	var clock := WinTheme.label("9:00 AM")
 	clock.position = Vector2(586, 8)
 	tb.add_child(clock)
-	var hint := WinTheme.label("Arrows/D-pad + Enter/Cross, or the mouse. A PS1-style comedy. Smoking is bad for you; the game knows.", "ui", Color8(200, 230, 230))
+	var hint := WinTheme.label("Walk the floor. Fix the bug. Don't get caught.  Arrows/D-pad + Enter/Cross, or the mouse.", "ui", Color8(200, 230, 230))
 	hint.position = Vector2(12, 430)
 	desktop_root.add_child(hint)
 	if Game.args.has("open_options"):
