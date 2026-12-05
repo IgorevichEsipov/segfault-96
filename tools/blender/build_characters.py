@@ -19,7 +19,7 @@ from human_body import body, CAST  # noqa: E402
 import human_body as HB  # noqa: E402
 
 # these cast members use the PS1 office pack models (tools/blender/import_ps1_pack.py)
-PACK_CHARACTERS = {"boss", "linda", "gary"}
+PACK_CHARACTERS = {"boss", "linda", "gary", "dev", "priya", "frank"}   # all built pack-style now
 
 
 # --------------------------------------------------------------------------- rig + anim

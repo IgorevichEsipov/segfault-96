@@ -107,6 +107,13 @@ def rig_character(key):
     for o in meshes.values():
         o.data.transform(o.matrix_world)
         o.matrix_world = Matrix.Identity(4)
+    rig_and_export(key, label, meshes)
+
+
+def rig_and_export(key, label, meshes):
+    """Bind segmented pack-style parts (<label>_Head, _Torso, _Arm_L, _Leg_R, _Hand_L, _Shoe_R, extras) to the
+    game skeleton, bake the animation set and export assets/models/char_<key>.glb.
+    Also used by build_pack_cast.py for the cast members built in the pack's style."""
     part = lambda n: meshes.get("%s_%s" % (label, n))  # noqa: E731
     torso = part("Torso")
     tz = levels([p.z for p in world_verts(torso)])
