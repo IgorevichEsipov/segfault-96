@@ -94,6 +94,13 @@ var bonus_rewarded := 0
 # progression + hidden side quest
 var mystery: Mystery
 var kit: HeroKit
+var day_events: DayEvents
+var greeted := {}             # coworkers who've said hello today
+var _thought_t := 75.0         # next chance of a (self-aware) inner thought
+var _thought_lbl: Label3D
+var god_mode_used := false
+const GOLDEN_DUCKS := [Vector3(-15.3, 0.12, 11.3), Vector3(-1.5, 0.12, -11.5), Vector3(22.9, 0.12, -2.3),
+	Vector3(-15.5, 0.12, -11.5), Vector3(15.5, 0.12, 11.5)]
 var extra_mail: Array = []
 var anomaly_xp := 0
 # several tickets (bugs) per day, one after another
@@ -115,7 +122,9 @@ func _ready() -> void:
 	rng.randomize()
 	level = Game.load_level_data(level_index)
 	dialog_data = Game.load_json("res://data/dialog.json")
-	time_total = float(level.get("time_limit", 900)) * Game.WORKDAY_SPEED[clampi(int(Game.settings.get("workday", 1)), 0, 2)] * Hero.time_mult()
+	_merge_banter()
+	time_total = float(level.get("time_limit", 900)) * Game.WORKDAY_SPEED[clampi(int(Game.settings.get("workday", 1)), 0, 2)] * Hero.time_mult() \
+		+ Run.time_bonus()
 	time_left = time_total
 	tickets = [level] + level.get("extra_tickets", [])
 	bugs_total = 0
@@ -140,6 +149,16 @@ func _ready() -> void:
 	add_child(kit)
 	kit.setup(self)
 	_apply_clock_in()
+	# this week's morning perks
+	items.floppy += Run.floppy_extra()
+	items.duck += Run.duck_extra()
+	if Run.has("gossip"):
+		effects["intel"] = 30.0
+	# today's random office event, and a golden duck hidden somewhere
+	day_events = DayEvents.new()
+	add_child(day_events)
+	day_events.setup(self, level_index)
+	_spawn_golden_duck()
 	mystery = Mystery.new()
 	add_child(mystery)
 	mystery.setup(self, level_index)
@@ -336,7 +355,7 @@ func _set_fog(f: Array) -> void:
 
 # ------------------------------------------------------------------ queries used by the IDE / HUD
 func hint_level() -> int:
-	var lvl := 1 + int(Game.save.books) + bonus_hints + npc_hints + (1 if Progress.rank("pattern") >= 1 else 0) + Hero.hint_bonus() + kit.hint_delta()
+	var lvl := 1 + int(Game.save.books) + bonus_hints + npc_hints + (1 if Progress.rank("pattern") >= 1 else 0) + Hero.hint_bonus() + kit.hint_delta() + Run.hint_bonus()
 	if nicotine_active():
 		lvl += 1
 	return lvl
@@ -475,7 +494,8 @@ func _tick_effects(delta: float) -> void:
 		var n := int(items.cigarettes)
 		ashtray_it.enabled = n > 0
 		ashtray_it.label = ("Light another (%d left)" if _clock - _last_smoke_end < 25.0 else "Smoke (%d left)") % n
-	player.speed_mult = (1.35 if effects.has("coffee") else (0.85 if effects.has("jitters") else 1.0)) * kit.walk_mult()
+	player.speed_mult = (1.35 if effects.has("coffee") else (0.85 if effects.has("jitters") else 1.0)) * kit.walk_mult() * Run.walk_mult()
+	_tick_thoughts(delta)
 
 
 func _tick_tricks(delta: float) -> void:
@@ -571,9 +591,14 @@ func _tick_barks(delta: float) -> void:
 				and rng.randf() < 0.01:
 			var barks: Array = dialog_data.npcs[id].barks
 			var today: Array = day_data.get("barks", {}).get(id, [])
-			if today.size() > 0 and rng.randf() < 0.6:
+			if today.size() > 0 and rng.randf() < 0.45:
 				barks = today      # today's gossip first
-			n.bubble.text = barks[rng.randi() % barks.size()]
+			var line: String = barks[rng.randi() % barks.size()]
+			if Banter.roll(rng):   # replays on hard: someone notices it's ALWAYS 1996
+				var sim := Banter.sim_npc(id, rng)
+				if sim.size() > 0:
+					line = str(sim[0])
+			n.bubble.text = Hero.text(line)
 			bark_cooldown[id] = 0.0
 			if id == "vending":
 				Audio.sfx("vend_beep", -8.0)
@@ -682,6 +707,12 @@ func _on_caught() -> void:
 		return
 	catches += 1
 	Audio.sfx("caught")
+	Run.on_caught()
+	Game.save.week_catches = int(Game.save.get("week_catches", 0)) + 1
+	Achievements.bump("caught")
+	if headphones_stealth() == false and effects.has("headphones"):
+		Achievements.unlock("brad_sings")
+	_catch_flash()
 	if player.is_hidden():
 		player.unhide()
 	if state == "crt":
@@ -706,9 +737,11 @@ func _on_caught() -> void:
 	var task: String = tasks[rng.randi() % tasks.size()]
 	impossible_tasks.append({"text": task, "done": false})
 	apply_penalty(20.0, "Caught!")
-	var cost := float(boss_cfg.get("catch_cost", 20)) * float(kit.weakness.get("patience_loss", 1.0))
+	var cost := float(boss_cfg.get("catch_cost", 20)) * float(kit.weakness.get("patience_loss", 1.0)) * day_events.catch_cost_mult()
 	var lost := change_patience(-cost, "")
 	var lines := rant.duplicate()
+	if Banter.roll(rng):            # replays on hard: even he has his doubts
+		lines = Banter.sim_boss(rng) + lines
 	lines.append("NEW TASK: \"%s\". It's in your Inbox. Reply before you submit ANYTHING." % task)
 	await say_lines("boss", lines, false)
 	if patience > 0.0:
@@ -739,7 +772,7 @@ func _recovery_talk(lost: float) -> void:
 			reply = rc.honest.reply
 			change_patience(lost * clampf(0.4 + Hero.charisma_odds(), 0.15, 0.7), "Apology accepted")
 		"signature":
-			var odds := clampf(float(sig.get("odds", 0.5)) + Hero.charisma_odds() * 0.5, 0.05, 0.95)
+			var odds := clampf(float(sig.get("odds", 0.5)) + Hero.charisma_odds() * 0.5 + Run.talk_odds(), 0.05, 0.95)
 			var win := rng.randf() < odds
 			if sig.get("needs_fix", false) and not (build_green or bugs_fixed > 0):
 				win = false
@@ -868,6 +901,8 @@ func light_up() -> void:
 	items.cigarettes = int(items.cigarettes) - 1
 	chain = chain + 1 if _clock - _last_smoke_end < 25.0 else 1
 	max_chain = maxi(max_chain, chain)
+	if chain >= 3:
+		Achievements.unlock("chain3")
 	await _smoke()
 	kit.satisfy("smoke")
 	_last_smoke_end = _clock
@@ -956,12 +991,12 @@ func _drink(p: Pickup) -> void:
 	effects["coffee"] = 15.0
 	effects.erase("jitters")
 	cups += 1
-	items.coffee = MUG_MAX
+	items.coffee = MUG_MAX + Run.mug_extra()
 	kit.satisfy("coffee")
 	if player.state == "smoke":
 		player.state = "walk"
 	hud.popup("COFFEE RUSH (15 s)", Color(0.9, 0.7, 0.4))
-	hud.toast("Mug refilled (%d sips). Press %s at your desk to drink." % [MUG_MAX, Controls.key_name("sip")], 3.0,
+	hud.toast("Mug refilled (%d sips). Press %s at your desk to drink." % [MUG_MAX + Run.mug_extra(), Controls.key_name("sip")], 3.0,
 		Color(0.95, 0.8, 0.55))
 
 
@@ -991,6 +1026,8 @@ func sip_coffee() -> bool:
 ## Headphones on: the developer's own walkman track (audio/walkman), and a NOW PLAYING note.
 func put_on_headphones() -> void:
 	var wm: Dictionary = Hero.info().get("walkman", {})
+	if not wm.is_empty():
+		Achievements.collect("tracks_heard", str(wm.track), 5, "walkman_all")
 	if wm.is_empty() or not Audio.walkman_on(str(wm.track)):
 		hud.popup("Headphones: boss notices you less (20 s)", Color(1, 0.7, 0.3))
 		return
@@ -1126,7 +1163,15 @@ func talk(id: String) -> void:
 		if id != "linda":
 			cm.face_instant(player.global_position - cm.position)
 			cm.play("Talk")
-	await _run_node(id, "start")
+	# a hello for whoever you are (once a day), and on hard replays, the odd crack in reality
+	if not greeted.has(id) and Banter.greet(id) != "":
+		greeted[id] = true
+		await say(id, Banter.greet(id))
+	if Banter.roll(rng):
+		for l in Banter.sim_npc(id, rng):
+			await say(id, l)
+	if state == "dialog":
+		await _run_node(id, "start")
 	dialog_box.close()
 	if id != "vending" and state == "dialog":
 		kit.satisfy("talk")                     # Brad's vice: a good chat
@@ -1223,7 +1268,7 @@ func _apply_fx(id: String, fx: Dictionary) -> void:
 			hud.popup("Hint unlocked! (Hint LV %d)" % hint_level(), Color(0.5, 0.9, 1))
 			_refresh_ide()
 	if fx.has("intel"):
-		effects["intel"] = float(fx.intel) * (1.5 if Hero.npc_bonus() else 1.0) * kit.npc_help()
+		effects["intel"] = float(fx.intel) * (1.5 if Hero.npc_bonus() else 1.0) * kit.npc_help() * day_events.intel_mult()
 		var nxt := int(boss.elevator_timer)
 		hud.toast("BOSS INTEL: he's on your minimap for %d s.\nNext elevator trip in about %d s." % [int(fx.intel), nxt], 4.0, Color(0.6, 0.85, 1))
 	if fx.has("item"):
@@ -1300,6 +1345,96 @@ func exit_crt() -> void:
 	_update_zone(true)
 
 
+# ------------------------------------------------------------------ variety, juice, collectibles
+## data/banter.json: more barks per coworker, more boss chats and rants.
+func _merge_banter() -> void:
+	var bd := Banter.data()
+	for id in bd.barks:
+		if dialog_data.npcs.has(id):
+			dialog_data.npcs[id].barks = dialog_data.npcs[id].barks + bd.barks[id]
+	dialog_data.boss.chats = dialog_data.boss.chats + bd.boss_chats
+	dialog_data.boss.rants = dialog_data.boss.rants + bd.boss_rants
+
+
+## One golden rubber duck per day, tucked into a corner. Find all five.
+func _spawn_golden_duck() -> void:
+	var i := (level_index - 1) % GOLDEN_DUCKS.size()
+	if Run.mode() != "week" or str(i) in Achievements.stats().get("ducks", []):
+		return
+	var pk := Pickup.new().setup("golden_duck", GOLDEN_DUCKS[i])
+	world.add_child(pk)
+	PS1.set_param(pk.mats, "tint", Color(1.0, 0.82, 0.25))
+	var pick: Pickup = pk
+	pk.interact = add_interactable(pk.position, 1.0, "Pick up the GOLDEN rubber duck", func():
+		items.duck += 1
+		Audio.sfx("quack", 0.0, 1.3)
+		Achievements.unlock("duck1")
+		Achievements.collect("ducks", str(i), GOLDEN_DUCKS.size(), "duck_all")
+		hud.popup("GOLDEN DUCK! (%d of %d)" % [Achievements.stats().ducks.size(), GOLDEN_DUCKS.size()], Color(1, 0.85, 0.3))
+		pick.take(), "pickup")
+
+
+## Caught: a red flash and a jolt.
+func _catch_flash() -> void:
+	shake = 1.2
+	post_mat.set_shader_parameter("fade_color", Color(0.7, 0.0, 0.0))
+	post_mat.set_shader_parameter("fade", 0.45)
+	var tw := create_tween()
+	tw.tween_method(func(v): post_mat.set_shader_parameter("fade", v), 0.45, 0.0, 0.6)
+	tw.tween_callback(func(): post_mat.set_shader_parameter("fade_color", Color(0, 0, 0)))
+
+
+## Inner thoughts over your head: on replays at harder difficulties, the odd self-aware one.
+func _tick_thoughts(delta: float) -> void:
+	if state != "office" or Banter.sim_chance() <= 0.0:
+		return
+	_thought_t -= delta
+	if _thought_t > 0.0:
+		return
+	_thought_t = rng.randf_range(45.0, 80.0)
+	if rng.randf() > Banter.sim_chance() * 2.5:
+		return
+	var txt := Banter.sim_thought(rng)
+	if txt == "":
+		return
+	if _thought_lbl == null:
+		_thought_lbl = Label3D.new()
+		_thought_lbl.font = WinTheme.font("ui")
+		_thought_lbl.font_size = 11
+		_thought_lbl.pixel_size = 0.011
+		_thought_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_thought_lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_thought_lbl.outline_size = 4
+		_thought_lbl.width = 240
+		_thought_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_thought_lbl.no_depth_test = true
+		_thought_lbl.modulate = Color(0.75, 0.85, 1.0)
+		_thought_lbl.position = Vector3(0, 2.25, 0)
+		player.add_child(_thought_lbl)
+	_thought_lbl.text = "(%s)" % txt
+	get_tree().create_timer(5.0).timeout.connect(func():
+		if is_instance_valid(_thought_lbl):
+			_thought_lbl.text = "")
+
+
+func _day_achievements(stats: Dictionary) -> void:
+	if Hero.id() != "dameon":
+		Achievements.collect("heroes_done", Hero.id(), 4, "all_heroes")
+	if str(Game.save.get("difficulty", "")) == "deathmarch":
+		Achievements.unlock("deathmarch")
+	if cups >= 5:
+		Achievements.unlock("coffee5")
+	match Run.mode():
+		"quick":
+			Achievements.unlock("quick_shift")
+		"daily":
+			Achievements.unlock("daily")
+	if level_index > Game.LEVEL_COUNT_PLAYABLE:
+		Achievements.bump("overtime_days")
+	if Game.save.get("retirement", 0.0) >= 50000.0:
+		Achievements.unlock("retire")
+
+
 # ------------------------------------------------------------------ endings
 func level_submit(stats: Dictionary) -> void:
 	if state == "over":
@@ -1307,6 +1442,10 @@ func level_submit(stats: Dictionary) -> void:
 	for k in day_stats:
 		day_stats[k] = int(day_stats[k]) + int(stats.get(k, 0))
 	fixed_before += 1 + int(stats.get("bonus", 0))
+	var st := Run.on_ticket_closed()
+	Achievements.unlock("first_fix")
+	if st >= 2:
+		hud.popup("STREAK x%d!  (score and XP x%.1f)" % [st, Run.multiplier()], Color(1, 0.85, 0.3))
 	if ticket_index < tickets.size() - 1:
 		_next_ticket()
 		return
@@ -1334,9 +1473,19 @@ func level_submit(stats: Dictionary) -> void:
 	var xp := {"Bugs fixed": 60 * level_index * tickets.size(), "Bonus bugs": 40 * int(stats.bonus),
 		"No hacks": 30 if int(stats.hacks) == 0 else 0, "Time to spare": int(60.0 * time_left / time_total),
 		"Manager patience": int(patience / 4.0)}
+	if level_index > Game.LEVEL_COUNT_PLAYABLE or Run.mode() != "week":
+		xp["Bugs fixed"] = 60 * mini(level_index, 5) * tickets.size()
 	var total := 0
 	for k in xp:
 		total += int(xp[k])
+	if Run.streak() >= 2:                     # the no-catch streak multiplies the day's XP
+		xp["Streak x%.1f" % Run.multiplier()] = int(total * (Run.multiplier() - 1.0))
+		total = int(total * Run.multiplier())
+	stats.streak = Run.streak()
+	stats.multiplier = Run.multiplier()
+	stats.mode = Run.mode()
+	stats.hero = Hero.id()
+	_day_achievements(stats)
 	stats.xp = xp
 	stats.xp_total = total
 	stats.anomaly_xp = anomaly_xp
@@ -1353,7 +1502,15 @@ func level_submit(stats: Dictionary) -> void:
 func _apply_clock_in() -> void:
 	var r := Game.clock_in_result
 	Game.clock_in_result = ""
+	if r == "perfect":
+		Achievements.unlock("perfect_punch")
 	if r == "late":
+		Achievements.bump("late")
+	if r == "late" and Run.late_free():
+		get_tree().create_timer(7.5).timeout.connect(func():
+			if is_inside_tree() and state != "over":
+				hud.popup("Late, but you have a Doctor's Note.", Color(0.8, 0.9, 1)))
+	elif r == "late":
 		patience = 90.0
 		get_tree().create_timer(7.5).timeout.connect(func():
 			if is_inside_tree() and state != "over":
@@ -1373,6 +1530,11 @@ func _game_over(reason: String) -> void:
 	if state == "over":
 		return
 	print("[level] game over: ", reason)
+	Achievements.unlock("fired")
+	if reason == "audit":
+		Achievements.unlock("fired_audit")
+	if god_mode_used:
+		Achievements.unlock("god_mode_fired")
 	state = "over"
 	desktop.active = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1433,7 +1595,7 @@ func _tick_patience(delta: float) -> void:
 	post_mat.set_shader_parameter("vignette", Color(0.6, 0.0, 0.0, vs))
 	# quietly working at your desk slowly earns his trust back
 	if state == "crt" and patience < 100.0:
-		var regen := float(boss_cfg.get("regen", 0.35)) * (1.5 if Progress.rank("thick") >= 2 else 1.0) * Hero.patience_regen() * kit.regen_mult()
+		var regen := float(boss_cfg.get("regen", 0.35)) * (1.5 if Progress.rank("thick") >= 2 else 1.0) * Hero.patience_regen() * kit.regen_mult() * day_events.regen_mult()
 		patience = minf(100.0, patience + regen * delta)
 		_update_tier()
 

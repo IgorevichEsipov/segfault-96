@@ -1,0 +1,21 @@
+{
+  "_comment": "Morning perks: every workday you draft one of three. They stack for the rest of the week (or run). 'unlock' = achievement id needed before it can show up. Effects live in scripts/run.gd.",
+  "perks": [
+    {"id": "ergo_chair", "name": "Ergonomic Chair", "desc": "Your back finally stopped hurting. Walk 12% faster.", "icon": "computer"},
+    {"id": "noise_cancel", "name": "Squeaky-Shoe Insoles", "desc": "Footsteps 25% quieter.", "icon": "info"},
+    {"id": "gossip", "name": "Office Gossip", "desc": "Every morning the boss's route shows on your pager for 30 seconds.", "icon": "mail"},
+    {"id": "thermos", "name": "Personal Thermos", "desc": "Your mug holds 2 extra cups of coffee.", "icon": "coffee"},
+    {"id": "second_monitor", "name": "Second Monitor", "desc": "Stepping and compiling 15% faster.", "icon": "computer"},
+    {"id": "sticky_notes", "name": "Sticky Notes", "desc": "+1 hint level on every ticket.", "icon": "page"},
+    {"id": "thick_skin", "name": "Emotional Support Plant", "desc": "Patience losses -15%.", "icon": "info"},
+    {"id": "extra_charge", "name": "Double Espresso", "desc": "+1 use of your special ability every day.", "icon": "coffee"},
+    {"id": "floppy_box", "name": "Box of Floppies", "desc": "Start every day with 2 extra floppy disks.", "icon": "disk"},
+    {"id": "rubber_duck", "name": "Desk Duck", "desc": "Start every day with a rubber duck.", "icon": "bug"},
+    {"id": "cool_vice", "name": "Self-Control Tape", "desc": "Your vice cravings build 30% slower.", "icon": "warn"},
+    {"id": "late_pass", "name": "Doctor's Note", "desc": "Being late to clock in doesn't cost patience.", "icon": "page"},
+    {"id": "streak_bonus", "name": "Motivational Poster", "desc": "Streak multiplier grows twice as fast.", "icon": "ide"},
+    {"id": "deadline_ext", "name": "Daylight Saving Error", "desc": "Every day gets 45 extra seconds.", "icon": "info", "unlock": "first_week"},
+    {"id": "smooth_talker", "name": "Toastmasters Certificate", "desc": "Talk-backs land 15% more often.", "icon": "mail", "unlock": "s_rank"},
+    {"id": "ghost", "name": "Beige Cardigan", "desc": "You blend into the cubicles: the boss notices you 15% slower.", "icon": "info", "unlock": "no_catch_week"}
+  ]
+}

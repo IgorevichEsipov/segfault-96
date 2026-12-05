@@ -7,6 +7,8 @@ var rating := "C"
 var score := 0
 
 const REVIEWS := {
+	"S": ["S RANK. Flawless, invisible, on time. HR has opened an investigation into how.",
+		"Perfect day. Mr. Kowalski looked for something to yell about and found nothing. He went home early, shaken."],
 	"A+": ["Employee of the Month! Your photo will hang next to the fax machine, where everyone will ignore it.",
 		"Flawless. Management is suspicious. Please be slightly worse so we don't have to pay you more."],
 	"A": ["Excellent work. You have been rewarded with more work.",
@@ -29,7 +31,7 @@ func setup(s: Dictionary) -> void:
 	score = int(round(tf * 45.0 + clean * 20.0 + (25.0 if int(s.hacks) == 0 else 8.0)
 		- 8.0 * int(s.compile_fails) - 6.0 * int(s.catches) + 3.0 * int(s.dodges) + 10.0 * float(s.get("patience", 100.0)) / 100.0))
 	score = clampi(score, 0, 100)
-	rating = "A+" if score >= 90 else ("A" if score >= 80 else ("B" if score >= 68 else ("C" if score >= 55 else ("D" if score >= 40 else "F"))))
+	rating = "S" if (score >= 95 and int(s.catches) == 0) else "A+" if score >= 90 else ("A" if score >= 80 else ("B" if score >= 68 else ("C" if score >= 55 else ("D" if score >= 40 else "F"))))
 
 
 func _ready() -> void:
@@ -60,6 +62,7 @@ func _ready() -> void:
 		["Bonus bugs fixed (cleanliness)", "%d / %d" % [int(stats.bonus), int(stats.bonus_total)]],
 		["Times caught by Mr. Kowalski", str(stats.catches)],
 		["Manager patience left", "%d%%" % int(stats.get("patience", 100))],
+		["No-catch streak", "%d   (score and XP x%.1f)" % [int(stats.get("streak", 0)), float(stats.get("multiplier", 1.0))]],
 		["Successful dodges", str(stats.dodges)],
 		["Cigarettes / coffee", "%d smoked (longest chain %d), %d cups   Lungs %d%%" % [int(stats.get("smokes", 0)),
 			int(stats.get("max_chain", 0)), int(stats.get("cups", 0)), lungs]],
@@ -113,14 +116,21 @@ func _ready() -> void:
 	rl.position = Vector2(10, y + 16)
 	rl.size = Vector2(c.size.x - 20, 64)
 	c.add_child(rl)
-	var last: bool = int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE
+	var last: bool = int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE and Run.mode() == "week"
 	var next_label: String = ("On to " + Game.day_name(int(stats.level) + 1)) if not last else "Clock out"
 	var btns := [[next_label, _next], ["Career...", _career], ["Redo day", _retry], ["Title", _title]]
+	match Run.mode():
+		"quick":
+			btns = [["Another shift", func(): Game.main.clock_in(1)], ["Career...", _career], ["Title", _title]]
+		"daily":
+			btns = [["Career...", _career], ["Title", _title]]
+	if Run.permadeath():
+		btns = btns.filter(func(b): return b[0] != "Redo day")
 	for i in btns.size():
 		var bb := Button.new()
 		bb.text = btns[i][0]
 		bb.size = Vector2(100, 23)
-		bb.position = Vector2(c.size.x - 4 * 108 + i * 108, c.size.y - 28)
+		bb.position = Vector2(c.size.x - btns.size() * 108 + i * 108, c.size.y - 28)
 		var fn: Callable = btns[i][1]
 		bb.pressed.connect(func(): Audio.sfx("click"); fn.call())
 		c.add_child(bb)
@@ -129,7 +139,7 @@ func _ready() -> void:
 
 
 func _next() -> void:
-	if int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE:
+	if int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE and Run.mode() == "week":
 		Game.main.show_demo_end()
 	else:
 		Game.main.clock_in(int(stats.level) + 1)

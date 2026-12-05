@@ -4,6 +4,7 @@ extends Control
 ## clock in. Locked developers show as silhouettes with how to unlock them; ??? is a future slot.
 
 var sel := "dev"
+var mode := "week"        # week | quick | daily
 var diff := "developer"
 var tiles := {}
 var big: TextureRect
@@ -24,7 +25,9 @@ func _ready() -> void:
 	dim.color = Color(0, 0, 0, 0.35)
 	dim.size = size
 	add_child(dim)
-	var w := WinWindow.new("New Week - Who's clocking in?", Rect2(14, 12, 612, 456), "computer")
+	var titles := {"week": "New Week - Who's clocking in?", "quick": "Quick Shift - one bug, five minutes",
+		"daily": "Daily Standup - today's puzzle, same for everyone"}
+	var w := WinWindow.new(str(titles.get(mode, titles.week)), Rect2(14, 12, 612, 456), "computer")
 	w.set_closable(false)
 	add_child(w)
 	var c := w.content
@@ -199,11 +202,7 @@ func _start() -> void:
 		Audio.sfx("error")
 		return
 	Audio.sfx("click")
-	Game.wipe_progress()
-	Game.save.hero = sel
-	Game.save.difficulty = diff
-	Game.save_game()
-	Game.main.clock_in(1)
+	Game.main.new_run(mode, sel, diff)
 
 
 ## Four stats as 5-pip bars, drawn in the desktop's style.

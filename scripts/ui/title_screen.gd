@@ -127,7 +127,7 @@ func _show_desktop() -> void:
 	bg.size = size
 	desktop_root.add_child(bg)
 	# title window
-	var w := WinWindow.new("SEGFAULT '96", Rect2(110, 70, 420, 250), "ide")
+	var w := WinWindow.new("SEGFAULT '96", Rect2(110, 30, 420, 340), "ide")
 	w.set_closable(false)
 	desktop_root.add_child(w)
 	var logo := TitleLogo.new()
@@ -136,12 +136,15 @@ func _show_desktop() -> void:
 	w.content.add_child(logo)
 	var vb := VBoxContainer.new()
 	vb.position = Vector2(130, 122)
-	vb.size = Vector2(150, 90)
+	vb.size = Vector2(150, 180)
 	vb.add_theme_constant_override("separation", 3)
 	w.content.add_child(vb)
 	menu_buttons = []
 	var cont := "Continue (%s)" % Game.day_name(clampi(int(Game.save.unlocked), 1, Game.LEVEL_COUNT_PLAYABLE))
-	for d in [["New Week", _new_game], [cont, _continue], ["Options...", _options], ["Quit", _quit]]:
+	if Run.mode() == "overtime":
+		cont = "Continue (Overtime %d)" % (int(Game.save.unlocked) - Game.LEVEL_COUNT_PLAYABLE)
+	for d in [["New Week", _new_game], [cont, _continue], ["Quick Shift", _quick], ["Daily Standup", _daily],
+			["Achievements...", _achievements], ["Options...", _options], ["Quit", _quit]]:
 		var b := Button.new()
 		b.text = d[0]
 		b.custom_minimum_size = Vector2(150, 22)
@@ -180,6 +183,8 @@ func _show_desktop() -> void:
 		_options()
 	if Game.args.has("open_new_week"):
 		_open_new_week()
+	if Game.args.has("open_achievements"):
+		_achievements()
 
 
 func _toggle_start() -> void:
@@ -190,15 +195,15 @@ func _toggle_start() -> void:
 		return
 	start_menu = Panel.new()
 	start_menu.add_theme_stylebox_override("panel", WinTheme.box("window"))
-	start_menu.size = Vector2(170, 116)
-	start_menu.position = Vector2(2, 452 - 116)
+	start_menu.size = Vector2(170, 8 + 7 * 27)
+	start_menu.position = Vector2(2, 452 - (8 + 7 * 27))
 	var banner := ColorRect.new()
 	banner.color = WinTheme.SHADOW
 	banner.position = Vector2(3, 3)
-	banner.size = Vector2(20, 110)
+	banner.size = Vector2(20, 2 + 7 * 27)
 	start_menu.add_child(banner)
-	var items := [["computer", "New Week", _new_game], ["ide", "Continue", _continue],
-		["info", "Options...", _options], ["warn", "Quit", _quit]]
+	var items := [["computer", "New Week", _new_game], ["ide", "Continue", _continue], ["bug", "Quick Shift", _quick],
+		["page", "Daily Standup", _daily], ["star", "Achievements", _achievements], ["info", "Options...", _options], ["warn", "Quit", _quit]]
 	for i in items.size():
 		var b := Button.new()
 		b.text = items[i][1]
@@ -243,11 +248,29 @@ func _new_game() -> void:
 
 
 ## Character select + difficulty; progress is only reset once you actually clock in.
-func _open_new_week() -> void:
-	desktop_root.add_child(NewWeekWindow.new())
+func _open_new_week(mode := "week") -> void:
+	var w := NewWeekWindow.new()
+	w.mode = mode
+	desktop_root.add_child(w)
+
+
+func _quick() -> void:
+	_open_new_week("quick")
+
+
+func _daily() -> void:
+	_open_new_week("daily")
+
+
+func _achievements() -> void:
+	desktop_root.add_child(AchievementsWindow.new())
 
 
 func _continue() -> void:
+	if Run.mode() == "overtime":
+		Game.main.clock_in(maxi(int(Game.save.unlocked), Game.LEVEL_COUNT_PLAYABLE + 1))
+		return
+	Game.save.mode = "week"
 	Game.main.clock_in(clampi(int(Game.save.unlocked), 1, Game.LEVEL_COUNT_PLAYABLE))
 
 

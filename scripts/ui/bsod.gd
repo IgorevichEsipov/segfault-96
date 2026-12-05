@@ -101,9 +101,14 @@ func _compose() -> void:
 		lines.append(l)
 	lines.append("")
 	var opts: Array = _pick("opts", OPTIONS)
-	lines.append(opts[0] % day)
-	lines.append(opts[1])
-	lines.append(opts[2])
+	if Run.permadeath():
+		lines.append("*  %s: your week is over. Your perks have been reclaimed by HR." % Hero.difficulty().name)
+		lines.append("*  Press any key to go home and think about what you did.")
+		lines.append("*  (Achievements and unlocks are yours to keep.)")
+	else:
+		lines.append(opts[0] % day)
+		lines.append(opts[1])
+		lines.append(opts[2])
 	lines.append("")
 	lines.append("Error code: %s (%s)" % [_pick("code", CODES), "PATIENCE_EXHAUSTED" if reason == "review" else ("EMBEZZLEMENT_DETECTED" if reason == "audit" else "DEADLINE_MISSED")])
 
@@ -117,7 +122,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if t < 1.0 or not _is_real_press(event):
 		return
 	get_viewport().set_input_as_handled()
-	if event is InputEventKey and event.keycode == KEY_T:
+	if Run.permadeath():                 # Crunch Time / Death March: the week is over
+		Game.save.unlocked = 1
+		Game.save.perks = []
+		Game.save.streak = 0
+		Game.save.mode = "week"
+		Game.save_game()
+		Game.main.show_title()
+	elif event is InputEventKey and event.keycode == KEY_T:
 		Game.main.show_title()
 	else:
 		Game.main.start_level(Game.level_index)

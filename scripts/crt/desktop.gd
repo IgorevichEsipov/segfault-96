@@ -174,7 +174,7 @@ func _toggle_start() -> void:
 	start_menu.add_theme_stylebox_override("panel", WinTheme.box("window"))
 	var items := [["ide", "BugTrack Studio", "ide"], ["mail", "Inbox", "mail"], ["bug", "Bug Sweeper", "sweeper"],
 		["computer", "Screen Saver", "screensaver"], ["", "", ""], ["info", "Help", "help"],
-		["warn", "Stand Up...", "standup"]]
+		["star", "Achievements", "awards"], ["warn", "Stand Up...", "standup"]]
 	var hgt := 8 + items.size() * 26
 	start_menu.size = Vector2(170, hgt)
 	start_menu.position = Vector2(2, H - TASKBAR_H - hgt + 2)
@@ -276,6 +276,8 @@ func open_app(id: String) -> WinWindow:
 			var na := NotesApp.new()
 			na.size = w.content.size
 			w.content.add_child(na)
+		"awards":
+			w = AchievementsWindow.new()
 		"trash":
 			msgbox("Trash", "The Trash contains:\n\n  RESUME_FINAL_v7.DOC\n  RESUME_FINAL_v8_REALLYFINAL.DOC\n  kowalski_impression.wav\n\nBetter keep those.", "info")
 			return null

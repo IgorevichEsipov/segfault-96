@@ -25,9 +25,9 @@ func setup(o: Node) -> void:
 	ability = inf.get("ability", {})
 	weakness = inf.get("weakness", {})
 	vice = inf.get("vice", {})
-	charges = int(ability.get("charges", 0))
+	charges = int(ability.get("charges", 0)) + Run.charges_extra()
 	# the craving clock scales with the length of the day (workday option, difficulty)
-	fill_secs = float(vice.get("minutes", 4.0)) * 60.0 * float(office.time_total) / 900.0
+	fill_secs = float(vice.get("minutes", 4.0)) * 60.0 * float(office.time_total) / 900.0 * Run.craving_mult()
 	craving = 35.0      # you walk in wanting it a little already
 
 
@@ -79,6 +79,7 @@ func use() -> bool:
 			Audio.sfx("crt_on", -6.0)
 			_say("DEEP FOCUS: the office fades away. Everything runs 3x faster.", Color(0.6, 0.9, 1))
 		"kill_switch":
+			Achievements.unlock("kill_switch")
 			office.effects["blackout"] = 15.0
 			b.detection = 0.0
 			b.immunity = maxf(b.immunity, 15.0)
@@ -92,6 +93,7 @@ func use() -> bool:
 			Audio.sfx("blip")
 			_say("WATER COOLER MOMENT: the boss is telling Brad about his golf game. 15 seconds.", Color(0.6, 1, 0.7))
 		"god_mode":
+			office.god_mode_used = true
 			var ide: IDEApp = office.desktop.ide()
 			for bug in ide.bugs:
 				if bug.get("main", false) and bug.fixes.size() > 0:
@@ -115,6 +117,7 @@ func satisfy(kind: String) -> void:
 	craving = 0.0
 	office.effects.erase("withdrawal")
 	office.effects["satisfied"] = REWARD_SECS
+	Achievements.collect("vices_fed", str(vice.id), 5, "all_vices")
 	if vice.id == "schmoozing":
 		office.change_patience(6.0, "Networking")
 	office.hud.popup(("%s: withdrawal over" if was_withdrawal else "%s: satisfied") % vice.name, Color(0.6, 1, 0.6))
@@ -131,8 +134,8 @@ func satisfied() -> bool:
 func _process(delta: float) -> void:
 	if office == null:
 		return
-	Hero.runtime_noise = noise_mult()
-	Hero.runtime_detect = detect_mult()
+	Hero.runtime_noise = noise_mult() * Run.noise_mult()
+	Hero.runtime_detect = detect_mult() * Run.detect_mult() * (office.day_events.detect_mult() if office.day_events else 1.0)
 	if office.state in ["over", "transition"] or vice.is_empty():
 		return
 	# the blackout fades back in
@@ -156,6 +159,7 @@ func _process(delta: float) -> void:
 		office.hud.popup("Craving: %s" % vice.name, Color(1, 0.85, 0.5))
 	if craving >= 100.0 and not in_withdrawal():
 		office.effects["withdrawal"] = 99999.0
+		Achievements.unlock("withdrawal")
 		Audio.sfx("suspicion", -8.0, 0.8)
 		office.hud.toast("WITHDRAWAL: %s\n%s" % [vice.name, vice.get("withdrawal", "")], 4.5, Color(1, 0.6, 0.45))
 	# Dameon, hangry: loud outbursts the boss can hear

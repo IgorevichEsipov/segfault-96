@@ -199,7 +199,9 @@ func _reset_run() -> void:
 ## The developer's live modifiers: Deep Focus, withdrawal, sugar rush (HeroKit).
 func _kit_mult() -> float:
 	var o := _o()
-	return o.kit.step_mult() if (o and o.get("kit")) else 1.0
+	if not (o and o.get("kit")):
+		return 1.0
+	return o.kit.step_mult() * Run.step_mult() * (o.day_events.ide_slow() if o.day_events else 1.0)
 
 
 func _step_interval() -> float:
@@ -490,6 +492,9 @@ func _compile_done() -> void:
 
 
 func _after_build(main_ok: bool) -> void:
+	if main_ok and not main_fixed:          # juice: the build just went green
+		FxLayers.confetti(desktop.overlay_layer, "BUILD SUCCESSFUL!", ["0 errors, 0 warnings, 1 miracle",
+			"Compiled on the first try. Suspicious.", "It works. Do not touch it.", "Ship it before it changes its mind."][randi() % 4])
 	main_fixed = main_ok
 	trace = level.fixed_trace if main_ok else level.trace
 	_reset_run()

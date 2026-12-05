@@ -28,6 +28,8 @@ var state_t := 0.0
 var elevator_timer := 12.0
 var immunity := 0.0
 var hold_secs := 0.0
+var steps: AudioStreamPlayer3D
+var _step_from := Vector3.ZERO
 var last_seen := Vector3.ZERO
 var sees_player := false
 var meeting_t := 0.0
@@ -81,6 +83,15 @@ func _ready() -> void:
 	bubble.position.y = 2.15
 	bubble.modulate = Color(1, 0.9, 0.2)
 	add_child(bubble)
+	# his footsteps, positional: you hear him coming before you see him
+	steps = AudioStreamPlayer3D.new()
+	steps.stream = load("res://audio/sfx/step.ogg")
+	steps.bus = "SFX"
+	steps.unit_size = 3.0
+	steps.max_distance = 16.0
+	steps.volume_db = -2.0
+	steps.position = Vector3(0, 0.1, 0)
+	add_child(steps)
 	visible = false
 	global_position = Vector3(0, -50, 0)
 
@@ -93,7 +104,7 @@ func view_range() -> float:
 
 
 func hear_mult() -> float:
-	return 0.5 if office.headphones_stealth() else 1.0
+	return (0.5 if office.headphones_stealth() else 1.0) * (office.day_events.hear_mult() if office.day_events else 1.0)
 
 
 func forward() -> Vector3:
@@ -164,6 +175,10 @@ func _physics_process(delta: float) -> void:
 	if not visible and state != "offstage":
 		return
 	state_t += delta
+	if visible and steps and global_position.distance_to(_step_from) > (0.75 if state == "chase" else 0.62):
+		_step_from = global_position
+		steps.pitch_scale = randf_range(0.8, 0.95)     # heavier than yours
+		steps.play()
 	match state:
 		"offstage":
 			elevator_timer -= delta
