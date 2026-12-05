@@ -154,7 +154,7 @@ static func _m3(o: Office) -> void:
 	await shot(o, "m3_screensaver")
 	o.desktop.screensaver.queue_free()
 	o.desktop.screensaver = null
-	ide._submit()
+	o.desktop.ide()._submit()   # fresh lookup: the window may have been reopened since
 	await Game.get_tree().create_timer(3.0).timeout
 	check(Game.main.screen == o and o.ticket_index == 1 and o.state == "crt", "submitting closes ticket 1; ticket 2 arrives")
 	await Game.screenshot("m3_next_ticket")

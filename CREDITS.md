@@ -6,8 +6,8 @@ Everything in this game was made for it, procedurally, with no third-party asset
 
 | Asset | How it was made | Source |
 |---|---|---|
-| 3D models (office, 40 props, 6 rigged characters, animations) | Blender Python scripts | `tools/blender/*.py`, `tools/blender/human_body.py` |
-| Character texture atlases (clothes, skin, faces) | painted procedurally, ambient occlusion baked in Blender (Cycles) | `tools/blender/human_body.py` |
+| 3D models (office, 40 props, 6 rigged characters, animations) | Blender Python scripts | `tools/blender/*.py` |
+| Character texture atlases (clothes, skin, faces) | painted procedurally in the pack's atlas layout | `tools/blender/build_pack_cast.py`, `tools/blender/ps1_office_pack/` |
 | Textures (carpet, ceiling, walls, poster, vending front...) | procedural, generated in Python | `tools/blender/make_textures.py` |
 | Dialog portraits | Blender EEVEE renders of our own models | `tools/blender/render_portraits.py` |
 | Pixel fonts (UI, bold, mono) | hand-designed 5x7 glyphs | `tools/font/make_font.py` |
