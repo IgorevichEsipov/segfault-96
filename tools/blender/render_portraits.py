@@ -7,14 +7,15 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ps1kit as K  # noqa: E402
 
-BG = {"dev": (0.2, 0.35, 0.45), "boss": (0.55, 0.15, 0.12), "linda": (0.4, 0.25, 0.45),
+BG = {"steve": (0.25, 0.3, 0.5), "dev": (0.2, 0.35, 0.45), "boss": (0.55, 0.15, 0.12), "linda": (0.4, 0.25, 0.45),
       "gary": (0.12, 0.3, 0.18), "priya": (0.55, 0.45, 0.15), "frank": (0.3, 0.3, 0.33)}
-HEAD_H = {"dev": 1.62, "boss": 1.72, "linda": 1.58, "gary": 1.62, "priya": 1.51, "frank": 1.59}
+HEAD_H = {"dev": 1.62, "boss": 1.65, "linda": 1.60, "gary": 1.67, "priya": 1.51, "frank": 1.59, "steve": 1.63}
 OUT = os.path.join(K.ROOT, "assets", "portraits")
 
 
 def spec_name(key):
-    return {"dev": "Dev", "boss": "Boss", "linda": "Linda", "gary": "Gary", "priya": "Priya", "frank": "Frank"}[key]
+    return {"dev": "Dev", "boss": "Boss", "linda": "Linda", "gary": "Gary", "priya": "Priya", "frank": "Frank",
+            "steve": "Steve"}[key]
 
 
 def render(key):
@@ -26,7 +27,7 @@ def render(key):
             o.data.pose_position = "REST"   # importer leaves the last action applied
             if o.animation_data:
                 o.animation_data.action = None
-        elif o.type == "MESH" and not o.name.lower().startswith(key[:3]) and o.name != spec_name(key):
+        elif o.type == "MESH" and o.name.startswith("Icosphere"):
             o.hide_render = True             # bone-shape helper meshes from the importer
     # EEVEE with node materials: vertex colour x (face texture), so painted faces show up
     engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
@@ -101,5 +102,5 @@ def render(key):
 
 
 if __name__ == "__main__":
-    for k in ["dev", "boss", "linda", "gary", "priya", "frank"]:
+    for k in ["dev", "boss", "linda", "gary", "priya", "frank", "steve"]:
         render(k)

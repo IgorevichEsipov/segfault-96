@@ -20,6 +20,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _anims(o)
 		"cast":
 			await _cast(o)
+		"pack":
+			await _pack(o)
 		"m8":
 			await _m8(o)
 		"sit":
@@ -554,16 +556,40 @@ static func _m8(o: Office) -> void:
 	await Game.screenshot("m8_flicker")
 
 
+## The PS1 office pack in place: props on the walls, Steve at the water cooler.
+static func _pack(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	o.cam_override = true
+	o.player.visible = false
+	for v in [["pack_break", Vector3(14.6, 2.2, -3.0), Vector3(10.8, 1.2, -10.8)],
+			["pack_farm_north", Vector3(2.0, 2.0, -1.0), Vector3(3.5, 1.4, -7.0)],
+			["pack_lobby", Vector3(-9.0, 2.0, 5.0), Vector3(-12.5, 1.3, 11.0)],
+			["pack_conference", Vector3(4.5, 2.0, -7.6), Vector3(5.0, 1.2, -11.8)]]:
+		o.cam.global_position = v[1]
+		o.cam.look_at(v[2])
+		await wait(o, 0.5)
+		await Game.screenshot(v[0])
+	check(o.world.npc_bodies.has("steve") and o.world.npc_bodies.steve.node != null, "Steve is in the office")
+	o.player.visible = true
+	o.cam_override = false
+	await teleport(o, Vector3(10.4, 0, -9.4), Vector3(-0.5, 0, -1))
+	o.talk("steve")
+	await wait(o, 0.6)
+	await Game.screenshot("pack_steve_talk")
+	await advance_dialog(o, 1)
+	check(o.items.floppy >= 1, "Steve hands over a trial disk")
+
+
 ## Line-up of the whole cast plus head close-ups (model / face-texture check).
 static func _cast(o: Office) -> void:
 	o.boss.elevator_timer = 999.0
 	o.cam_override = true
 	o.player.visible = false
-	var who := ["dev", "boss", "linda", "gary", "priya", "frank"]
+	var who := ["dev", "boss", "linda", "gary", "priya", "frank", "steve"]
 	var models := []
 	for i in who.size():
 		var cm := CharModel.new().setup("char_" + who[i])
-		cm.position = Vector3(-14.6 + i * 1.0, 0, 10.6)
+		cm.position = Vector3(-14.9 + i * 0.95, 0, 10.6)
 		o.world.add_child(cm)
 		cm.play("Idle", 1.0, 0.0)
 		cm.face_instant(Vector3(0, 0, -1))

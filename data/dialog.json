@@ -178,6 +178,37 @@
         "5": ["Two men reach for the same door at once, kid, and somebody loses a finger.", "Lock first, look second, unlock last. I wrote a program in 1971 that never learned that. It still hasn't."]
       }
     },
+    "steve": {
+      "name": "Steve", "title": "Sales",
+      "barks": [
+        "Synergy! ...I don't know what it means either. Works on clients though.",
+        "Ever tried the Internet? It's like a phone book that never ends.",
+        "I sold a fax machine to the fax machine company. True story. Mostly true.",
+        "My pager has been buzzing all week. I have been ignoring it all week.",
+        "Coffee's terrible. I've had six.",
+        "Kowalski asked me for a 'deliverable'. I gave him a fruit basket.",
+        "This water cooler is where the real business happens."
+      ],
+      "tree": {
+        "start": {"lines": ["@level"], "choices": [
+          {"text": "How was the vacation?", "next": "vac"},
+          {"text": "Got anything useful?", "next": "disk", "once": "steve_disk"},
+          {"text": "Seen the boss?", "next": "intel"},
+          {"text": "Gotta go.", "next": "bye"}
+        ]},
+        "vac": {"lines": ["Vacation? I was 'working from home'. My home has eighteen holes and a cart path.", "Don't tell Kowalski. He thinks I closed the Henderson account. I closed a sand trap."], "fx": {"rep": 1}},
+        "disk": {"lines": ["Here. Free trial disk from a magazine. Five hundred hours of online!", "Use it as a coaster. Or a backup. Your call, chief."], "fx": {"item": "floppy"}},
+        "intel": {"lines": ["Kowalski? Lurking by the elevator. He rides it up and down like it's a cardio machine.", "Advice from Sales: always carry a folder. Nobody stops a guy with a folder."], "fx": {"intel": 15}},
+        "bye": {"lines": ["Go get 'em, tiger. Whatever it is you do."]}
+      },
+      "level": {
+        "1": "Hey, it's the code guy! Steve. Sales. Back from 'vacation'. Did I miss anything? Don't answer.",
+        "2": "Fax machine's acting up? Not my department. I only use the phone. And the golf course.",
+        "3": "Y2K is going to be HUGE for Sales. I'm selling Millennium Readiness Kits. It's a box with a flashlight in it.",
+        "4": "My computer says 'out of memory'. I told it: join the club, buddy.",
+        "5": "Friday! You know what Sales does on Friday? Same thing as Monday through Thursday. Lunch."
+      }
+    },
     "vending": {
       "name": "Vending Machine", "title": "Break Room",
       "barks": [
