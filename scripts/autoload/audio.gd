@@ -1,7 +1,8 @@
 extends Node
 ## Audio manager. Two always-running music loops (lounge + tense, same melody) are
 ## cross-faded by boss proximity/detection; a low-pass on the Music bus makes the
-## "muffled" mix used at the CRT and inside the elevator. SFX use a small voice pool.
+## "muffled" mix used at the CRT and inside the elevator. Title screen uses a separate
+## atmospheric loop. SFX use a small voice pool.
 
 const MUSIC_DIR := "res://audio/music/"
 const SFX_DIR := "res://audio/sfx/"
@@ -12,6 +13,7 @@ var sfx_bus := 0
 var lowpass: AudioEffectLowPassFilter
 var normal_player: AudioStreamPlayer
 var tense_player: AudioStreamPlayer
+var title_player: AudioStreamPlayer
 var hum_player: AudioStreamPlayer
 var pool: Array[AudioStreamPlayer] = []
 var cache := {}
@@ -43,6 +45,7 @@ func _ready() -> void:
 	AudioServer.add_bus_effect(music_bus, lowpass)
 	normal_player = _music_player("lounge.ogg")
 	tense_player = _music_player("lounge_tense.ogg")
+	title_player = _music_player("title_theme.ogg")
 	hum_player = AudioStreamPlayer.new()
 	hum_player.stream = _load(SFX_DIR + "hum.ogg", true)
 	hum_player.bus = "SFX"
@@ -114,9 +117,12 @@ func stop_music() -> void:
 	normal_player.stop()
 	tense_player.stop()
 	hum_player.stop()
+	if title_player:
+		title_player.stop()
+		title_player.volume_db = -80.0
 
 
-## normal | muffled | off
+## normal | muffled | off | title
 func set_music_mode(m: String) -> void:
 	mode = m
 	if m == "muffled":
@@ -125,7 +131,22 @@ func set_music_mode(m: String) -> void:
 		_cutoff_target = 20000.0
 	if m == "off":
 		stop_music()
-	elif not _music_on:
+		return
+	if m == "title":
+		# Atmospheric menu bed — office lounge stays stopped.
+		_music_on = false
+		normal_player.stop()
+		tense_player.stop()
+		hum_player.stop()
+		if title_player and title_player.stream:
+			if not title_player.playing:
+				title_player.play()
+			title_player.volume_db = -5.0
+		return
+	if title_player and title_player.playing:
+		title_player.stop()
+		title_player.volume_db = -80.0
+	if not _music_on:
 		start_music()
 
 

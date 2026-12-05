@@ -38,6 +38,9 @@ func _ready() -> void:
 			game_over("review", "After careful consideration, management has decided to transition your role\ninto an exciting opportunity elsewhere.")
 		"demo_end":
 			show_demo_end()
+		"ending":
+			_force_ending_save(str(Game.args.get("ending", "bad")))
+			show_ending(str(Game.args.get("ending", "")))
 		"perkdraft":
 			_morning_perk(int(Game.args.get("level", "1")))
 		"clockin":
@@ -178,7 +181,33 @@ func game_over(reason: String, detail := "") -> void:
 	set_screen(b)
 
 
-func show_demo_end() -> void:
+## Friday clock-out: elevator finale, then the README end screen.
+func show_ending(forced := "") -> void:
+	var ee := EndingElevator.new()
+	ee.kind = forced if forced != "" else Ending.kind()
+	ee.finished.connect(func(): show_demo_end(ee.kind))
+	set_screen(ee)
+
+
+func _force_ending_save(k: String) -> void:
+	## Seed save flags so Ending.kind() / blurbs match a --start=ending smoke test.
+	match k:
+		"best":
+			Game.save.retirement = 25000.0
+			Game.save.basement_open = true
+		"nest_egg":
+			Game.save.retirement = 12000.0
+			Game.save.basement_open = false
+		"ceo":
+			Game.save.retirement = 0.0
+			Game.save.basement_open = true
+		_:
+			Game.save.retirement = 0.0
+			Game.save.basement_open = false
+
+
+func show_demo_end(ending_kind := "") -> void:
+	var ek: String = ending_kind if ending_kind != "" else Ending.kind()
 	var c := Control.new()
 	c.size = Vector2(640, 480)
 	c.theme = WinTheme.theme()
@@ -190,7 +219,8 @@ func show_demo_end() -> void:
 	w.set_closable(false)
 	c.add_child(w)
 	var road: Dictionary = Game.load_json("res://data/levels/roadmap.json")
-	var txt := "FRIDAY, 5:00 PM.\n\nYou survived the week: five deadlines, one Mr. Kowalski, and the year 2000 (early).\nThe weekend starts now. Do not check your pager.\n\nThanks for playing SEGFAULT '96!\n\nNext week (coming in the full version):\n"
+	var txt := "FRIDAY, 5:00 PM.\n\n%s\n\n%s\n\nThanks for playing SEGFAULT '96!\n\nNext week (coming in the full version):\n" % [
+		Ending.title(ek), Ending.blurb(ek)]
 	for l in road.levels:
 		if not l.playable:
 			txt += "  %s - %s: %s\n" % [Game.DAYS[(int(l.id) - 1) % 5], l.title, l.bug]
@@ -201,11 +231,12 @@ func show_demo_end() -> void:
 		txt = "NEW DEVELOPER UNLOCKED: %s\n(Pick him next time you start a New Week.)\n\n" % Hero.info(just_unlocked).name + txt
 		just_unlocked = ""
 	var fund := float(Game.save.get("retirement", 0.0))
-	if fund > 0.0:
+	if fund > 0.0 and ek in ["nest_egg", "best"]:
 		txt += "\n\nRETIREMENT FUND (ERP): $%s. %s" % [ErpTerminal.money(fund), retirement_verdict(fund)]
 	var m: Dictionary = Game.load_json("res://data/mystery.json")
-	if "f14" in Game.save.lore:
-		txt = str(m.finale) + "\n\n" + txt
+	if ek in ["ceo", "best"] or "f14" in Game.save.lore:
+		if m.has("finale"):
+			txt = str(m.finale) + "\n\n" + txt
 	elif Game.save.lore.size() > 0:
 		txt += "\n\nNOTES.TXT: %d of 15 fragments recovered. Something is still running in the server closet." % Game.save.lore.size()
 	var l := WinTheme.label(txt, "mono")

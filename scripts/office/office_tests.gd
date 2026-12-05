@@ -60,6 +60,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _heroes(o)
 		"gallery":
 			await _gallery(o)
+		"trailer":
+			await _trailer(o)
 		"loop":
 			await _loop(o)
 		_:
@@ -962,6 +964,165 @@ static func _audit(o: Office) -> void:
 	print("[test] done audit")
 	Game.get_tree().quit()
 
+## Smooth camera move for the trailer / gallery cinematics.
+static func cam_dolly(o: Office, from_pos: Vector3, from_look: Vector3, to_pos: Vector3, to_look: Vector3, secs: float) -> void:
+	o.cam_override = true
+	var t := 0.0
+	while t < secs:
+		var u := clampf(t / secs, 0.0, 1.0)
+		u = u * u * (3.0 - 2.0 * u)
+		o.cam.global_position = from_pos.lerp(to_pos, u)
+		o.cam.look_at(from_look.lerp(to_look, u), Vector3.UP)
+		await o.get_tree().process_frame
+		t += o.get_process_delta_time()
+
+
+## Atmospheric 90s teaser + montage for Steam (--write-movie). Mood only — no systems spoilers.
+## Cleaner lighting, letterbox captions, quick montage, title last. See marketing/TRAILER_NOTES_90s.md.
+static func _trailer(o: Office) -> void:
+	var cards := TrailerCards.new()
+	Game.main.add_child(cards)
+	var b := o.boss
+	b.elevator_timer = 999.0
+	b.immunity = 999.0
+	b.detection = 0.0
+	b.visible = true
+	b.state = "pause"
+	if o.hud:
+		o.hud.visible = false
+	# Cleaner trailer look: no CRT scanline veil, brighter fog so the office reads.
+	if Game.main and Game.main.scanlines:
+		Game.main.scanlines.visible = false
+	o._set_fog([Color(0.22, 0.23, 0.26), 9.0, 28.0])
+	Audio.set_music_mode("off")  # theme + VO mixed in post
+	# --- 1) establishing — brighter aisle dolly ---
+	await teleport(o, Vector3(-2.0, 0, 4.0), Vector3(1, 0, -0.2))
+	o.player.visible = false
+	b.visible = false
+	o.cam_override = true
+	# GTA-flavored satirical city cards (office edition)
+	cards.card("IN A CITY OF CUBICLES", 2.3, "nineteen ninety-six", Color8(255, 255, 255))
+	await cam_dolly(o,
+		Vector3(-4.8, 2.6, 8.2), Vector3(2.5, 1.0, 1.2),
+		Vector3(-1.2, 2.1, 5.8), Vector3(4.0, 1.05, 1.5), 4.0)
+	cards.clear()
+	cards.black(0.12)
+	await wait(o, 0.12)
+	# --- 2) CRT glow — typing silhouette ---
+	o.player.visible = true
+	var desk = o.world.player_desk
+	await teleport(o, desk.sit_pos, desk.sit_face)
+	o.player.sit_at(desk.sit_pos, desk.sit_face)
+	o.player.model.play("Type")
+	cards.card("ONE MAN. ONE BUILD.", 1.7, "", Color8(255, 255, 255))
+	await cam_dolly(o,
+		Vector3(1.6, 1.75, 7.0), Vector3(-0.5, 1.1, 5.2),
+		Vector3(0.7, 1.4, 5.95), Vector3(-0.75, 1.2, 5.3), 3.0)
+	cards.clear()
+	cards.black(0.1)
+	await wait(o, 0.1)
+	# --- 3) CODE MONTAGE — BugTrack flashes ---
+	cards.card("THE CODE NEVER SLEEPS", 1.4, "", Color8(255, 255, 255))
+	o.enter_crt()
+	await wait(o, 0.85)
+	cards.clear()
+	var ide = o.desktop.ide() if o.desktop else null
+	if ide:
+		ide._toggle_bp(6)
+		ide._action("run")
+		Audio.sfx("kb_enter")
+		await wait(o, 1.5)
+		ide.code.selected = 5
+		ide._open_editor()
+		await wait(o, 1.0)
+		for c in o.desktop.overlay_layer.get_children():
+			c.queue_free()
+		ide.working[4] = "for (i = 0; i < count; i++) {"
+		ide._compile()
+		Audio.sfx("success")
+		await wait(o, 0.95)
+		ide.code.breakpoints.clear()
+		ide._action("run")
+		await wait(o, 1.3)
+	else:
+		await wait(o, 3.0)
+	o.exit_crt()
+	await wait(o, 0.35)
+	cards.black(0.1)
+	await wait(o, 0.1)
+	# --- 4) the suit approaches ---
+	b.visible = true
+	b.global_position = Vector3(7.2, 0, 1.55)
+	b.model.face_instant(Vector3(-1, 0, 0))
+	b.model.play("Walk")
+	cards.card("AND THE BOSSES WANT BLOOD", 1.8, "(or at least a build)", Color8(255, 255, 255))
+	var t := 0.0
+	while t < 3.0:
+		var u := t / 3.0
+		b.global_position = Vector3(7.2 - u * 3.6, 0, 1.55)
+		o.cam.global_position = Vector3(-1.2, 1.95, 5.6)
+		o.cam.look_at(Vector3(3.8 - u * 1.2, 1.25, 1.55), Vector3.UP)
+		await o.get_tree().process_frame
+		t += o.get_process_delta_time()
+	cards.clear()
+	cards.black(0.1)
+	await wait(o, 0.1)
+	# --- 5) office life montage ---
+	o.player.state = "walk"
+	await teleport(o, Vector3(-9.2, 0, -6.4), Vector3(-1, 0, 0))
+	o.player.model.play("Idle")
+	b.visible = false
+	o.cam.global_position = Vector3(-6.2, 1.9, -4.5)
+	o.cam.look_at(Vector3(-10.5, 1.15, -7.2), Vector3.UP)
+	await wait(o, 1.0)
+	# patio smoke pan
+	await teleport(o, Vector3(20.0, 0, -8.6), Vector3(0, 0, -1))
+	o._set_fog([Color(0.45, 0.55, 0.65), 12.0, 40.0])
+	for p in o.world.get_children():
+		if p is Pickup and p.kind == "cigarette":
+			o.collect(p)
+			break
+	o.cam_override = true
+	cards.card("TAKE A BREAK.  THEY WON'T.", 1.6, "", Color8(255, 255, 255))
+	await cam_dolly(o,
+		Vector3(17.4, 1.65, -6.0), Vector3(20.2, 1.15, -9.0),
+		Vector3(18.6, 1.45, -6.8), Vector3(20.3, 1.25, -8.9), 2.5)
+	cards.clear()
+	await wait(o, 0.25)
+	# aisle pressure
+	o._set_fog([Color(0.22, 0.23, 0.26), 9.0, 28.0])
+	b.visible = true
+	await teleport(o, Vector3(0.2, 0, 2.4), Vector3(1, 0, 0))
+	o.player.model.play("Walk")
+	b.global_position = Vector3(5.2, 0, 1.5)
+	b.model.face_instant(Vector3(-1, 0, 0))
+	b.model.play("Walk")
+	o.cam.global_position = Vector3(-2.5, 2.3, 5.2)
+	o.cam.look_at(Vector3(2.2, 1.1, 1.8), Vector3.UP)
+	cards.card("CLOCK OUT... IF YOU CAN", 1.5, "", Color8(255, 255, 255))
+	t = 0.0
+	while t < 1.55:
+		var u2 := t / 1.55
+		b.global_position = Vector3(5.2 - u2 * 1.5, 0, 1.5)
+		o.player.global_position = Vector3(0.2 + u2 * 0.6, 0, 2.4)
+		await o.get_tree().process_frame
+		t += o.get_process_delta_time()
+	cards.clear()
+	# --- 6) title slam ---
+	cards.black(0.35)
+	await wait(o, 0.35)
+	cards.end_card()
+	Audio.sfx("ding")
+	await wait(o, 3.6)
+	cards.clear()
+	if o.hud:
+		o.hud.visible = true
+	if Game.main and Game.main.scanlines:
+		Game.main.scanlines.visible = bool(Game.settings.scanlines)
+	o.player.visible = true
+	print("[test] done trailer")
+
+
 ## Staged marketing shots (store page / socials): a fixed camera so both Dev and the boss are framed.
 static func _gallery(o: Office) -> void:
 	var b := o.boss
@@ -1000,6 +1161,53 @@ static func _gallery(o: Office) -> void:
 	o.cam.look_at(spot.pos + Vector3(0.1, 0.45, 0), Vector3.UP)
 	await wait(o, 0.3)
 	await Game.screenshot("gallery_hide")
+	# 3) hard at work — 3D sit at the CRT with the boss looming (no desktop overlay)
+	if o.player.state == "hide":
+		o._unhide()
+	o.cam_override = false
+	b.immunity = 999.0
+	b.detection = 0.0
+	b.global_position = Vector3(2.8, 0, 3.2)
+	b.model.face_instant(Vector3(-1, 0, -0.2))
+	b.model.play("Walk")
+	var desk = o.world.player_desk
+	await teleport(o, desk.sit_pos, desk.sit_face)
+	o.player.sit_at(desk.sit_pos, desk.sit_face)
+	o.player.model.play("Type")
+	o.cam_override = true
+	o.cam.global_position = Vector3(0.95, 1.55, 6.25)
+	o.cam.look_at(Vector3(-0.65, 1.1, 5.25), Vector3.UP)
+	await wait(o, 0.35)
+	await Game.screenshot("gallery_desk")
+	# 4) break room / water cooler
+	o.player.state = "walk"
+	o.cam_override = false
+	await teleport(o, Vector3(-9.2, 0, -6.8), Vector3(-1, 0, 0))
+	o.cam_override = true
+	o.cam.global_position = Vector3(-6.5, 2.0, -4.2)
+	o.cam.look_at(Vector3(-10.5, 1.0, -7.2), Vector3.UP)
+	await wait(o, 0.3)
+	await Game.screenshot("gallery_break_room")
+	# 5) basement year panel (staged — four clues unlocked)
+	o.cam_override = false
+	o.level_index = 4
+	Game.save.basement_clues = ["b_mail", "b_closet", "b_chang", "b_probe"]
+	Game.save.basement_open = false
+	await teleport(o, Vector3(-14.2, 0, 0.0), Vector3(-1, 0, 0))
+	o.basement._open_panel()
+	await wait(o, 0.5)
+	await Game.screenshot("gallery_basement_panel")
+	o.basement.cancel_panel()
+	# 6) coworker dialog frame
+	await teleport(o, Vector3(-10.4, 0, -7.6), Vector3(-1, 0, 0))
+	o.talk("gary")
+	await wait(o, 0.7)
+	await Game.screenshot("gallery_dialog")
+	if o.dialog_box != null and o.dialog_box.visible:
+		o.dialog_box.visible = false
+		o.dialog_box.waiting_choice = false
+	o.state = "office"
+	o.player.state = "walk"
 
 ## Playable developers + difficulty: run with --hero=<id> [--difficulty=<id>].
 static func _heroes(o: Office) -> void:

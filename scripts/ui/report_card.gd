@@ -140,7 +140,7 @@ func _ready() -> void:
 
 func _next() -> void:
 	if int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE and Run.mode() == "week":
-		Game.main.show_demo_end()
+		Game.main.show_ending()
 	else:
 		Game.main.clock_in(int(stats.level) + 1)
 
