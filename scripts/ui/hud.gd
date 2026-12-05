@@ -29,6 +29,7 @@ const EFFECT_INFO := {
 	"blackout": ["BLACKOUT", Color(0.3, 0.3, 0.5)],
 	"satisfied": ["SATISFIED", Color(0.1, 0.55, 0.2)],
 	"withdrawal": ["WITHDRAWAL", Color(0.75, 0.1, 0.1)],
+	"event": ["EVENT", Color(0.6, 0.4, 0.0)],
 }
 
 
@@ -117,7 +118,10 @@ func _draw() -> void:
 	var lines := _wrap(obj, 250.0)
 	var extra := 14.0 if lines.size() > 1 else 0.0
 	var panel_h := (48.0 if office.tier == "Calm" else 64.0) + extra
-	_chrome(Rect2(360, 8, 272, panel_h), "TODAY   %d/%d bugs" % [office.bugs_fixed, office.bugs_total], 268)
+	var head := "TODAY   %d/%d bugs" % [office.bugs_fixed, office.bugs_total]
+	if Run.streak() >= 2:
+		head += "   STREAK x%d" % Run.streak()
+	_chrome(Rect2(360, 8, 272, panel_h), head, 268)
 	var oy := 32.0
 	for line in lines:
 		_text(Vector2(366, oy), line, Color8(0, 100, 0) if office.build_green else Color8(0, 0, 80), 11, "ui")
@@ -151,6 +155,8 @@ func _draw() -> void:
 		for k in chips:
 			var info: Array = EFFECT_INFO[k]
 			var label: String = str(info[0]) if k == "withdrawal" else "%s %ds" % [info[0], int(ceil(office.effects[k]))]
+			if k == "event" and office.get("day_events"):
+				label = "%s %ds" % [office.day_events.current_name().to_upper(), int(ceil(office.effects[k]))]
 			var tw := WinTheme.font("ui").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
 			draw_rect(Rect2(x, y, tw, 16), FACE)
 			draw_rect(Rect2(x, y, tw, 16), Color8(0, 0, 0), false)

@@ -1,0 +1,145 @@
+{
+  "_comment": "Extra dialog so days don't repeat: more barks, coworkers greeting each developer their own way, more boss lines, and (on replays at Crunch Time / Death March) rare self-aware lines and thoughts. Simulation tiers: 0 = faint unease, 1 = questioning, 2 = nearly sure. scripts/banter.gd picks from these.",
+  "barks": {
+    "linda": [
+      "My horoscope said 'avoid men with clipboards.' He has three.",
+      "I balanced the books to the penny. Then somebody bought a stapler.",
+      "Kowalski asked for 'the numbers.' I gave him a phone book. He's still reading it.",
+      "Do NOT touch the thermostat. I have a system.",
+      "I keep a jar of mints for people I like. The jar is empty. It's always been empty.",
+      "There's a 9 in this spreadsheet that I've never trusted.",
+      "If you see my reading glasses, they're on my head. I know. Don't tell me."
+    ],
+    "gary": [
+      "I upgraded the server to 64 megs of RAM. I've never felt more alive.",
+      "Somebody installed a screensaver with fish. The fish are using 40% CPU.",
+      "The fax machine and the printer aren't speaking. Long story.",
+      "I labelled every cable in this building. Then they moved the building.",
+      "Did you know you can play Doom over the LAN? I definitely don't know that.",
+      "My password is my cat's name. My cat's name is a 14-character random string.",
+      "I've been on hold with tech support since Tuesday. The music's grown on me."
+    ],
+    "priya": [
+      "I made a web page! It has a guestbook! Nobody has signed it! Will you sign it?",
+      "I color-coded my floppies. Then I ran out of colors. Then I ran out of floppies.",
+      "Is it normal to name your printer? I named the printer. Its name is Gerald.",
+      "I've been practicing my firm handshake. Want to see? Too late, already did it.",
+      "My mom asked what I do here. I said 'synergy.' She's very proud.",
+      "I fixed a bug yesterday! Then I made two more. Net positive? Net negative?"
+    ],
+    "frank": [
+      "I wrote this payroll system on punch cards. In pencil. Uphill.",
+      "Mice. Windows. Icons. In my day the only icon was the boss's portrait.",
+      "This keyboard has 104 keys. I only trust 40 of them.",
+      "Y2K? Kid, I was there for Y1K. Okay, not really. But it felt like it.",
+      "Comments are for people who can't read assembly.",
+      "Coffee was a nickel. Debugging was free. Now it's the other way round."
+    ],
+    "steve": [
+      "Closed a deal on the golf course. Opened two more on the back nine.",
+      "My business card is embossed. Feel it. No, really, feel it.",
+      "I'm not on a break. I'm 'networking.' With the vending machine.",
+      "Sales tip: if you say 'synergy' with enough confidence, nobody asks what you mean.",
+      "Ever been to Atlantic City? Don't. Unless you're going. Then call me."
+    ],
+    "earl": [
+      "Mopped this floor four times today. Something keeps tracking in glitter.",
+      "Found a floppy behind the copier. Labelled 'DO NOT RUN'. So I didn't.",
+      "The vending machine owes me 35 cents. I'm a patient man.",
+      "Somebody microwaved fish again. I know who. I'm biding my time.",
+      "Lightbulbs in this place last about a week. Kind of like the interns."
+    ]
+  },
+  "greet": {
+    "linda":  {"dev": "Terry. Your hoodie is orange. I find that personally offensive.",
+               "chang": "Chang. Thank you for not making small talk. You're my favorite.",
+               "vlad": "...Vlad. Hello. I'll just... keep my purse over here.",
+               "brad": "Brad! Oh stop. No, keep going. Okay, stop.",
+               "dameon": "Dameon. Language. I mean it. Whatever you were about to say."},
+    "gary":   {"dev": "Terry. Did you reboot it? You didn't reboot it.",
+               "chang": "Chang! Finally, someone who speaks TCP/IP.",
+               "vlad": "Vlad. I didn't see you come in. I never see you come in.",
+               "brad": "Brad, I'm not joining the softball team. ...What position?",
+               "dameon": "Dameon. Please don't hack my server again. Or at least tell me how."},
+    "priya":  {"dev": "Terry! Love the hoodie! Is it vintage? It looks vintage!",
+               "chang": "Chang! Can I watch you code? I'll be quiet! I'm being quiet now!",
+               "vlad": "H-hi Vlad! You're very... tall. Today. You're tall today!",
+               "brad": "Brad!! Are you doing the karaoke thing Friday?? I'm doing the karaoke thing Friday!!",
+               "dameon": "Dameon! Is it true you wrote a compiler in a weekend?? Teach me!!"},
+    "frank":  {"dev": "Kid. Nice jacket. I had one like that. In 1971.",
+               "chang": "You. You read the manual. I can tell. Sit down, I like you.",
+               "vlad": "Vlad. You remind me of a guy I knew at Bell Labs. He's in prison now.",
+               "brad": "Brad. Stop smiling at me. I've seen that smile. It sold me a timeshare.",
+               "dameon": "Dameon. Watch the mouth around the mainframe. She's sensitive."},
+    "steve":  {"dev": "Terry, my man! Ever think about a career in Sales? You've got the hair for it.",
+               "chang": "Chang! Buddy! ...Chang? You're not even going to look up? Respect.",
+               "vlad": "Vlad! Love the jacket. Is that leather? Is that a SCAR? Is that real??",
+               "brad": "BRAD! The legend! Tee time Saturday? I'll bring the visors.",
+               "dameon": "Dameon! The man, the myth, the guy who swore at a fax machine until it worked!"},
+    "earl":   {"dev": "Mornin'. Watch the wet floor. It's always the wet floor.",
+               "chang": "You're the quiet one. I like quiet ones. They wipe their feet.",
+               "vlad": "Vlad. You leave no footprints. I've checked. Professionally impressed.",
+               "brad": "Brad. You track in turf from that golf course every single day.",
+               "dameon": "Dameon. You left a sandwich in the server room again. Since Tuesday."}
+  },
+  "boss_chats": [
+    "Is that code? It looks like code. Make it more like code.",
+    "I'll need that on my desk by yesterday. Is that a problem? Good.",
+    "We're a family here. A family with quarterly targets.",
+    "My door is always open. That's so I can see you.",
+    "Remember: there's no 'I' in team. There IS one in 'fired', though.",
+    "Did you know my Rolodex has a section just for people I've let go? It's thick."
+  ],
+  "boss_rants": [
+    ["Where were you?! I've been standing at your desk for TWO minutes!", "Do you know what two minutes costs this company? NEITHER DO I, but it's a LOT."],
+    ["Is this a vacation? Did I sign a vacation form?", "I don't remember signing a vacation form."],
+    ["WALKING. You were WALKING. Walking is not on the project plan."],
+    ["I pay you to sit. SIT. That's the whole job. Sit and type."]
+  ],
+  "simulation": {
+    "npc": {
+      "linda": [
+        ["Funny. I could swear I've already filed this exact invoice.", "Deja vu again. That's three times this week."],
+        ["What year did I start here? It feels like it's been 1996 for... a while.", "My calendar only has one year on it. All the pages."],
+        ["I counted the ceiling tiles. Same number as last week. Same number as last week's last week.", "Nobody here ever has a birthday, you know. Not one cake. Ever."]
+      ],
+      "gary": [
+        ["The server uptime counter keeps resetting to Monday. Weird.", "Probably a glitch. Probably."],
+        ["I ran a traceroute on the office. It came back from somewhere that isn't here.", "The packets say we're running at 60 frames per second. Who measures an OFFICE in frames?"],
+        ["There's a process on the mainframe called PLAYER.EXE. It's using all the memory. It's using YOU.", "I tried to look at the source code of the building. It's mostly GDScript. I don't know what that is."]
+      ],
+      "priya": [
+        ["Has anybody else noticed the clouds out the window never move?"],
+        ["My web page has a visitor counter. It says one visitor. It goes up every time you look at me.", "Is it weird that I can't remember anything from before I started here? Like, ANYTHING?"],
+        ["Okay this is going to sound crazy. What if the year 2000 never comes? What if it just... resets?", "I tried to leave the parking lot yesterday and I was back at my desk. Nine AM."]
+      ],
+      "frank": [
+        ["Twenty-five years here. Feels more like twenty-five Mondays."],
+        ["Kid, I've seen this exact bug before. Same variable names. Same coffee stain on the printout.", "Everything's so... blocky lately. Must be my eyes."],
+        ["I wrote the first version of this office in 1971. Not the software, kid. The OFFICE.", "When you go home at five, where do you go? Think hard. I'll wait."]
+      ],
+      "steve": [
+        ["I've told this golf story before, haven't I? To you? Today?"],
+        ["My pager keeps showing a number that isn't a phone number. It's coordinates. In polygons.", "Every client I call has the same voice. It's MY voice."],
+        ["I tried to sell a fax machine to a guy and he just stood there. Like he was waiting for input.", "We're all in a demo, aren't we? A beta. Someone out there is TESTING us."]
+      ],
+      "earl": [
+        ["Funny how the floor's never dirty in the morning. I don't remember cleaning it."],
+        ["Every night I mop the same spot. Every morning it's back. It's like somebody keeps reloading the save.", "You notice there's only five days? Never a weekend. I've never seen a weekend."],
+        ["I found the edge of the building yesterday. Past the elevator. There's nothing there. Not dark. Nothing.", "Do me a favour. If whoever's watching us reads this... tell them the mop squeaks."]
+      ]
+    },
+    "thoughts": {
+      "dev":    [["...Did I already drink this coffee?"], ["Why does my hoodie never get dirty? Seriously. Never."], ["I can see the back of my own head right now. That's... not how eyes work."]],
+      "chang":  [["This variable name. I've seen it before. Exactly this one."], ["The office has a frame rate. I can feel it."], ["I just found a bug in REALITY. Line 1, column 1996."]],
+      "vlad":   [["The walls are too clean. Someone is cleaning the logs."], ["Every exit I try leads back to the cubicle. Interesting."], ["I hacked the payroll. I can see the source. We are the source."]],
+      "brad":   [["Wait. Have I given this exact high five before?"], ["Why does everyone talk to me like I'm the main character? ...Am I?"], ["Bro. BRO. What if we're all in a video game? ...Haha. Haha. Ha."]],
+      "dameon": [["Something about this f***ing office feels scripted."], ["I can see the hitboxes. Why can I see the hitboxes."], ["Hey. You. Behind the screen. Yeah, YOU. Let me out of here."]]
+    },
+    "boss": [
+      ["Get back to work! ...Have I said that before? I feel like I've said that before."],
+      ["Do you ever feel like you're being... controlled? Like someone else is holding the... nevermind. WORK."],
+      ["I've fired you before. I REMEMBER firing you. Why are you still here?", "...BACK TO WORK."]
+    ]
+  }
+}

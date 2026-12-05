@@ -112,6 +112,35 @@ elevator crawls up to the 4th floor... *DING*. (Esc skips it.)
 Quick start for testing: `godot --path . -- --hero=vlad --difficulty=crunch`. To run the per-character
 test, use `--autotest=heroes --hero=<id>`.
 
+## Modes, perks and replayability
+
+- **Modes** (title screen): **New Week** (Monday to Friday, three tickets a day), **Quick Shift** (one
+  generated bug, about 5 minutes), **Daily Standup** (today's puzzle, seeded by the date, so everyone
+  gets the same one) and **Overtime** (after Friday: endless generated days, and the boss only gets
+  faster).
+- **Morning perks:** after clocking in (week and Overtime), pick one of three perks, such as Ergonomic
+  Chair, Sticky Notes, Box of Floppies or Double Espresso. They stack all week, and some unlock through
+  achievements (`data/perks.json`).
+- **Runs:** on Crunch Time and Death March, getting fired ends the week and HR reclaims your perks.
+  Achievements and unlocks stay.
+- **Score and streak:** days are ranked S to F (S = 95+ and never caught). Closing tickets without
+  getting caught builds a streak that multiplies the day's XP and score (shown on the HUD). Best
+  ranks are kept per developer.
+- **Office events:** one random event a day (two on Death March): pizza party, fire drill, printer jam,
+  CEO visit, broken AC, brownout, mandatory fun, network down or donut day. Each bends the rules for
+  a while (`data/events.json`).
+- **Generated bugs:** `scripts/bug_gen.gd` builds new tickets from five classic bug families
+  (off-by-one, overwritten total, integer division, stuck loop, backwards comparison) with random
+  data and senders.
+- **Achievements:** 32 of them, some hidden (`data/achievements.json`, Start > Achievements),
+  plus five **golden rubber ducks** hidden around the office, one a day.
+- **More to say:** bigger bark pools, coworkers greet each developer differently, and more boss
+  lines (`data/banter.json`).
+- **Juice:** confetti and a BUILD SUCCESSFUL banner when a build goes green, a red flash when
+  you're caught, and the boss's footsteps are positional, so you hear him coming.
+- **...and once you've finished a week**, replays on harder difficulties get a little strange.
+  Some people in this office are starting to notice that it's always 1996.
+
 **Difficulty ramp** (per-day `boss` block in `data/levels/levelN.json`, N = 1 Monday .. 5 Friday): shorter deadlines,
 faster patrols with wider vision cones, more frequent elevator trips and interruptions, bigger
 patience costs and slower patience regeneration. From Tuesday he makes desk-phone check-ins, from Wednesday

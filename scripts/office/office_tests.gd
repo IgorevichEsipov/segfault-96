@@ -60,6 +60,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _heroes(o)
 		"gallery":
 			await _gallery(o)
+		"loop":
+			await _loop(o)
 		_:
 			push_warning("unknown autotest " + test_name)
 	print("[test] done ", test_name)
@@ -1106,3 +1108,64 @@ static func _heroes(o: Office) -> void:
 	o.effects["headphones"] = 0.05
 	await wait(o, 2.0)
 	check(Audio.walkman_level < 0.1, "%s: headphones off, the track fades out" % hid)
+
+## The replay loop: generated bugs, perks, events, streaks, achievements, golden ducks, banter.
+## Run with e.g. --mode=quick --perks=sticky_notes,thermos --event=printer_jam --weeks=3 --difficulty=deathmarch
+static func _loop(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	# every bug family generates a consistent, solvable ticket
+	var fams := {}
+	for s in 60:
+		var t := BugGen.generate(s * 7 + 1, 1 + s % 3)
+		fams[t.family] = true
+		var b: Dictionary = t.bugs[0]
+		var ok: bool = t.code.size() >= int(b.line) and t.trace.size() > 2 and t.fixed_trace.size() > 2
+		ok = ok and t.trace[-1].size() == 4 and t.fixed_trace[-1].size() == 3 and b.fixes[0] in b.options
+		if not ok:
+			check(false, "generated ticket %d (%s) is consistent" % [s, t.family])
+			break
+	check(fams.size() == BugGen.FAMILIES.size(), "all %d bug families generate (%s)" % [fams.size(), ", ".join(fams.keys())])
+	# mode / generated level
+	print("[test] mode=%s level=%s file=%s family=%s" % [Run.mode(), o.level.get("title", ""), o.level.get("file", ""), o.level.get("family", "-")])
+	if Run.mode() == "quick":
+		check(o.level.get("generated", false) and o.tickets.size() == 1, "Quick Shift: one generated ticket")
+		check(o.time_total < 400.0, "Quick Shift: a short day (%.0f s)" % o.time_total)
+	# perks
+	for p in Game.save.perks:
+		check(Run.has(p), "perk active: %s" % Run.perk_data()[p].name)
+	if Run.has("sticky_notes"):
+		check(o.hint_level() >= 2, "Sticky Notes: +1 hint level (%d)" % o.hint_level())
+	# solve the generated ticket for real: streak, achievement, confetti
+	await teleport(o, o.world.player_desk.interact_pos, Vector3(0, 0, -1))
+	o.enter_crt()
+	await wait(o, 2.4)
+	var ide := o.desktop.ide()
+	var bug: Dictionary = ide.bugs[0]
+	ide.working[int(bug.line) - 1] = bug.fixes[0]
+	ide._sync_lines()
+	ide._compile()
+	await wait(o, 4.5)
+	check(ide.main_fixed, "generated bug compiles green with its fix")
+	await Game.screenshot("loop_confetti")
+	# events
+	if Game.args.has("event"):
+		for i in 40:
+			await o.get_tree().process_frame
+		check(o.day_events.is_on(str(Game.args.event)), "office event running: %s" % o.day_events.current_name())
+		if Game.args.event == "printer_jam":
+			check(o.boss.hear_mult() < 0.5, "printer jam: the boss can barely hear you")
+	# banter / simulation
+	print("[test] sim chance %.2f tier %d" % [Banter.sim_chance(), Banter.sim_tier()])
+	if int(Game.meta.get("weeks_done", 0)) >= 1 and str(Game.save.difficulty) == "deathmarch":
+		check(Banter.sim_chance() > 0.15, "replay on Death March: self-aware lines can surface (%.2f)" % Banter.sim_chance())
+		var sl := Banter.sim_npc("earl", o.rng)
+		check(sl.size() > 0, "Earl questions reality: \"%s\"" % str(sl[0]))
+		check(Achievements.has("simulation"), "achievement: noticing 1996 never ends")
+	else:
+		check(Banter.sim_chance() == 0.0, "first week: nobody questions reality yet")
+	check(Banter.greet("gary") != "", "Gary greets %s their own way: \"%s\"" % [Hero.hero_name(), Banter.greet("gary")])
+	ide._submit()
+	await Game.get_tree().create_timer(3.5).timeout
+	check(Run.streak() >= 1, "closing a ticket starts a no-catch streak (%d)" % Run.streak())
+	check(Achievements.has("first_fix"), "achievement unlocked: Hello, World")
+	await Game.screenshot("loop_report")

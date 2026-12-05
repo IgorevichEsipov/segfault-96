@@ -38,6 +38,8 @@ func _ready() -> void:
 			game_over("review", "After careful consideration, management has decided to transition your role\ninto an exciting opportunity elsewhere.")
 		"demo_end":
 			show_demo_end()
+		"perkdraft":
+			_morning_perk(int(Game.args.get("level", "1")))
 		"clockin":
 			clock_in(int(Game.args.get("level", "1")))
 		"cover":
@@ -85,8 +87,34 @@ func clock_in(i: int) -> void:
 	ci.day = i
 	ci.finished.connect(func():
 		Game.clock_in_result = ci.result
-		start_level(i))
+		_morning_perk(i))
 	set_screen(ci)
+
+
+## Week and Overtime runs draft a perk every morning (they stack); short modes go straight in.
+func _morning_perk(i: int) -> void:
+	if not (Run.mode() in ["week", "overtime"]):
+		start_level(i)
+		return
+	var pd := PerkDraft.new()
+	pd.day = i
+	pd.picked.connect(func(_id): start_level(i))
+	set_screen(pd)
+
+
+## Start a game mode from the title: week (New Week), quick (Quick Shift), daily (Daily Standup).
+func new_run(mode: String, hero: String, difficulty: String) -> void:
+	Game.wipe_progress()
+	Game.save.hero = hero
+	Game.save.difficulty = difficulty
+	Game.save.mode = mode
+	Game.save.run_seed = Run.daily_seed() if mode == "daily" else randi() % 1000000
+	Game.save_game()
+	clock_in(1)
+
+
+func achievement_popup(a: Dictionary) -> void:
+	FxLayers.achievement(overlay, a)
 
 
 func start_level(i: int) -> void:
@@ -100,7 +128,32 @@ func level_complete(stats: Dictionary) -> void:
 	var rc := ReportCard.new()
 	rc.setup(stats)
 	var lv := int(stats.level)
-	Game.save.unlocked = maxi(int(Game.save.unlocked), mini(lv + 1, Game.LEVEL_COUNT_PLAYABLE))
+	if rc.rating == "S":
+		Achievements.unlock("s_rank")
+	# best rating per developer and day (lifetime), and today's Daily Standup score
+	var bh: Dictionary = Game.meta.best_by_hero
+	if not bh.has(Hero.id()):
+		bh[Hero.id()] = {}
+	var key := str(lv) if Run.mode() == "week" else Run.mode()
+	if int(bh[Hero.id()].get(key, {}).get("score", -1)) < rc.score:
+		bh[Hero.id()][key] = {"score": rc.score, "rating": rc.rating}
+	if Run.mode() == "daily":
+		var dk := str(Run.daily_seed())
+		Game.meta.daily[dk] = maxi(int(Game.meta.daily.get(dk, 0)), rc.score)
+	if Run.mode() == "quick" or Run.mode() == "daily":
+		Game.save_game()
+		Audio.set_music_mode("normal")
+		set_screen(rc)
+		return
+	if Run.mode() == "overtime":
+		Game.save.unlocked = lv + 1
+	else:
+		Game.save.unlocked = maxi(int(Game.save.unlocked), mini(lv + 1, Game.LEVEL_COUNT_PLAYABLE))
+	if lv == Game.LEVEL_COUNT_PLAYABLE and Run.mode() == "week":     # clocked out on Friday
+		Game.meta.weeks_done = int(Game.meta.get("weeks_done", 0)) + 1
+		Achievements.unlock("first_week")
+		if int(Game.save.get("week_catches", 0)) == 0:
+			Achievements.unlock("no_catch_week")
 	var best: Dictionary = Game.save.best
 	if not best.has(str(lv)) or int(best[str(lv)].score) < rc.score:
 		best[str(lv)] = {"score": rc.score, "rating": rc.rating}
@@ -112,6 +165,7 @@ func level_complete(stats: Dictionary) -> void:
 				good += 1
 		if good >= 3 and Hero.unlock("dameon"):
 			just_unlocked = "dameon"
+			Achievements.unlock("dameon")
 	Game.save_game()
 	Audio.set_music_mode("normal")
 	set_screen(rc)
@@ -165,6 +219,15 @@ func show_demo_end() -> void:
 	b.size = Vector2(120, 23)
 	b.pressed.connect(show_title)
 	w.content.add_child(b)
+	var ot := Button.new()           # endless mode: the week never really ends
+	ot.text = "Keep going: Overtime"
+	ot.position = Vector2(8, w.content.size.y - 28)
+	ot.size = Vector2(170, 23)
+	ot.pressed.connect(func():
+		Game.save.mode = "overtime"
+		Game.save_game()
+		clock_in(Game.LEVEL_COUNT_PLAYABLE + 1))
+	w.content.add_child(ot)
 	set_screen(c)
 	b.grab_focus()
 

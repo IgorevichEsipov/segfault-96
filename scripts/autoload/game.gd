@@ -28,7 +28,7 @@ var settings := {
 	"wobble": 1, "tank_controls": false, "fullscreen": false, "workday": 1,
 }
 var save := _default_save()
-var meta := {"unlocked_heroes": []}   # survives New Week (unlocked developers)
+var meta := _default_meta()             # survives New Week: unlocks, achievements, lifetime stats
 var clock_in_result := ""              # early | perfect | late (from the time clock; read by the office)
 var level_index := 1
 var args := {}           # parsed "--key=value" user args (after `--`)
@@ -45,6 +45,12 @@ func _ready() -> void:
 		save.hero = str(args.hero)
 	if args.has("difficulty"):
 		save.difficulty = str(args.difficulty)
+	if args.has("mode"):                  # --mode=quick|daily|overtime   --perks=a,b   --weeks=N (tests)
+		save.mode = str(args.mode)
+	if args.has("perks"):
+		save.perks = Array(str(args.perks).split(","))
+	if args.has("weeks"):
+		meta.weeks_done = int(args.weeks)
 	apply_settings()
 	if args.has("autotest"):
 		# watchdog: automated runs always terminate
@@ -56,7 +62,12 @@ func _ready() -> void:
 static func _default_save() -> Dictionary:
 	return {"unlocked": 1, "books": 0, "best": {}, "reputation": {},
 		"xp": 0, "sp": 0, "cp": 0, "skills": {}, "lore": [],
-		"retirement": 0.0, "audit": 0.0, "hero": "dev", "difficulty": "developer"}
+		"retirement": 0.0, "audit": 0.0, "hero": "dev", "difficulty": "developer",
+		"mode": "week", "perks": [], "streak": 0, "best_streak": 0, "run_seed": 1996, "week_catches": 0}
+
+
+static func _default_meta() -> Dictionary:
+	return {"unlocked_heroes": [], "achievements": [], "stats": {}, "weeks_done": 0, "best_by_hero": {}, "daily": {}}
 
 
 func has_save() -> bool:
@@ -77,7 +88,8 @@ func load_game() -> void:
 	for k in data.get("save", {}):
 		save[k] = data.save[k]
 	var m: Dictionary = data.get("meta", {})
-	meta.unlocked_heroes = Array(m.get("unlocked_heroes", []))
+	for k in m:
+		meta[k] = m[k]
 	var d := _default_save()
 	for k in d:
 		if not save.has(k):
@@ -113,6 +125,13 @@ func level_path(i: int) -> String:
 
 
 func load_level_data(i: int) -> Dictionary:
+	if Run.is_generated(i):          # Quick Shift, Daily Standup, Overtime: generated tickets
+		return Run.make_level(i)
+	return load_level_file(i)
+
+
+## The hand-written day from data/levels (no generation).
+func load_level_file(i: int) -> Dictionary:
 	var f := FileAccess.open(level_path(i), FileAccess.READ)
 	if f == null:
 		push_error("missing level %d" % i)

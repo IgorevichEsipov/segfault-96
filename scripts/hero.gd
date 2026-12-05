@@ -127,7 +127,7 @@ static func noise_mult() -> float:
 
 
 static func patience_loss_mult() -> float:
-	return _diff("patience_loss")
+	return _diff("patience_loss") * Run.patience_loss_mult()
 
 
 static func time_mult() -> float:

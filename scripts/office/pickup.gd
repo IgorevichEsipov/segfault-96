@@ -4,16 +4,17 @@ extends Node3D
 
 const MODELS := {
 	"cigarette": "cigarette", "coffee": "coffee_mug", "floppy": "floppy", "books": "book_stack",
-	"duck": "rubber_duck", "headphones": "headphones", "pager": "pager",
+	"duck": "rubber_duck", "headphones": "headphones", "pager": "pager", "golden_duck": "rubber_duck",
 }
 const SCALE := {"cigarette": 2.2, "coffee": 2.0, "floppy": 2.6, "books": 1.3, "duck": 2.0,
-	"headphones": 1.8, "pager": 3.0}
+	"headphones": 1.8, "pager": 3.0, "golden_duck": 1.5}
 const LABELS := {
 	"cigarette": "Take a pack of cigarettes and light one (Nicotine Focus, costs Lungs)",
 	"coffee": "Drink a coffee and fill your desk mug",
 	"floppy": "Take the floppy disk", "books": "Read the programming books (+1 hint, permanent)",
 	"duck": "Take the rubber duck", "headphones": "Put on headphones",
 	"pager": "Clip on the pager (boss radar)",
+	"golden_duck": "Pick up the GOLDEN rubber duck",
 }
 
 var kind := ""
