@@ -18,6 +18,9 @@ FPS = 24
 from human_body import body, CAST  # noqa: E402
 import human_body as HB  # noqa: E402
 
+# these cast members use the PS1 office pack models (tools/blender/import_ps1_pack.py)
+PACK_CHARACTERS = {"boss", "linda", "gary"}
+
 
 # --------------------------------------------------------------------------- rig + anim
 def make_armature(sk, name):
@@ -217,5 +220,7 @@ if __name__ == "__main__":
     for key in CAST:
         if argv and key not in argv:
             continue
+        if key in PACK_CHARACTERS and not argv:
+            continue   # rigged from the PS1 office pack by import_ps1_pack.py
         build_one(key)
     K.print_report()

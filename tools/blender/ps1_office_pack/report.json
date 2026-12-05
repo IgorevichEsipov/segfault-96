@@ -1,0 +1,27 @@
+{
+  "blender": "4.2.3 LTS",
+  "blend": "/workspace/ps1-office/PS1_90s_Office_Characters.blend",
+  "characters": {
+    "OfficeWorker": {
+      "triangles": 467,
+      "objects": 14,
+      "height_m": 1.75
+    },
+    "Secretary": {
+      "triangles": 547,
+      "objects": 16,
+      "height_m": 1.724
+    },
+    "Boss": {
+      "triangles": 455,
+      "objects": 13,
+      "height_m": 1.781
+    },
+    "ITGuy": {
+      "triangles": 527,
+      "objects": 19,
+      "height_m": 1.795
+    }
+  },
+  "office_props_triangles": 680
+}

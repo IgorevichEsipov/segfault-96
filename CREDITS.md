@@ -20,6 +20,15 @@ Everything in this game was made for it, procedurally, with no third-party asset
 homages to mid-90s software. No real operating-system names, logos, sounds, fonts, or trademarked
 characters are used. The startup chord, error chime, and modem handshake are our own synthesis.
 
+## PS1 office asset pack
+
+Mr. Kowalski, Linda, Gary and Steve, plus the wall clocks, window blinds, TEAMWORK poster, Q3
+SYNERGY whiteboard, plant, water cooler, filing cabinet, mug, paper stack and trash can, come from
+the "PS1 90s Office" pack supplied by the project owner. It was generated procedurally by its
+`make_ps1_office.py`, which is vendored with its FBX exports and textures in
+`tools/blender/ps1_office_pack/`. `tools/blender/import_ps1_pack.py` rigs, animates and converts it
+for the game.
+
 ## Tools
 
 - **Godot Engine 4.7.2**: MIT License. https://godotengine.org/license

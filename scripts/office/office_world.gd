@@ -10,7 +10,8 @@ const LAYER_NPC := 8
 
 # props that never get collision (small, wall-mounted or sitting on other props)
 const NO_COLLIDE := ["poster", "whiteboard", "coffee_machine", "fax", "keyboard", "phone", "paper_stack",
-	"coffee_mug", "crt_monitor", "pc_tower", "elevator", "floppy", "id_badge", "trash_can"]
+	"coffee_mug", "crt_monitor", "pc_tower", "elevator", "floppy", "id_badge", "trash_can",
+	"pack_clock", "pack_blinds", "pack_poster", "pack_whiteboard", "pack_mug", "pack_paper"]
 
 var layout: Dictionary
 var zones: Array = []          # [{id, rect: Rect2, cam: Vector3, outdoor, music}]
