@@ -40,7 +40,23 @@ var dialog_box: DialogBox
 var state := "office"          # office | crt | transition | dialog | over
 var time_total := 360.0
 var time_left := 360.0
-var items := {"duck": 0, "floppy": 0}
+var items := {"duck": 0, "floppy": 0, "coffee": 1, "cigarettes": 0}   # coffee = cups in your desk mug
+const MUG_MAX := 3
+const PACK_SIZE := 5
+var cups := 0                  # coffee drunk today
+var chain := 0                 # cigarettes smoked back to back
+var max_chain := 0
+var _last_smoke_end := -999.0
+var ashtray_it: Dictionary = {}
+# ERP hack (Day 4+, Lead Developer)
+const ERP_DAY := 4
+const ERP_CAREER := 5
+var erp_term: ErpTerminal = null
+var erp_pending := 0.0         # moved today; clears at 5 PM (day submitted)
+var erp_uses := {}
+var audit := 0.0
+var _audit_warned := 0
+var _clock := 0.0
 var effects := {}               # effect -> seconds left
 var bonus_hints := 0
 var npc_hints := 0
@@ -117,6 +133,7 @@ func _ready() -> void:
 	boss_cfg = level.get("boss", {})
 	if Progress.rank("tools") >= 1:
 		items.floppy += 1
+	audit = maxf(0.0, float(Game.save.get("audit", 0.0)) - 10.0)   # the auditors cool off overnight
 	mystery = Mystery.new()
 	add_child(mystery)
 	mystery.setup(self, level_index)
@@ -262,6 +279,8 @@ func _build_interactables() -> void:
 		n.interact = add_interactable(n.pos + n.face * 0.6, 1.4, lbl, func(): talk(npc_id), "npc")
 	if world.elevator.has("button"):
 		add_interactable(world.elevator.button, 1.2, "Press the elevator button", func(): open_elevator(false), "elevator")
+	if world.erp.has("interact_pos"):
+		add_interactable(world.erp.interact_pos, 1.2, "Use the ERP terminal", use_erp, "erp")
 
 
 func add_interactable(pos: Vector3, radius: float, label: String, cb: Callable, id := "") -> Dictionary:
@@ -278,6 +297,10 @@ func _spawn_pickups() -> void:
 		world.add_child(pk)
 		var pick: Pickup = pk
 		pk.interact = add_interactable(pk.position, 1.25, Pickup.LABELS[p.type], func(): collect(pick), "pickup")
+		if p.type == "cigarette" and ashtray_it.is_empty():
+			# chain smoking: light another from your pack, patio only
+			ashtray_it = add_interactable(pk.position + Vector3(0, 0, 0.7), 1.5, "", light_up, "ashtray")
+			ashtray_it.enabled = false
 
 
 func _set_fog(f: Array) -> void:
@@ -393,13 +416,18 @@ func _process(delta: float) -> void:
 
 
 func _tick_effects(delta: float) -> void:
+	_clock += delta
 	for k in effects.keys():
 		effects[k] -= delta
 		if effects[k] <= 0.0:
 			effects.erase(k)
 			if k == "coffee":
-				effects["jitters"] = 10.0
+				effects["jitters"] = 10.0 if cups < 5 else 22.0
 				hud.popup("Caffeine crash: JITTERS", Color(0.9, 0.5, 0.3))
+	if not ashtray_it.is_empty():
+		var n := int(items.cigarettes)
+		ashtray_it.enabled = n > 0
+		ashtray_it.label = ("Light another one (%d left)" if _clock - _last_smoke_end < 25.0 else "Light a cigarette (%d left)") % n
 	player.speed_mult = 1.35 if effects.has("coffee") else (0.85 if effects.has("jitters") else 1.0)
 
 
@@ -589,6 +617,14 @@ func _on_caught() -> void:
 		player.unhide()
 	if state == "crt":
 		exit_crt()
+	if state == "erp":
+		if erp_term:
+			erp_term.abort("KOWALSKI")
+		state = "office"
+		erp_audit(8.0)
+		hud.popup("+8% audit risk: he saw the ledger", Color(1, 0.6, 0.3))
+		if state == "over":
+			return
 	# Thick Skin III: the first slip each level is waved off
 	if Progress.rank("thick") >= 3 and not forgiven_once:
 		forgiven_once = true
@@ -712,7 +748,7 @@ func open_elevator(arrival: bool) -> void:
 func collect(p: Pickup) -> void:
 	match p.kind:
 		"cigarette":
-			_smoke(p)
+			_take_pack(p)
 			return
 		"coffee":
 			_drink(p)
@@ -742,8 +778,28 @@ func collect(p: Pickup) -> void:
 	_refresh_ide()
 
 
-func _smoke(p: Pickup) -> void:
-	p.take(90.0)
+## The patio pack: +5 cigarettes, and you light the first one right away.
+func _take_pack(p: Pickup) -> void:
+	p.take(120.0)
+	items.cigarettes = mini(int(items.cigarettes) + PACK_SIZE, PACK_SIZE * 2)
+	hud.popup("Pack of cigarettes (%d left)" % int(items.cigarettes), Color(1, 0.85, 0.6))
+	light_up()
+
+
+## Smoke one (patio only: the ashtray is the only place you can light up). Back-to-back
+## cigarettes stack Nicotine Focus, but each one in a chain costs more Lungs, and from the
+## third in a row you get a coughing fit loud enough to carry indoors.
+func light_up() -> void:
+	if int(items.cigarettes) <= 0 or player.state != "walk":
+		return
+	items.cigarettes = int(items.cigarettes) - 1
+	chain = chain + 1 if _clock - _last_smoke_end < 25.0 else 1
+	max_chain = maxi(max_chain, chain)
+	await _smoke()
+	_last_smoke_end = _clock
+
+
+func _smoke() -> void:
 	player.state = "smoke"
 	player.model.play("Smoke")
 	var cig := PS1.model("cigarette_single")
@@ -761,12 +817,33 @@ func _smoke(p: Pickup) -> void:
 		att.queue_free()
 	get_tree().create_timer(3.0).timeout.connect(smoke.queue_free)
 	smokes += 1
-	player.lungs = maxf(10.0, player.lungs - 20.0)
+	var cost := 20.0 + 6.0 * (chain - 1)
+	player.lungs = maxf(10.0, player.lungs - cost)
 	player.stamina = minf(player.stamina, player.max_stamina())
-	effects["nicotine"] = 30.0
+	var focus := minf(float(effects.get("nicotine", 0.0)) + 30.0, 75.0)
+	effects["nicotine"] = focus
+	if chain >= 3:
+		# coughing fit: you're stuck hacking your lungs up, and the whole floor hears it
+		Audio.sfx("cough", 0.0, 0.85)
+		player.noise_radius = 14.0
+		player.coughed.emit()
+		await get_tree().create_timer(0.7).timeout
+		Audio.sfx("cough", 0.0, 0.95)
+		await get_tree().create_timer(0.8).timeout
+		Audio.sfx("cough", -2.0, 0.9)
+		await get_tree().create_timer(0.6).timeout
 	if player.state == "smoke":
 		player.state = "walk"
-	hud.toast("NICOTINE FOCUS (30 s): clearer hints, faster debugging.\nCOST: Lungs -20 (max stamina down, you'll cough when you run).\nThe Surgeon General is very disappointed in you.", 5.5, Color(1, 0.85, 0.6))
+	var head := "NICOTINE FOCUS (%d s): clearer hints, faster debugging." % int(focus)
+	if chain >= 2:
+		head = "CHAIN SMOKING x%d. NICOTINE FOCUS (%d s)." % [chain, int(focus)]
+	var foot := "The Surgeon General is very disappointed in you."
+	if chain >= 3:
+		foot = "COUGHING FIT. Everyone on the floor heard that. Your doctor would like a word."
+	elif player.lungs <= 30.0:
+		foot = "Your lungs sound like the fax machine."
+	hud.toast("%s\nCOST: Lungs -%d (now %d%%: less stamina, you cough when you run). %d left in the pack.\n%s" % [
+		head, int(cost), int(player.lungs), int(items.cigarettes), foot], 5.5, Color(1, 0.85, 0.6))
 	_refresh_ide()
 
 
@@ -809,9 +886,103 @@ func _drink(p: Pickup) -> void:
 		att.queue_free()
 	effects["coffee"] = 15.0
 	effects.erase("jitters")
+	cups += 1
+	items.coffee = MUG_MAX
 	if player.state == "smoke":
 		player.state = "walk"
-	hud.popup("COFFEE RUSH: speed up (15 s), then jitters", Color(0.9, 0.7, 0.4))
+	hud.popup("COFFEE RUSH (15 s), then jitters", Color(0.9, 0.7, 0.4))
+	hud.toast("You top up your mug: %d cups to sip at your desk (%s)." % [MUG_MAX, Controls.key_name("sip")], 3.5,
+		Color(0.95, 0.8, 0.55))
+
+
+## A sip from the mug on your desk while you work: faster runs, steps and compiles for a while,
+## then the jitters (your cursor shakes). Too many cups in one day and the jitters get worse.
+func sip_coffee() -> bool:
+	if state != "crt" or desktop.is_busy():
+		return false
+	if int(items.coffee) <= 0:
+		Audio.sfx("click", -6.0)
+		desktop.msgbox("Coffee", "Your mug is empty.\n\nRefill it at the break room machine.", "info")
+		return false
+	items.coffee = int(items.coffee) - 1
+	cups += 1
+	Audio.sfx("slurp")
+	effects["coffee"] = 20.0
+	effects.erase("jitters")
+	if cups >= 5:
+		hud.popup("Cup #%d today. Your heart is doing a drum solo." % cups, Color(1, 0.55, 0.4))
+	else:
+		hud.popup("COFFEE RUSH: faster debugging (20 s)", Color(0.9, 0.7, 0.4))
+	return true
+
+
+func coffee_active() -> bool:
+	return effects.has("coffee")
+
+
+# ------------------------------------------------------------------ ERP hack
+func erp_locked_reason() -> String:
+	if level_index < ERP_DAY:
+		return "MERIDIAN ERP/3\nLOGIN: ____   ACCESS DENIED.\n\nGary changes the password every Monday. By Thursday he gets lazy."
+	if Progress.career_level() < ERP_CAREER:
+		return ("MERIDIAN ERP/3\nLOGIN: GARY ... OK. Then 4,000 lines of 1971 ledger code scroll past.\n\n" +
+			"You can't make heads or tails of it yet. (Needs Career Level %d, %s. You're level %d.)") % [
+				ERP_CAREER, Progress.TITLES[ERP_CAREER - 1], Progress.career_level()]
+	return ""
+
+
+func use_erp() -> void:
+	if state != "office" or player.state != "walk":
+		return
+	var why := erp_locked_reason()
+	if why != "":
+		Audio.sfx("vend_beep", -6.0, 0.7)
+		hud.toast(why, 5.0, Color(0.4, 1.0, 0.5))
+		return
+	state = "erp"
+	player.state = "hack"
+	var to_t: Vector3 = world.erp.node.global_position - player.global_position
+	to_t.y = 0.0
+	if to_t.length() > 0.1:
+		player.model.face_instant(to_t.normalized())
+	player.model.play("Talk", 0.6)
+	erp_term = ErpTerminal.new()
+	erp_term.office = self
+	erp_term.closed.connect(_on_erp_closed)
+	ui_layer.add_child(erp_term)
+
+
+func _on_erp_closed() -> void:
+	erp_term = null
+	if state == "erp":
+		state = "office"
+	if player.state == "hack":
+		player.state = "walk"
+
+
+## Changes audit risk. Warnings at 50% and 80%; 100% means the auditors arrive.
+func erp_audit(d: float) -> void:
+	audit = clampf(audit + d, 0.0, 100.0)
+	if audit >= 50.0 and _audit_warned < 1:
+		_audit_warned = 1
+		Audio.sfx("intercom")
+		hud.toast("INTERCOM: 'Would whoever keeps rounding the payroll please... stop. Accounting is counting.'", 4.5,
+			Color(1, 0.8, 0.45))
+	if audit >= 80.0 and _audit_warned < 2:
+		_audit_warned = 2
+		Audio.sfx("suspicion", -2.0)
+		extra_mail.append({"from": "Internal Audit", "subject": "Routine review (not routine)",
+			"body": "Dev,\n\nWe are conducting a routine review of irregularities in the payroll ledger.\n\nIt is not routine.\n\nPlease do not leave the building.\n\nInternal Audit"})
+		_refresh_ide()
+	if audit >= 100.0:
+		if erp_term:
+			erp_term.abort("AUDIT")
+		Game.save.audit_seized = float(Game.save.get("retirement", 0.0)) + erp_pending
+		Game.save.retirement = 0.0
+		Game.save.audit = 0.0
+		erp_pending = 0.0
+		Game.save_game()
+		_game_over("audit")
 
 
 # ------------------------------------------------------------------ dialog
@@ -1050,7 +1221,15 @@ func level_submit(stats: Dictionary) -> void:
 	stats.catches = catches
 	stats.dodges = dodges
 	stats.smokes = smokes
+	stats.max_chain = max_chain
+	stats.cups = cups
 	stats.lungs = player.lungs
+	# ERP transfers clear at 5 PM
+	Game.save.retirement = float(Game.save.get("retirement", 0.0)) + erp_pending
+	Game.save.audit = audit
+	stats.erp_today = erp_pending
+	stats.retirement = float(Game.save.get("retirement", 0.0))
+	stats.audit = audit
 	stats.level = level_index
 	stats.title = level.get("title", "")
 	stats.patience = patience

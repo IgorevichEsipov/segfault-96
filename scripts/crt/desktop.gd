@@ -19,6 +19,7 @@ var start_btn: Button
 var start_menu: Panel = null
 var clock_label: Label
 var tray_label: Label
+var sip_btn: Button
 var cursor_rect: TextureRect
 var task_box: HBoxContainer
 var busy_time := 0.0
@@ -126,7 +127,7 @@ func _build_taskbar() -> void:
 	taskbar.add_child(start_btn)
 	task_box = HBoxContainer.new()
 	task_box.position = Vector2(70, 3)
-	task_box.size = Vector2(350, 22)
+	task_box.size = Vector2(290, 22)
 	task_box.add_theme_constant_override("separation", 3)
 	taskbar.add_child(task_box)
 	var su := Button.new()   # always-visible way back to the office
@@ -136,6 +137,14 @@ func _build_taskbar() -> void:
 	su.focus_mode = Control.FOCUS_NONE
 	su.pressed.connect(func(): _close_start(); stand_up_requested.emit())
 	taskbar.add_child(su)
+	sip_btn = Button.new()   # the mug on your desk
+	sip_btn.icon = WinTheme.icon("coffee")
+	sip_btn.position = Vector2(W - 272, 3)
+	sip_btn.size = Vector2(58, 22)
+	sip_btn.focus_mode = Control.FOCUS_NONE
+	sip_btn.tooltip_text = "Sip coffee (%s)" % Controls.key_name("sip")
+	sip_btn.pressed.connect(func(): _close_start(); _sip())
+	taskbar.add_child(sip_btn)
 	var tray := Panel.new()
 	tray.add_theme_stylebox_override("panel", WinTheme.box("thin_sunken", WinTheme.FACE, 0))
 	tray.position = Vector2(W - 120, 3)
@@ -147,6 +156,11 @@ func _build_taskbar() -> void:
 	clock_label = WinTheme.label("4:00 PM")
 	clock_label.position = Vector2(66, 5)
 	tray.add_child(clock_label)
+
+
+func _sip() -> void:
+	if office and office.has_method("sip_coffee"):
+		office.sip_coffee()
 
 
 func _toggle_start() -> void:
@@ -384,6 +398,9 @@ func is_busy() -> bool:
 func _process(delta: float) -> void:
 	if office and office.has_method("clock_text"):
 		clock_label.text = office.clock_text()
+	if office and sip_btn and "items" in office:
+		sip_btn.text = "Sip %d" % int(office.items.get("coffee", 0))
+		sip_btn.disabled = int(office.items.get("coffee", 0)) <= 0
 	if busy_time > 0.0:
 		busy_time -= delta
 		if busy_time <= 0.0:
@@ -401,6 +418,8 @@ func _process(delta: float) -> void:
 	_pad_cursor(delta)
 	var mp := get_local_mouse_position()
 	cursor_rect.position = mp - (Vector2(5, 7) if busy_time > 0 else Vector2.ZERO)
+	if office and "effects" in office and office.effects.has("jitters"):
+		cursor_rect.position += Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))   # caffeine shakes
 	if mp.distance_to(_last_mouse) > 0.5:
 		idle_time = 0.0
 	_last_mouse = mp
@@ -419,6 +438,11 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_close_start()
 		stand_up_requested.emit()
+		return
+	if event.is_action_pressed("sip") and not is_busy() and screensaver == null \
+			and not (get_viewport().gui_get_focus_owner() is LineEdit):
+		get_viewport().set_input_as_handled()
+		_sip()
 		return
 	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:
 		idle_time = 0.0

@@ -9,8 +9,8 @@ const MODELS := {
 const SCALE := {"cigarette": 2.2, "coffee": 2.0, "floppy": 2.6, "books": 1.3, "duck": 2.0,
 	"headphones": 1.8, "pager": 3.0}
 const LABELS := {
-	"cigarette": "Smoke a cigarette (Nicotine Focus, costs Lungs)",
-	"coffee": "Drink coffee (speed boost, then jitters)",
+	"cigarette": "Take a pack of cigarettes and light one (Nicotine Focus, costs Lungs)",
+	"coffee": "Drink a coffee and fill your desk mug",
 	"floppy": "Take the floppy disk", "books": "Read the programming books (+1 hint, permanent)",
 	"duck": "Take the rubber duck", "headphones": "Put on headphones",
 	"pager": "Clip on the pager (boss radar)",

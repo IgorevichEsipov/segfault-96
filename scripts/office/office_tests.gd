@@ -50,6 +50,12 @@ static func run(o: Office, test_name: String) -> void:
 		"m7":
 			await _m7(o)
 			return  # _m7 hands over to the next level / quits by itself
+		"vices":
+			await _vices(o)
+			return  # ends on the report card / week-end screen and quits by itself
+		"audit":
+			await _audit(o)
+			return
 		_:
 			push_warning("unknown autotest " + test_name)
 	print("[test] done ", test_name)
@@ -804,3 +810,139 @@ static func _m1(o: Office) -> void:
 	var fps := frames / 4.0
 	print("[test] average FPS %.1f (worst frame %.1f ms)" % [fps, worst])
 	check(fps >= 58.0, "holds 60 fps (%.1f)" % fps)
+
+
+## Coffee at the desk, chain smoking on the patio, and the Day 4 ERP hack.
+static func _vices(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	o.boss.immunity = 999.0
+	Game.save.retirement = 0.0
+	Game.save.audit = 0.0
+	# --- coffee at your desk
+	check(int(o.items.coffee) == 1, "the day starts with one cup in your mug")
+	await teleport(o, o.world.player_desk.interact_pos, Vector3(0, 0, -1))
+	o.enter_crt()
+	await wait(o, 2.4)
+	var ide := o.desktop.ide()
+	var step0 := ide._step_interval()
+	var ev := InputEventAction.new()
+	ev.action = "sip"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await wait(o, 0.3)
+	check(o.coffee_active() and int(o.items.coffee) == 0 and o.cups == 1, "sip coffee at the desk (C)")
+	check(ide._step_interval() < step0 * 0.8, "coffee speeds up run/step (%.2f -> %.2f)" % [step0, ide._step_interval()])
+	await shot(o, "vices_sip")
+	check(not o.sip_coffee(), "empty mug: no more sips")
+	click_msgbox(o)
+	o.effects.coffee = 0.05
+	await wait(o, 0.4)
+	check(o.effects.has("jitters"), "desk coffee wears off into jitters")
+	await shot(o, "vices_jitters")
+	o.exit_crt()
+	await wait(o, 2.0)
+	# --- break room machine refills the mug
+	for p in o.world.get_children():
+		if p is Pickup and p.kind == "coffee":
+			await teleport(o, p.position + Vector3(0, 0, 0.8), Vector3(0, 0, -1))
+			o.collect(p)
+	await wait(o, 2.8)
+	check(int(o.items.coffee) == o.MUG_MAX, "break room coffee refills the mug (%d)" % int(o.items.coffee))
+	# --- chain smoking (patio only)
+	await teleport(o, Vector3(20.0, 0, -8.6), Vector3(0, 0, -1))
+	for p in o.world.get_children():
+		if p is Pickup and p.kind == "cigarette":
+			o.collect(p)
+	await wait(o, 5.0)
+	check(int(o.items.cigarettes) == 4 and o.chain == 1 and o.player.lungs == 80.0, "pack: +5, first one lit (lungs %.0f)" % o.player.lungs)
+	await wait(o, 0.2)
+	check(o.focus_interact.get("id", "") == "ashtray" and str(o.focus_interact.label).begins_with("Light another"),
+		"ashtray offers another (%s)" % o.focus_interact.get("label", "none"))
+	await shot(o, "vices_light_another")
+	await o.light_up()
+	check(o.chain == 2 and o.player.lungs == 54.0 and float(o.effects.get("nicotine", 0)) > 50.0,
+		"chain x2: focus stacks, lungs -26 (%.0f)" % o.player.lungs)
+	o.light_up()
+	await wait(o, 2.0)
+	await Game.screenshot("vices_chain3")
+	await wait(o, 5.6)
+	check(o.chain == 3 and o.max_chain == 3 and o.player.lungs == 22.0 and float(o.effects.nicotine) <= 75.0,
+		"chain x3: coughing fit, focus capped (lungs %.0f, focus %.0f)" % [o.player.lungs, float(o.effects.nicotine)])
+	check(o.player.state == "walk", "free to walk after the fit")
+	# --- ERP: locked on Monday
+	var ep: Vector3 = o.world.erp.interact_pos
+	await teleport(o, ep, Vector3(0, 0, -1))
+	await wait(o, 0.2)
+	check(o.focus_interact.get("id", "") == "erp", "ERP terminal in the server closet")
+	o.use_erp()
+	check(o.state == "office" and o.erp_locked_reason().contains("ACCESS DENIED"), "locked before Thursday")
+	await shot(o, "vices_erp_locked")
+	o.level_index = 4
+	Game.save.xp = 900
+	check(o.erp_locked_reason().contains("Career Level"), "Thursday, but not senior enough")
+	Game.save.xp = 1100
+	o.use_erp()
+	await wait(o, 0.3)
+	check(o.state == "erp" and o.erp_term != null and o.player.state == "hack", "Thursday + Lead Developer: terminal opens")
+	await shot(o, "vices_erp")
+	o.erp_term.run(0)
+	await wait(o, 3.6)
+	check(o.erp_pending >= 250.0 and absf(o.audit - 4.0) < 0.01, "SKIM: +$%d, audit %.0f%%" % [int(o.erp_pending), o.audit])
+	o.erp_term.run(2)
+	await wait(o, 2.5)
+	await Game.screenshot("vices_erp_siphon")
+	await wait(o, 2.6)
+	var after_siphon := o.erp_pending
+	check(after_siphon > 6000.0 and o.audit > 27.0, "SIPHON the ARCHIVE: $%d, audit %.0f%%" % [int(after_siphon), o.audit])
+	o.erp_term.run(2)
+	await wait(o, 0.3)
+	check(o.erp_pending == after_siphon and o.erp_term.batch.is_empty(), "ARCHIVE locked until tomorrow")
+	o.items.floppy = 1
+	var a0 := o.audit
+	o.erp_term.run(3)
+	await wait(o, 5.6)
+	check(o.audit < a0 and int(o.items.floppy) == 0, "SCRUB the log with a floppy (%.0f -> %.0f%%)" % [a0, o.audit])
+	o.erp_audit(50.0 - o.audit)
+	check(o._audit_warned == 1, "50%: Accounting is counting")
+	var ev2 := InputEventAction.new()
+	ev2.action = "cancel"
+	ev2.pressed = true
+	Input.parse_input_event(ev2)
+	await wait(o, 0.3)
+	check(o.state == "office" and o.player.state == "walk" and o.erp_term == null, "log off")
+	# --- 5 PM: transfers clear, report card, end of week
+	var pend := o.erp_pending
+	o.ticket_index = o.tickets.size() - 1
+	o.level_submit({"compile_fails": 0, "hacks": 0, "bonus": 0, "bonus_total": 0})
+	check(absf(float(Game.save.retirement) - pend) < 0.01 and float(Game.save.audit) >= 50.0,
+		"transfers clear at 5 PM: fund $%d" % int(Game.save.retirement))
+	await Game.get_tree().create_timer(1.0).timeout
+	await Game.screenshot("vices_report")
+	Game.save.retirement = 52000.0
+	Game.main.show_demo_end()
+	await Game.get_tree().create_timer(0.8).timeout
+	await Game.screenshot("vices_week_end")
+	print("[test] done vices")
+	Game.get_tree().quit()
+
+
+## Audit risk hits 100%: fired, and the fund is seized.
+static func _audit(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	o.boss.immunity = 999.0
+	o.level_index = 4
+	Game.save.xp = 1100
+	Game.save.retirement = 12000.0
+	await teleport(o, o.world.erp.interact_pos, Vector3(0, 0, -1))
+	o.use_erp()
+	await wait(o, 0.3)
+	o.audit = 95.0
+	o.erp_term.run(1)
+	await wait(o, 4.5)
+	check(Game.main.screen is BSOD and (Game.main.screen as BSOD).reason == "audit", "100% audit risk: fired")
+	check(float(Game.save.retirement) == 0.0 and float(Game.save.audit_seized) > 12000.0,
+		"fund seized ($%d)" % int(Game.save.audit_seized))
+	await Game.get_tree().create_timer(1.2).timeout
+	await Game.screenshot("audit_bsod")
+	print("[test] done audit")
+	Game.get_tree().quit()

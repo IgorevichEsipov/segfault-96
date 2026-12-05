@@ -14,9 +14,10 @@ Everything in this game was made for it, procedurally, with no third-party asset
 | Music ("lounge" and "lounge_tense" loops) | composed and synthesized with numpy (FM electric piano, vibraphone, bass, brushed drums) | `tools/audio/make_audio.py` |
 | Sound effects (clicky keyboard, footsteps, modem, elevator ding, floppy, error chime...) | synthesized with numpy | `tools/audio/make_audio.py` |
 | Desktop UI, icons, cursors, screensaver | drawn in code | `scripts/ui/win_theme.gd`, `scripts/crt/*` |
-| Writing and dialog | original | `data/dialog.json`, `data/levels/*.json` |
+| Writing and dialog | original | `data/dialog.json`, `data/levels/*.json`, `data/days.json`, `data/mystery.json` |
+| ERP terminal (green-phosphor ledger console) | drawn in code | `scripts/office/erp_terminal.gd` |
 
-"PANES 96", "BugTrack Studio", "PaneMail", "Bug Sweeper", and "Flying Mugs" are fictional, original
+"PANES 96", "BugTrack Studio", "PaneMail", "Bug Sweeper", "MERIDIAN ERP/3", and "Flying Mugs" are fictional, original
 homages to mid-90s software. No real operating-system names, logos, sounds, fonts, or trademarked
 characters are used. The startup chord, error chime, and modem handshake are our own synthesis.
 

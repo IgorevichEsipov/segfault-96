@@ -11,6 +11,7 @@ const ACTIONS := {
 	"interact": ["Interact / Talk", KEY_E, JOY_BUTTON_A],
 	"cancel": ["Cancel / Back", KEY_Q, JOY_BUTTON_B],
 	"map": ["Pager map", KEY_TAB, JOY_BUTTON_Y],
+	"sip": ["Sip coffee (at desk)", KEY_C, JOY_BUTTON_RIGHT_SHOULDER],
 	"pause": ["Pause", KEY_ESCAPE, JOY_BUTTON_START],
 }
 # extra fixed bindings that are not remappable
