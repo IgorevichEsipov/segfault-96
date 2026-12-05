@@ -182,15 +182,37 @@ rubber duck (highlights the suspicious lines), headphones (boss notices you less
 ## Project layout
 
 ```
-assets/models     GLB models (generated)       assets/textures  64-128 px textures (generated)
-assets/fonts      pixel fonts (generated)       assets/portraits pre-rendered dialog portraits
-audio/music       lounge + tense loops (gen.)   audio/sfx        all sound effects (generated)
-data/             office_layout.json (shared by Blender + Godot), dialog.json, levels/*.json
-scenes/main.tscn  entry scene                   shaders/         PS1 surface shader, post pass, scanlines
-scripts/          autoload/ office/ crt/ ui/ ps1/
-tools/blender     asset scripts                 tools/audio      music/SFX synthesis
-tools/font        pixel font generator          tools/test       automated play-tests
+assets/
+  models/       runtime GLBs (office, props, char_*.glb) — generated
+  textures/     64–128 px PS1 textures (pack_* atlases + world mats) — generated
+  fonts/        pixel UI fonts — generated
+  portraits/    dialog busts (name.png only) — generated
+audio/
+  music/        lounge, title, pinball themes (.ogg)
+  sfx/          UI + world SFX (.ogg)
+  walkman/      headphone tracks (.ogg)
+data/           days, dialog, characters, office_layout, levels/
+scenes/         main.tscn (entry)
+scripts/
+  autoload/     Game, Audio, Controls…
+  office/       3D floor, boss, ERP, world
+  crt/          PANES 96 desktop apps (BugTrack, pinball, paint…)
+  ui/           HUD, dialog, WinTheme
+  ps1/          material / model helpers
+  tools/        Godot-side marketing helpers (cover art, trailer cards)
+shaders/        PS1 surface, post, scanlines, glitch
+marketing/      Steam capsules, screenshots, final trailer (not shipped in game .pck)
+tools/          build scripts (.gdignore — never imported by Godot)
+  blender/      regenerate GLBs + textures (+ vendored ps1_office_pack/)
+  audio/        synthesize music/SFX → ogg
+  build/        Windows export + installer
+  marketing/    Steam pack publisher
+  test/         automated play-tests
+build/          local Windows exe + installer (gitignored)
 ```
+
+Characters use the pack-style pipeline (`import_ps1_pack.py` + `build_pack_cast.py`). The old
+`human_body` / `build_characters` lofted-mesh path was removed.
 
 `tools/` has a `.gdignore`, so Godot never imports the build scripts, the vendored PS1 office pack, or
 the test screenshots (they stay out of the editor and out of exported builds).
