@@ -1,0 +1,88 @@
+{
+  "_comment": "Playable developers and difficulty levels. Stats run 1-5 (3 = baseline) and are turned into gameplay modifiers by scripts/hero.gd. 'recover' is the character's own way of talking back when Mr. Kowalski catches them (odds = chance it lands; gain = share of the lost patience won back; cost = patience lost when it backfires). Shared with any other build (e.g. multiplayer) that wants the same roster.",
+  "roster": ["dev", "chang", "vlad", "brad", "dameon", "unknown"],
+  "heroes": {
+    "dev": {
+      "name": "Terry", "title": "Developer",
+      "bio": "The original. Leather jacket, orange hoodie, a beard that says 'deadline'. Good at a bit of everything, great at nothing in particular.",
+      "stats": {"debug": 3, "hack": 3, "charisma": 3, "stealth": 3},
+      "perk": "Balanced. The way the week was meant to be played.",
+      "ability": {"id": "look_busy", "name": "Look Busy", "charges": 2, "where": "any", "desc": "Snap into fake productivity: wipes the boss's suspicion and wins back a little patience."},
+      "weakness": {"name": "Caffeine-Dependent", "desc": "Coffee withdrawal hits him hardest: slower on his feet and at the keyboard."},
+      "vice": {"id": "coffee", "name": "Coffee", "satisfy": "coffee", "minutes": 4.0, "desc": "Needs a coffee every few hours: sip at the desk or hit the break-room machine.",
+        "withdrawal": "Caffeine headache: walks and debugs noticeably slower.", "reward": "Wired: a little faster on his feet."},
+      "recover": {"text": "I was syncing with Accounting. Synergy-wise.", "odds": 0.5, "gain": 0.7, "cost": 5,
+        "win": ["SYNERGY! Finally. Someone who GETS it.", "Carry on. Synergize. Proactively."],
+        "lose": ["Don't you dare synergy ME.", "I invented that word. In a seminar. In 1987."]}
+    },
+    "chang": {
+      "name": "Chang", "title": "Systems Developer",
+      "bio": "Reads stack traces the way other people read the comics. Would rather talk to a compiler than a coworker, and frankly the compiler agrees.",
+      "stats": {"debug": 5, "hack": 2, "charisma": 1, "stealth": 3},
+      "perk": "Steps and compiles faster, +1 hint level, cheaper bad builds. Small talk is not his platform.",
+      "ability": {"id": "deep_focus", "name": "Deep Focus", "charges": 2, "where": "crt", "desc": "At the PC: the world goes quiet. Steps and compiles run three times faster for 30 seconds."},
+      "weakness": {"name": "Socially Awkward", "desc": "Every conversation drags on: talking to a coworker costs 10 seconds of the deadline.", "talk_cost": 10},
+      "vice": {"id": "handheld", "name": "Handheld Gaming", "satisfy": "sweeper", "minutes": 5.0, "desc": "Needs a few seconds of Bug Sweeper at his desk now and then.",
+        "withdrawal": "Restless: can't concentrate (one hint level fewer).", "reward": "In the zone: one extra hint level."},
+      "recover": {"text": "My commit history disagrees with your assessment.", "odds": 0.4, "gain": 0.9, "cost": 6, "needs_fix": true,
+        "win": ["...Your commit history.", "Fine. FINE. The numbers are good. Back to it."],
+        "lose": ["Your commit history is EMPTY today.", "I can read a log, you know. Sort of."]}
+    },
+    "vlad": {
+      "name": "Vlad", "title": "Infrastructure Developer",
+      "bio": "Nobody knows exactly what Vlad does, including payroll. Knows every password in the building and never once wrote one down. Calm in a way that worries people.",
+      "stats": {"debug": 3, "hack": 5, "charisma": 2, "stealth": 4},
+      "perk": "ERP hack opens at Career Level 3, pays more and draws less audit. Quiet on his feet. His talk-backs are high risk, high reward.",
+      "ability": {"id": "kill_switch", "name": "Kill Switch", "charges": 1, "where": "any", "desc": "Trips the breaker. The floor goes dark and the boss can't see a thing for 15 seconds."},
+      "weakness": {"name": "Intimidating", "desc": "Coworkers get nervous around him: their help is less reliable and their intel shorter.", "npc_help": 0.6},
+      "vice": {"id": "cigarettes", "name": "Cigarettes", "satisfy": "smoke", "minutes": 3.5, "desc": "Needs a smoke on the patio every few hours.",
+        "withdrawal": "Jittery: louder and easier to spot.", "reward": "Calm and collected: harder to spot."},
+      "recover": {"text": "Nice car. It would be a shame if payroll forgot it existed.", "odds": 0.55, "gain": 1.0, "cost": 15,
+        "win": ["...", "...I'll pretend I didn't hear that. And I'll pretend I didn't see YOU. Deal?"],
+        "lose": ["Was that a THREAT?!", "HR. My office. Both of us. NOW. ...Actually just you."]}
+    },
+    "brad": {
+      "name": "Brad", "title": "Developer (and future VP, he says)",
+      "bio": "Captain of the company softball team, owner of a laugh you can hear from the parking lot. Average at code, terrifyingly good at people.",
+      "stats": {"debug": 3, "hack": 1, "charisma": 5, "stealth": 2},
+      "perk": "Talk-backs almost always land, patience recovers faster, coworkers give more. Louder footsteps, and the ERP is not his thing.",
+      "ability": {"id": "water_cooler", "name": "Water Cooler Moment", "charges": 2, "where": "office", "desc": "If the boss is nearby, Brad traps him in a story about his golf handicap for 15 seconds."},
+      "weakness": {"name": "Loud", "desc": "Brad doesn't do quiet: his footsteps carry much further.", "noise": 1.4},
+      "vice": {"id": "schmoozing", "name": "Schmoozing", "satisfy": "talk", "minutes": 4.5, "desc": "Needs to chat with a coworker every so often.",
+        "withdrawal": "Lonely: the boss's patience stops recovering.", "reward": "Networking high: the boss warms up a little."},
+      "recover": {"text": "Is that a new tie? Bold choice. Corporate should see you in that.", "odds": 0.85, "gain": 0.9, "cost": 4,
+        "win": ["...It IS new. Thank you for noticing, Brad.", "Somebody around here has taste. Carry on, champ."],
+        "lose": ["Flattery? On MY floor?", "...It's the same tie, Brad. It's always the same tie."]}
+    },
+    "dameon": {
+      "name": "Dameon", "title": "Senior Developer (allegedly)",
+      "bio": "Shows up when he wants, ships when he feels like it, and it always works. Wears sunglasses indoors. HR has a folder on him. It's empty. It used to be full.",
+      "stats": {"debug": 5, "hack": 5, "charisma": 2, "stealth": 5},
+      "perk": "God-tier at debugging and hacking. The mouth on him, though. Mature language.",
+      "ability": {"id": "god_mode", "name": "God Mode", "charges": 1, "where": "crt", "desc": "At the PC: types the correct fix for the current bug and compiles it. Once a day."},
+      "weakness": {"name": "No Filter", "desc": "Getting caught costs 50% more patience. He says what he thinks.", "patience_loss": 1.5},
+      "vice": {"id": "junk_food", "name": "Junk Food", "satisfy": "vending", "minutes": 4.0, "desc": "Needs a vending machine snack every few hours.",
+        "withdrawal": "Hangry: swears out loud every so often, and the boss hears it.", "reward": "Sugar rush: steps run faster."},
+      "unlock": "Finish a week with at least three days rated A or better.",
+      "recover": {"text": "With respect, get the fuck out of my cubicle. I'm shipping.", "odds": 0.6, "gain": 1.0, "cost": 12,
+        "win": ["...", "...Ship it, then. Ship it HARD.", "And watch your mouth!"],
+        "lose": ["EXCUSE ME?!", "I have NEVER been spoken to like that in this building. Since 1987."]}
+    },
+    "unknown": {
+      "name": "???", "title": "Coming soon",
+      "bio": "Still in development. Check back after the next patch.",
+      "stats": {"debug": 0, "hack": 0, "charisma": 0, "stealth": 0},
+      "locked": true
+    }
+  },
+  "difficulties": [
+    {"id": "intern", "name": "Intern", "desc": "Longer days, a sleepier boss and a lot more patience. For learning the ropes.",
+      "time": 1.3, "detect": 0.7, "patience_loss": 0.65, "boss_speed": 0.9},
+    {"id": "developer", "name": "Developer", "desc": "The week as intended.",
+      "time": 1.0, "detect": 1.0, "patience_loss": 1.0, "boss_speed": 1.0},
+    {"id": "crunch", "name": "Crunch Time", "desc": "Shorter days, a sharper-eyed boss and a much shorter fuse.",
+      "time": 0.85, "detect": 1.2, "patience_loss": 1.3, "boss_speed": 1.08},
+    {"id": "deathmarch", "name": "Death March", "desc": "For people who enjoy pain. Everything is worse, and he jogs.",
+      "time": 0.72, "detect": 1.4, "patience_loss": 1.6, "boss_speed": 1.18}
+  ]
+}

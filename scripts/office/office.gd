@@ -114,7 +114,7 @@ func _ready() -> void:
 	rng.randomize()
 	level = Game.load_level_data(level_index)
 	dialog_data = Game.load_json("res://data/dialog.json")
-	time_total = float(level.get("time_limit", 900)) * Game.WORKDAY_SPEED[clampi(int(Game.settings.get("workday", 1)), 0, 2)]
+	time_total = float(level.get("time_limit", 900)) * Game.WORKDAY_SPEED[clampi(int(Game.settings.get("workday", 1)), 0, 2)] * Hero.time_mult()
 	time_left = time_total
 	tickets = [level] + level.get("extra_tickets", [])
 	bugs_total = 0
@@ -331,7 +331,7 @@ func _set_fog(f: Array) -> void:
 
 # ------------------------------------------------------------------ queries used by the IDE / HUD
 func hint_level() -> int:
-	var lvl := 1 + int(Game.save.books) + bonus_hints + npc_hints + (1 if Progress.rank("pattern") >= 1 else 0)
+	var lvl := 1 + int(Game.save.books) + bonus_hints + npc_hints + (1 if Progress.rank("pattern") >= 1 else 0) + Hero.hint_bonus()
 	if nicotine_active():
 		lvl += 1
 	return lvl
@@ -714,21 +714,27 @@ func _on_caught() -> void:
 ## After a rant the player gets one line to defend themself; the right words win patience back.
 func _recovery_talk(lost: float) -> void:
 	var rc: Dictionary = dialog_data.boss.recover
-	var keys := ["honest", "synergy", "claim"]
+	var sig: Dictionary = Hero.info().get("recover", {})     # each developer's own way of talking back
+	var keys := ["honest", "signature", "claim"]
 	if Progress.rank("root") > 0:
 		keys.append("root")
-	dialog_box.show_line("Dev", "", rc.prompt, _portrait("dev"), 1.0)
-	dialog_box.show_choices(keys.map(func(k): return rc[k].text))
+	dialog_box.show_line(Hero.hero_name(), "", rc.prompt, _portrait(Hero.id()), 1.0)
+	dialog_box.show_choices(keys.map(func(k): return (str(sig.get("text", "...")) if k == "signature"
+		else str(rc[k].get("text_" + Hero.id(), rc[k].text)))))
 	var pick: String = keys[await dialog_box.choice_made]
 	var reply: Array = []
 	match pick:
 		"honest":
 			reply = rc.honest.reply
-			change_patience(lost * 0.4, "Apology accepted")
-		"synergy":
-			var win := rng.randf() < (0.65 if level_index % 2 == 1 else 0.35)
-			reply = rc.synergy.win if win else rc.synergy.lose
-			change_patience(lost * 0.7 if win else -5.0, "Synergy!" if win else "")
+			change_patience(lost * clampf(0.4 + Hero.charisma_odds(), 0.15, 0.7), "Apology accepted")
+		"signature":
+			var odds := clampf(float(sig.get("odds", 0.5)) + Hero.charisma_odds() * 0.5, 0.05, 0.95)
+			var win := rng.randf() < odds
+			if sig.get("needs_fix", false) and not (build_green or bugs_fixed > 0):
+				win = false
+			reply = sig.get("win", []) if win else sig.get("lose", [])
+			change_patience(lost * float(sig.get("gain", 0.7)) if win else -float(sig.get("cost", 5)),
+				"That worked" if win else "")
 		"claim":
 			var did := build_green or bugs_fixed > 0
 			reply = rc.claim["true"] if did else rc.claim["false"]
@@ -976,10 +982,10 @@ func coffee_active() -> bool:
 func erp_locked_reason() -> String:
 	if level_index < ERP_DAY:
 		return "MERIDIAN ERP/3\nLOGIN: ____   ACCESS DENIED.\n\nGary changes the password every Monday. By Thursday he gets lazy."
-	if Progress.career_level() < ERP_CAREER:
+	if Progress.career_level() < Hero.erp_career(ERP_CAREER):
 		return ("MERIDIAN ERP/3\nLOGIN: GARY ... OK. Then 4,000 lines of 1971 ledger code scroll past.\n\n" +
 			"You can't make heads or tails of it yet. (Needs Career Level %d, %s. You're level %d.)") % [
-				ERP_CAREER, Progress.TITLES[ERP_CAREER - 1], Progress.career_level()]
+				Hero.erp_career(ERP_CAREER), Progress.TITLES[Hero.erp_career(ERP_CAREER) - 1], Progress.career_level()]
 	return ""
 
 
@@ -1044,9 +1050,10 @@ func _portrait(id: String) -> Texture2D:
 
 
 func say(id: String, text: String) -> void:
-	var nm: String = "Mr. Kowalski" if id == "boss" else (dialog_data.npcs[id].name if dialog_data.npcs.has(id) else "Dev")
+	var is_you := id == "dev" or id == Hero.id()
+	var nm: String = "Mr. Kowalski" if id == "boss" else (dialog_data.npcs[id].name if dialog_data.npcs.has(id) else Hero.hero_name())
 	var tt: String = "Your Boss" if id == "boss" else (dialog_data.npcs[id].title if dialog_data.npcs.has(id) else "")
-	dialog_box.show_line(nm, tt, text, _portrait(id), VOICE.get(id, 1.0))
+	dialog_box.show_line(nm, tt, Hero.text(text), _portrait(Hero.id() if is_you else id), VOICE.get(id, 1.0))
 	await dialog_box.line_done
 
 
@@ -1149,17 +1156,21 @@ func _run_node(id: String, key: String) -> void:
 	var fx: Dictionary = node.get("fx", {})
 	if fx.get("gamble", false):
 		var rep := int(Game.save.reputation.get(id, 0))
-		var good := rng.randf() < 0.5 + 0.1 * rep
+		var good := rng.randf() < 0.5 + 0.1 * rep + (0.2 if Hero.npc_bonus() else 0.0)
 		await _run_node(id, "gamble_good" if good else "gamble_bad")
 		return
 	_apply_fx(id, fx)
 	if node.has("choices"):
 		var opts := []
+		var hid := Hero.id()
 		for c in node.choices:
 			if c.has("once") and used_once.has(c.once):
 				continue
+			if c.has("only") and not (hid in c.only):
+				continue      # a line only some developers would say
 			opts.append(c)
-		dialog_box.show_choices(opts.map(func(c): return c.text))
+		# each developer words the same choice their own way ("text_vlad", "text_brad", ...)
+		dialog_box.show_choices(opts.map(func(c): return Hero.text(str(c.get("text_" + hid, c.text)))))
 		var idx: int = await dialog_box.choice_made
 		var choice: Dictionary = opts[idx]
 		if choice.has("once"):
@@ -1179,7 +1190,7 @@ func _apply_fx(id: String, fx: Dictionary) -> void:
 			hud.popup("Hint unlocked! (Hint LV %d)" % hint_level(), Color(0.5, 0.9, 1))
 			_refresh_ide()
 	if fx.has("intel"):
-		effects["intel"] = float(fx.intel)
+		effects["intel"] = float(fx.intel) * (1.5 if Hero.npc_bonus() else 1.0)
 		var nxt := int(boss.elevator_timer)
 		hud.toast("BOSS INTEL: he's on your minimap for %d s.\nNext elevator trip in about %d s." % [int(fx.intel), nxt], 4.0, Color(0.6, 0.85, 1))
 	if fx.has("item"):
@@ -1368,7 +1379,7 @@ func _tick_patience(delta: float) -> void:
 	post_mat.set_shader_parameter("vignette", Color(0.6, 0.0, 0.0, vs))
 	# quietly working at your desk slowly earns his trust back
 	if state == "crt" and patience < 100.0:
-		var regen := float(boss_cfg.get("regen", 0.35)) * (1.5 if Progress.rank("thick") >= 2 else 1.0)
+		var regen := float(boss_cfg.get("regen", 0.35)) * (1.5 if Progress.rank("thick") >= 2 else 1.0) * Hero.patience_regen()
 		patience = minf(100.0, patience + regen * delta)
 		_update_tier()
 

@@ -443,7 +443,7 @@ func _compile_done() -> void:
 	var o := _o()
 	if broken.size() > 0:
 		compile_fails += 1
-		var pen := 10.0 if Progress.rank("tools") >= 2 else 20.0
+		var pen := (10.0 if Progress.rank("tools") >= 2 else 20.0) * Hero.bad_build_mult()
 		refundable = pen
 		if o:
 			o.apply_penalty(pen, "Bad fix!")

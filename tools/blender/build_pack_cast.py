@@ -466,6 +466,120 @@ def tex_earl():
     return save_tex('tex_earl', cv)
 
 
+# ----------------------------------------------------------------- playable developers (character select)
+def tex_chang():
+    """Chang: the debugger. Neat side part, glasses, oxford shirt under a navy sweater vest."""
+    cv = Cv(128, 128)
+    sk = H('#eab894')
+    paint_head(cv, dict(skin=sk, hair=H('#161416'), iris=H('#2a1c14'), hairline=6, side=11, back=22,
+                        mouth='flat', brow=H('#161416')))
+    sh, vest, vestd = H('#a8c4e0'), H('#26365a'), H('#1c2844')
+    cv.r(*R_TORSO, vest)
+    for x in range(0, 128, 3):
+        cv.r(x, 56, 1, 36, vestd)                                 # knit
+    for row in range(56, 76):                                     # V-neck shows the shirt + tie-less collar
+        w = max(1, 10 - (row - 56) // 2)
+        cv.r(64 - w, row, 2 * w, 1, sh)
+    cv.r(57, 56, 4, 3, (240, 244, 248)); cv.r(67, 56, 4, 3, (240, 244, 248))   # collar points
+    cv.r(68, 62, 4, 6, sh); cv.r(69, 62, 1, 5, (40, 40, 60)); cv.r(71, 62, 1, 5, (200, 40, 40))  # pens in a pocket
+    gr = H('#5a5c62')
+    cv.r(0, 90, 128, 6, gr)
+    cv.r(*R_TTOP, vest)
+    cv.r(*R_TBOT, gr)
+    paint_common(cv, dict(sleeve=sh, cuff=(236, 240, 246), skin=sk, pants=gr, shoe=H('#1e1a18')))
+    for x in range(0, 40, 5):
+        cv.r(x, 98, 1, 16, shade(sh, .88))                        # sleeve folds
+    cv.r(*R_LENS, (20, 20, 24)); cv.r(113, 41, 6, 6, H('#cfe0ee'))
+    cv.r(114, 43, 4, 1, (30, 20, 20)); cv.r(114, 44, 4, 1, (245, 245, 240)); cv.r(115, 44, 2, 1, (40, 30, 24))
+    cv.r(*R_FRAME, (20, 20, 24))
+    return save_tex('tex_chang', cv)
+
+
+def tex_vlad():
+    """Vlad: the hacker. Buzz cut, stubble, charcoal bomber over a black tee, cargo pants, boots."""
+    cv = Cv(128, 128)
+    sk = H('#e6bc9c')
+    paint_head(cv, dict(skin=sk, hair=H('#6a5642'), iris=H('#5a7a8a'), hairline=2, side=6, back=12,
+                        mouth='flat', brow=H('#4a3a2c'), thickbrow=1, bags=True))
+    for y in range(20, 32):                                       # heavy stubble
+        for x in range(64 - 17, 64 + 17):
+            if (x * 7 + y * 3) % 3 == 0 and not (25 <= y <= 26 and abs(x - 64) < 4):
+                cv.p(x, y, shade(sk, .7))
+    cv.r(70, 12, 1, 6, shade(sk, .72))                            # old scar through the brow
+    bj, bjd = H('#34363a'), H('#26282c')
+    cv.r(*R_TORSO, bj)
+    cv.dith(*R_TORSO, bjd, 2)
+    for row in range(56, 92):                                     # open zip: black tee
+        cv.r(56, row, 16, 1, (24, 24, 26))
+    cv.r(55, 56, 1, 36, H('#8a8c90')); cv.r(72, 56, 1, 36, H('#8a8c90'))   # zip teeth
+    cv.r(0, 56, 128, 3, H('#b85a20'))                             # orange bomber lining at the collar
+    cv.r(0, 89, 128, 3, bjd)                                      # ribbed waistband
+    og = H('#4a5038')
+    cv.r(0, 92, 128, 4, og)
+    cv.r(*R_TTOP, (24, 24, 26))
+    cv.r(*R_TBOT, og)
+    paint_common(cv, dict(sleeve=bj, cuff=bjd, skin=sk, pants=og, shoe=H('#1a1816'), sole=H('#0e0c0c')))
+    cv.r(30, 100, 8, 5, H('#b85a20'))                             # sleeve pocket
+    for x in (68, 96):
+        cv.r(x, 104, 7, 6, shade(og, .8))                         # cargo pockets
+    return save_tex('tex_vlad', cv)
+
+
+def tex_brad():
+    """Brad: the charmer. Swept blond hair, big smile, salmon polo, khakis, loafers."""
+    cv = Cv(128, 128)
+    sk = H('#f0c6a4')
+    paint_head(cv, dict(skin=sk, hair=H('#d4b45a'), iris=H('#3a70b0'), hairline=4, side=9, back=20,
+                        mouth='smile', lips=H('#c07868'), brow=H('#a88a40')))
+    cv.r(61, 26, 6, 1, (250, 250, 246))                           # the teeth
+    po, pod = H('#e88a78'), H('#c86e5e')
+    cv.r(*R_TORSO, po)
+    cv.dith(*R_TORSO, pod, 3)
+    cv.r(56, 56, 16, 3, (250, 250, 246)); cv.r(58, 59, 4, 2, po)  # popped white collar
+    cv.r(63, 59, 2, 10, pod)
+    for by in (61, 65):
+        cv.p(64, by, (250, 250, 246))
+    cv.r(74, 63, 5, 4, H('#2a6a3a'))                              # little embroidered logo (a duck)
+    kh = H('#d2bc90')
+    cv.r(0, 89, 128, 2, H('#4a2c18')); cv.r(63, 89, 3, 2, (220, 200, 120))   # belt
+    cv.r(0, 91, 128, 5, kh)
+    cv.r(*R_TTOP, po)
+    cv.r(*R_TBOT, kh)
+    paint_common(cv, dict(sleeve=po, cuff=(250, 250, 246), skin=sk, pants=kh, shoe=H('#6a3a1e'), sole=H('#3a2010')))
+    cv.r(0, 110, 40, 7, sk)                                       # short sleeves: forearms show
+    cv.r(34, 111, 5, 3, (230, 220, 180))                          # big watch
+    return save_tex('tex_brad', cv)
+
+
+def tex_dameon():
+    """Dameon: unlockable. Sunglasses indoors, long messy hair, goatee, black flame tee, red high-tops."""
+    cv = Cv(128, 128)
+    sk = H('#b98660')
+    paint_head(cv, dict(skin=sk, hair=H('#1a1412'), iris=H('#1a1412'), hairline=6, side=16, back=34,
+                        mouth='smile', brow=H('#1a1412'), thickbrow=1))
+    gc = H('#1a1412')
+    for y in range(28, 33):                                       # chin goatee
+        for x in range(64 - 4, 64 + 4):
+            cv.p(x, y, gc)
+    for x in range(64 - 5, 64 + 5):                               # thin moustache, clear of the lips
+        cv.p(x, 23, gc)
+    tee = (22, 20, 22)
+    cv.r(*R_TORSO, tee)
+    for k in range(14):                                           # pixel flame print on the chest
+        h = 4 + (k * 5) % 9
+        cv.r(57 + k, 84 - h, 1, h, H('#e85a18') if k % 3 else H('#f0c020'))
+    cv.r(57, 84, 14, 2, H('#c02818'))
+    jn = H('#2a2c34')
+    cv.r(0, 92, 128, 4, jn)
+    cv.r(*R_TTOP, tee)
+    cv.r(*R_TBOT, jn)
+    paint_common(cv, dict(sleeve=tee, skin=sk, pants=jn, shoe=H('#c02020'), sole=(236, 232, 226), stripe=(236, 232, 226)))
+    cv.r(0, 106, 40, 11, sk)                                      # short sleeves
+    cv.r(*R_LENS, (8, 8, 10)); cv.r(113, 42, 2, 1, (120, 120, 140))   # black lenses, one glint
+    cv.r(*R_FRAME, (8, 8, 10))
+    return save_tex('tex_dameon', cv)
+
+
 # ----------------------------------------------------------------- character builder (pack conventions)
 def build_character(label, tex, cfg):
     s = cfg['scale']
@@ -539,6 +653,30 @@ CAST = {
         arm=(.27, 1.0, 8),
         leg=(.1, [(0.93, .088, .093), (0.50, .068, .072, 0, .005), (0.10, .05, .054)], 1.04),
         shoe=[(0.0, .058, .128, 0, -.05), (0.05, .058, .122, 0, -.048), (0.10, .05, .062, 0, -.005)], glasses=True)),
+    # --- playable developers ---
+    "chang": ("Chang", tex_chang, dict(scale=.965, head=.98,
+        hair=[(1.66, .105, .117, 0, .004, -.35), (1.745, .104, .116, 0, .004), (1.79, .074, .084, 0, .006)],
+        torso=[(0.88, .165, .112), (1.05, .158, .108), (1.30, .19, .122), (1.44, .215, .115), (1.50, .08, .07)],
+        arm=(.245, .95, 7),
+        leg=(.09, [(0.93, .084, .09), (0.50, .066, .072, 0, .005), (0.10, .048, .052)], 1.0),
+        shoe=[(0.0, .056, .124, 0, -.05), (0.05, .056, .118, 0, -.048), (0.09, .048, .06, 0, -.005)], glasses=True)),
+    "vlad": ("Vlad", tex_vlad, dict(scale=.995, head=1.0, hair=None,
+        torso=[(0.88, .19, .125), (1.05, .19, .128), (1.30, .235, .14), (1.44, .26, .13), (1.50, .094, .084)],
+        arm=(.285, 1.15, 9),
+        leg=(.1, [(0.93, .094, .1), (0.50, .078, .084, 0, .005), (0.14, .07, .074), (0.10, .056, .06)], 1.1),
+        shoe=[(0.0, .066, .135, 0, -.05), (0.09, .066, .13, 0, -.048), (0.16, .058, .074, 0, -.005)])),
+    "brad": ("Brad", tex_brad, dict(scale=1.02, head=1.0,
+        hair=[(1.67, .106, .118, 0, .004, -.3), (1.75, .108, .12, 0, -.004), (1.80, .08, .092, 0, -.012)],
+        torso=[(0.88, .18, .12), (1.05, .175, .118), (1.30, .225, .132), (1.44, .255, .125), (1.50, .09, .08)],
+        arm=(.28, 1.08, 8),
+        leg=(.098, [(0.93, .09, .096), (0.50, .072, .078, 0, .005), (0.10, .052, .056)], 1.04),
+        shoe=[(0.0, .06, .13, 0, -.05), (0.05, .06, .125, 0, -.048), (0.09, .05, .064, 0, -.005)])),
+    "dameon": ("Dameon", tex_dameon, dict(scale=1.0, head=1.0,
+        hair=[(1.59, .114, .128, 0, .014, -.94), (1.72, .116, .13, 0, .01, -.3), (1.78, .1, .112, 0, .008), (1.81, .07, .08, 0, .006)],
+        torso=[(0.88, .175, .118), (1.05, .17, .116), (1.30, .21, .128), (1.44, .235, .122), (1.50, .086, .076)],
+        arm=(.265, 1.02, 8),
+        leg=(.096, [(0.93, .088, .094), (0.50, .07, .076, 0, .005), (0.15, .066, .07), (0.10, .05, .054)], 1.06),
+        shoe=[(0.0, .064, .134, 0, -.05), (0.08, .064, .128, 0, -.048), (0.15, .056, .072, 0, -.005)], glasses=True)),
 }
 
 

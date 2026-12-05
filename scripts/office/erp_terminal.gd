@@ -37,7 +37,7 @@ func _ready() -> void:
 	rng.randomize()
 	Audio.sfx("click")
 	_log("MERIDIAN ERP/3 (C) 1971 MERIDIAN BUSINESS SYSTEMS", DIM)
-	_log("LOGIN: GARY   PASSWORD: ********   (it's on a sticky note)", DIM)
+	_log("LOGIN: GARY   PASSWORD: ********   (%s)" % ("you never needed the sticky note" if Hero.stat("hack") >= 5 else "it's on a sticky note"), DIM)
 	_log("LEDGERS ONLINE: GENERAL  PAYROLL  VENDORS  ARCHIVE", DIM)
 	if float(office.erp_pending) > 0.0:
 		_log("TODAY'S TRANSFERS PENDING: $%s (clears at 5:00 PM)" % money(office.erp_pending), GREEN)
@@ -67,7 +67,7 @@ func risk_of(i: int) -> float:
 	if r <= 0.0:
 		return r
 	var uses := int(office.erp_uses.get(a[0], 0))
-	return r * (1.0 + 0.5 * uses) * (1.0 - 0.15 * Progress.rank("tools"))
+	return r * (1.0 + 0.5 * uses) * (1.0 - 0.15 * Progress.rank("tools")) * Hero.hack_risk_mult()
 
 
 func can_run(i: int) -> String:
@@ -134,7 +134,7 @@ func _finish() -> void:
 		Audio.sfx("disk")
 		return
 	var range_v: Array = a[3]
-	var amt := rng.randf_range(float(range_v[0]), float(range_v[1]))
+	var amt := rng.randf_range(float(range_v[0]), float(range_v[1])) * Hero.hack_payout_mult()
 	office.erp_uses[id] = int(office.erp_uses.get(id, 0)) + 1
 	office.erp_pending = float(office.erp_pending) + amt
 	_log("BATCH OK  +$%s  -> ACCT 0401-DEV-RTRMNT" % money(amt), GREEN)

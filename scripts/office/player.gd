@@ -39,7 +39,7 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = 0.85
 	add_child(cs)
-	model = CharModel.new().setup("char_dev")
+	model = CharModel.new().setup("char_" + Hero.id())
 	add_child(model)
 	model.play("Idle")
 	tank_controls = bool(Game.settings.tank_controls)

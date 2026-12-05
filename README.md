@@ -60,6 +60,29 @@ F10 step, Enter/double-click to edit, F7 compile, then Submit.
    Review (BSOD).
 5. Submit for a graded report card.
 
+## Developers and difficulty
+
+**New Week** opens a character select. Each developer has four stats (1-5) that change how the
+week plays, their own way of talking back when Mr. Kowalski catches them, their own wording at
+coworker conversations, and some options only they get (`data/characters.json`, `scripts/hero.gd`).
+
+| Developer | Debug | Hacking | Charisma | Stealth | Plays like |
+|---|---|---|---|---|---|
+| Terry | 3 | 3 | 3 | 3 | The default developer: the original all-rounder |
+| Chang | 5 | 2 | 1 | 3 | Fastest debugger, +1 hint level, cheaper bad builds; talk-backs only work if he fixed something |
+| Vlad | 3 | 5 | 2 | 4 | ERP hack from Career Level 3, bigger payouts, less audit risk; risky, threatening talk-backs |
+| Brad | 3 | 1 | 5 | 2 | Talk-backs nearly always land, faster patience recovery, coworkers give more; loud, bad at the ERP |
+| Dameon | 5 | 5 | 2 | 5 | Unlockable. Elite at everything except manners (mature language) |
+| ??? | | | | | Reserved for a future update |
+
+**Dameon** unlocks permanently once you finish a week with three or more days rated A or better.
+
+**Difficulty** (chosen at New Week): Intern (longer days, sleepier boss, more patience), Developer
+(as intended), Crunch Time, and Death March (shorter days, sharper eyes, a short fuse, and he jogs).
+
+Quick start for testing: `godot --path . -- --hero=vlad --difficulty=crunch`. To run the per-character
+test, use `--autotest=heroes --hero=<id>`.
+
 **Difficulty ramp** (per-day `boss` block in `data/levels/levelN.json`, N = 1 Monday .. 5 Friday): shorter deadlines,
 faster patrols with wider vision cones, more frequent elevator trips and interruptions, bigger
 patience costs and slower patience regeneration. From Tuesday he makes desk-phone check-ins, from Wednesday
@@ -134,7 +157,7 @@ waist rings), bakes the full animation set, and exports them as Mr. Kowalski (Bo
 (Secretary), Gary (IT Guy) and Steve from Sales (Office Worker, a new NPC at the break-room water
 cooler). It also splits the pack's office scene into props: wall clocks, window blinds, the TEAMWORK
 poster, the Q3 SYNERGY whiteboard, a plant, a water cooler, a filing cabinet, a #1 mug, paper and a
-trash can. Dev, Priya and Frank are built in the same pack style by `tools/blender/build_pack_cast.py`
+trash can. Terry (`char_dev`), Priya and Frank are built in the same pack style by `tools/blender/build_pack_cast.py`
 (the pack's prism and box builders and atlas layout, adapted, with their own painted textures). They
 go through the same rigging step, so the whole cast matches. `character_rig.py` holds the shared
 skeleton and animation set.
@@ -175,7 +198,7 @@ patience system and the hidden side quest), `days` (tickets, daily drama, meetin
 ## Steam store art
 
 `marketing/steam/` holds the full Steam capsule set, rendered by the game itself (same PS1 shader,
-vertex snapping and 15-bit dither) from the real office scene: Dev at his CRT, Mr. Kowalski ranting
+vertex snapping and 15-bit dither) from the real office scene: Terry at his CRT, Mr. Kowalski ranting
 behind him, and the pixel-font logo.
 
 | File | Size | Steam slot |

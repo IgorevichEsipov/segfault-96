@@ -8,15 +8,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ps1kit as K  # noqa: E402
 
 BG = {"earl": (0.3, 0.32, 0.3), "steve": (0.25, 0.3, 0.5), "dev": (0.2, 0.35, 0.45), "boss": (0.55, 0.15, 0.12), "linda": (0.4, 0.25, 0.45),
-      "gary": (0.12, 0.3, 0.18), "priya": (0.55, 0.45, 0.15), "frank": (0.3, 0.3, 0.33)}
-HEAD_H = {"dev": 1.62, "boss": 1.65, "linda": 1.60, "gary": 1.67, "priya": 1.51, "frank": 1.59, "steve": 1.63, "earl": 1.61}
+      "gary": (0.12, 0.3, 0.18), "priya": (0.55, 0.45, 0.15), "frank": (0.3, 0.3, 0.33),
+      "chang": (0.24, 0.3, 0.5), "vlad": (0.32, 0.12, 0.12), "brad": (0.3, 0.45, 0.6), "dameon": (0.45, 0.22, 0.55)}
+HEAD_H = {"dev": 1.62, "boss": 1.65, "linda": 1.60, "gary": 1.67, "priya": 1.51, "frank": 1.59, "steve": 1.63, "earl": 1.61,
+          "chang": 1.6, "vlad": 1.63, "brad": 1.66, "dameon": 1.63}
 OUT = os.path.join(K.ROOT, "assets", "portraits")
 CAM_DY = {"priya": -0.09}   # per-character camera height tweak (her bangs hide her eyes from above)
 
 
 def spec_name(key):
     return {"dev": "Dev", "boss": "Boss", "linda": "Linda", "gary": "Gary", "priya": "Priya", "frank": "Frank",
-            "steve": "Steve", "earl": "Earl"}[key]
+            "steve": "Steve", "earl": "Earl", "chang": "Chang", "vlad": "Vlad", "brad": "Brad", "dameon": "Dameon"}[key]
 
 
 def head_height(sc):
@@ -122,6 +124,6 @@ def render(key):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for k in ["dev", "boss", "linda", "gary", "priya", "frank", "steve", "earl"]:
+    for k in ["dev", "boss", "linda", "gary", "priya", "frank", "steve", "earl", "chang", "vlad", "brad", "dameon"]:
         if not argv or k in argv:
             render(k)

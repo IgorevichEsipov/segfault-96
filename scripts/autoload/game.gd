@@ -28,6 +28,7 @@ var settings := {
 	"wobble": 1, "tank_controls": false, "fullscreen": false, "workday": 1,
 }
 var save := _default_save()
+var meta := {"unlocked_heroes": []}   # survives New Week (unlocked developers)
 var level_index := 1
 var args := {}           # parsed "--key=value" user args (after `--`)
 var main: Node = null    # scenes/main.tscn root
@@ -39,6 +40,10 @@ func _ready() -> void:
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	load_game()
+	if args.has("hero"):                  # e.g. --hero=vlad --difficulty=crunch (tests / quick starts)
+		save.hero = str(args.hero)
+	if args.has("difficulty"):
+		save.difficulty = str(args.difficulty)
 	apply_settings()
 	if args.has("autotest"):
 		# watchdog: automated runs always terminate
@@ -50,7 +55,7 @@ func _ready() -> void:
 static func _default_save() -> Dictionary:
 	return {"unlocked": 1, "books": 0, "best": {}, "reputation": {},
 		"xp": 0, "sp": 0, "cp": 0, "skills": {}, "lore": [],
-		"retirement": 0.0, "audit": 0.0}
+		"retirement": 0.0, "audit": 0.0, "hero": "dev", "difficulty": "developer"}
 
 
 func has_save() -> bool:
@@ -70,6 +75,8 @@ func load_game() -> void:
 		settings[k] = data.settings[k]
 	for k in data.get("save", {}):
 		save[k] = data.save[k]
+	var m: Dictionary = data.get("meta", {})
+	meta.unlocked_heroes = Array(m.get("unlocked_heroes", []))
 	var d := _default_save()
 	for k in d:
 		if not save.has(k):
@@ -83,7 +90,7 @@ func save_game() -> void:
 	if args.has("autotest") and not args.has("allow_save"):
 		return  # automated tests never touch the player's save
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"settings": settings, "save": save, "bindings": Controls.bindings}, "  "))
+	f.store_string(JSON.stringify({"settings": settings, "save": save, "meta": meta, "bindings": Controls.bindings}, "  "))
 
 
 func wipe_progress() -> void:

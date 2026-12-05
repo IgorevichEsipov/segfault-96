@@ -342,6 +342,7 @@ func mail() -> MailApp:
 
 ## Modal message box. icon: error | info | warn. Returns the window.
 func msgbox(title: String, text: String, icon_name := "info", buttons := ["OK"], cb := Callable()) -> WinWindow:
+	text = Hero.text(text)
 	if icon_name == "error":
 		Audio.sfx("error")
 	elif icon_name == "warn":

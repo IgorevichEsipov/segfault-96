@@ -174,6 +174,8 @@ func _show_desktop() -> void:
 	desktop_root.add_child(hint)
 	if Game.args.has("open_options"):
 		_options()
+	if Game.args.has("open_new_week"):
+		_open_new_week()
 
 
 func _toggle_start() -> void:
@@ -230,14 +232,15 @@ func _new_game() -> void:
 			b.pressed.connect(func():
 				blocker.queue_free()
 				if yes:
-					Game.wipe_progress()
-					Game.save_game()
-					Game.main.start_level(1))
+					_open_new_week())
 			w.content.add_child(b)
 		return
-	Game.wipe_progress()
-	Game.save_game()
-	Game.main.start_level(1)
+	_open_new_week()
+
+
+## Character select + difficulty; progress is only reset once you actually clock in.
+func _open_new_week() -> void:
+	desktop_root.add_child(NewWeekWindow.new())
 
 
 func _continue() -> void:
