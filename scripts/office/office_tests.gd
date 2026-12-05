@@ -22,6 +22,8 @@ static func run(o: Office, test_name: String) -> void:
 			await _cast(o)
 		"m8":
 			await _m8(o)
+		"sit":
+			await _sit(o)
 		"m6":
 			await _m6(o)
 		"pause":
@@ -434,6 +436,36 @@ static func _m6(o: Office) -> void:
 	o.enter_crt()
 	await wait(o, 3.0)
 	check(o.state == "crt" and Audio.lowpass.cutoff_hz < 1500.0, "CRT muffles music (%.0f Hz)" % Audio.lowpass.cutoff_hz)
+
+
+## Dev sitting at his desk: facing, seat position, work animation (views from several angles).
+static func _sit(o: Office) -> void:
+	o.boss.elevator_timer = 999.0
+	var d: Dictionary = o.world.player_desk
+	await teleport(o, d.interact_pos)
+	o.enter_crt()
+	await wait(o, 0.6)
+	await Game.screenshot("sit_transition")
+	await wait(o, 1.6)
+	# look at the seated character from outside the CRT
+	o.desk_container.modulate.a = 0.0
+	o.player.model.visible = true
+	o.cam_override = true
+	var sp: Vector3 = d.sit_pos
+	var face: Vector3 = d.sit_face
+	var fwd := Vector3(sin(o.player.model.rotation.y), 0, cos(o.player.model.rotation.y))
+	print("[test] sit_face=", face, " model_forward=", fwd, " dot=", fwd.dot(face), " anim=", o.player.model.current)
+	check(fwd.dot(face) > 0.9, "Dev faces the monitor")
+	var side := face.cross(Vector3.UP).normalized()
+	var views := [["sit_rail", sp - face * 3.6 + Vector3(0, 2.9, 0), "Type"], ["sit_side", sp + side * 1.0 + Vector3(0, 1.1, 0), "Click"],
+		["sit_front", sp + face * 0.5 + Vector3(0, 1.55, 0), "Type"], ["sit_think", sp + side * 1.0 - face * 0.6 + Vector3(0, 1.2, 0), "Think"]]
+	for v in views:
+		o.player.model.play(v[2], 1.0, 0.0)
+		o.player._work_t = 99.0
+		o.cam.global_position = v[1]
+		o.cam.look_at(sp + Vector3(0, 0.8, 0) + face * 0.15)
+		await wait(o, 0.45)
+		await Game.screenshot(v[0])
 
 
 ## Progression, the patience system and the hidden side quest.

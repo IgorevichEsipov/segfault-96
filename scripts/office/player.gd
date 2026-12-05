@@ -23,6 +23,8 @@ var _step_timer := 0.0
 var tank_controls := false
 var autopilot := Vector3.ZERO   # used by automated tests: world-space move dir
 var autopilot_run := false
+var _work_t := 0.0
+const WORK_ANIMS := [["Type", 0.55], ["Click", 0.33], ["Think", 0.12]]
 
 signal coughed
 
@@ -66,6 +68,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	else:
 		velocity.y = 0
+	if state == "sit":
+		_tick_work(delta)
 	match state:
 		"walk":
 			_walk(delta)
@@ -144,11 +148,29 @@ func _walk(delta: float) -> void:
 			coughed.emit()
 
 
+## Seated: randomly alternate between typing, mouse clicking and thinking, at varying tempo,
+## so Dev looks like he's actually working at the PC.
+func _tick_work(delta: float) -> void:
+	_work_t -= delta
+	if _work_t > 0.0:
+		return
+	var r := randf()
+	var pick: String = WORK_ANIMS[0][0]
+	for w in WORK_ANIMS:
+		r -= w[1]
+		if r <= 0.0:
+			pick = w[0]
+			break
+	model.play(pick, randf_range(0.8, 1.35), 0.25)
+	_work_t = randf_range(1.2, 2.6) if pick != "Think" else randf_range(2.0, 3.5)
+
+
 func sit_at(pos: Vector3, face: Vector3) -> void:
 	state = "sit"
 	global_position = pos
 	model.face_instant(face)
 	model.play("Type", 1.0, 0.1)
+	_work_t = randf_range(1.5, 3.0)
 	_set_collide(false)
 
 
