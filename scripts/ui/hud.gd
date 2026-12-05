@@ -12,6 +12,8 @@ var _blink := 0.0
 var card_t := 0.0
 var card_title := ""
 var card_sub := ""
+var _redraw_accum := 0.0
+var _last_sig := ""
 
 const FACE := Color8(192, 192, 192)
 const NAVY := Color8(0, 0, 128)
@@ -64,7 +66,27 @@ func _process(delta: float) -> void:
 		toast_t -= delta
 	if card_t > 0.0:
 		card_t -= delta
-	queue_redraw()
+	# Avoid redrawing beige chrome at 60 Hz when nothing changed (big win on weak CPUs).
+	_redraw_accum += delta
+	var live: bool = toast_t > 0.0 or card_t > 0.0 or popups.size() > 0
+	if office != null and office.get("boss") != null and office.boss.detection > 0.02:
+		live = true
+	var sig := _state_sig()
+	if live or sig != _last_sig or _redraw_accum >= (0.2 if Game.quality() == 0 else 0.1):
+		_last_sig = sig
+		_redraw_accum = 0.0
+		queue_redraw()
+
+
+func _state_sig() -> String:
+	if office == null:
+		return ""
+	var det := 0
+	if office.get("boss") != null:
+		det = int(office.boss.detection * 20.0)
+	var mins := int(office.time_left) if office.get("time_left") != null else 0
+	return "%s|%d|%d|%s|%d" % [str(office.state), mins, det, office.objective() if office.has_method("objective") else "",
+		int(_blink * 3.0) % 2]
 
 
 func _chrome(r: Rect2, title := "", title_w := 0.0) -> void:

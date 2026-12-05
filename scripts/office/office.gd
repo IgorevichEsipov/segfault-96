@@ -31,6 +31,8 @@ var desk_vp: SubViewport
 var desk_container: SubViewportContainer
 var desktop: Desktop
 var screen_mat: ShaderMaterial
+var _desk_refresh := 0.0          # idle monitor: UPDATE_ONCE on an interval
+var _anim_cull_t := 0.0           # distant NPC AnimationPlayer freeze (Low)
 
 # UI
 var ui_layer: CanvasLayer
@@ -168,6 +170,7 @@ func _ready() -> void:
 	add_child(basement)
 	basement.setup(self)
 	basement.clue_found.connect(_on_basement_clue)
+	apply_perf_settings()
 	if Game.args.has("autotest") and Game.args.autotest != "none":
 		OfficeTests.run(self, Game.args.autotest)
 	elif level.has("intro"):
@@ -186,6 +189,7 @@ func _build_desktop() -> void:
 	desk_vp.disable_3d = true
 	desk_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	desk_vp.gui_disable_input = true
+	# Idle desk is throttled in apply_perf_settings / _process — never burn a second 640x480 pass for free.
 	desk_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	desk_container.add_child(desk_vp)
 	desktop = Desktop.new()
@@ -255,7 +259,7 @@ func _build_world() -> void:
 		lbl.pixel_size = 0.011
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		lbl.outline_size = 4
+		lbl.outline_size = 2 if Game.quality() == 0 else 4
 		lbl.width = 260
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.position = n.pos + Vector3(0, 2.15 if id != "vending" else 2.1, 0)
@@ -270,7 +274,7 @@ func _build_world() -> void:
 			tag.pixel_size = 0.005
 			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			tag.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			tag.outline_size = 8
+			tag.outline_size = 4 if Game.quality() == 0 else 8
 			tag.modulate = Color(1.0, 0.95, 0.65)
 			tag.text = dialog_data.npcs[id].get("name", id)
 			tag.position = Vector3(0, 1.9, 0)
@@ -450,12 +454,58 @@ func _refresh_ide() -> void:
 		m.rebuild()
 
 
+# ------------------------------------------------------------------ perf
+## Dual SubViewports are the biggest low-end cost: only one needs to be hot at a time.
+func apply_perf_settings() -> void:
+	if world_vp == null or desk_vp == null:
+		return
+	if state == "crt":
+		world_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		desk_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	else:
+		world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if Game.quality() >= 2:
+			desk_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		else:
+			desk_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			_desk_refresh = 0.05   # kick a refresh soon so the monitor isn't black
+
+
+func _refresh_idle_desk(delta: float) -> void:
+	if state == "crt" or Game.quality() >= 2 or desk_vp == null:
+		return
+	_desk_refresh -= delta
+	if _desk_refresh <= 0.0:
+		desk_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		# Low: ~3 Hz frozen CRT glow. Medium: ~6 Hz. High uses ALWAYS above.
+		_desk_refresh = 0.35 if Game.quality() == 0 else 0.16
+
+
+func _cull_distant_anims(delta: float) -> void:
+	if Game.quality() > 0 or cam == null or world == null:
+		return
+	_anim_cull_t -= delta
+	if _anim_cull_t > 0.0:
+		return
+	_anim_cull_t = 0.4
+	var cam_xz := Vector3(cam.global_position.x, 0, cam.global_position.z)
+	for id in world.npc_bodies:
+		var n: Dictionary = world.npc_bodies[id]
+		if n.node == null or not (n.node is CharModel):
+			continue
+		var cm: CharModel = n.node
+		var d := cam_xz.distance_to(Vector3(cm.global_position.x, 0, cm.global_position.z))
+		# Keep nearby + talking NPCs animated; freeze far skinned characters.
+		var keep: bool = d < 11.0 or (state == "dialog" and talking_id == id) or id == "linda"
+		cm.set_anim_active(keep)
+
+
 # ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
 	if state == "over":
 		return
 	time_left -= delta
-	RenderingServer.global_shader_parameter_set("ps1_time", Time.get_ticks_msec() / 1000.0)
+	_refresh_idle_desk(delta)
 	if time_left <= 0.0:
 		time_left = 0.0
 		_game_over("deadline")
@@ -464,23 +514,29 @@ func _process(delta: float) -> void:
 	_tick_patience(delta)
 	_tick_tricks(delta)
 	_tick_days()
-	_tick_wanderers(delta)
-	_tick_barks(delta)
-	_tick_typist(delta)
-	if not cam_override:
-		_update_zone(false)
-		_track_camera(delta, false)
+	# At the CRT the world is not on screen — skip visual NPC busywork (boss physics still runs).
+	if state != "crt":
+		_tick_wanderers(delta)
+		_tick_barks(delta)
+		_tick_typist(delta)
+		_cull_distant_anims(delta)
+		if not cam_override:
+			_update_zone(false)
+			_track_camera(delta, false)
+		_find_focus()
+		_tick_name_tags()
+	elif typist and typist.playing:
+		typist.stop()
 	if effects.has("jitters"):
 		shake = maxf(shake, 0.5)
-	if shake > 0.0:
-		shake = maxf(0.0, shake - delta)
-		cam.h_offset = randf_range(-1, 1) * 0.03 * minf(shake, 1.0)
-		cam.v_offset = randf_range(-1, 1) * 0.03 * minf(shake, 1.0)
-	else:
-		cam.h_offset = 0
-		cam.v_offset = 0
-	_find_focus()
-	_tick_name_tags()
+	if state != "crt":
+		if shake > 0.0:
+			shake = maxf(0.0, shake - delta)
+			cam.h_offset = randf_range(-1, 1) * 0.03 * minf(shake, 1.0)
+			cam.v_offset = randf_range(-1, 1) * 0.03 * minf(shake, 1.0)
+		else:
+			cam.h_offset = 0
+			cam.v_offset = 0
 	if player.is_hidden():
 		_hide_t += delta
 	Audio.set_tension(boss.detection if boss.visible else 0.0,
@@ -976,8 +1032,14 @@ func _smoke() -> void:
 
 func _smoke_particles() -> CPUParticles3D:
 	var pt := CPUParticles3D.new()
-	pt.amount = 14
-	pt.lifetime = 2.2
+	if not bool(Game.settings.get("particles", true)):
+		pt.amount = 0
+		pt.emitting = false
+		return pt
+	# Low: fewer quads + alpha scissor (no blended overdraw). Medium/High: soft smoke.
+	var low := Game.quality() == 0
+	pt.amount = 6 if low else 14
+	pt.lifetime = 1.6 if low else 2.2
 	pt.direction = Vector3(0, 1, 0)
 	pt.spread = 18.0
 	pt.initial_velocity_min = 0.15
@@ -990,7 +1052,11 @@ func _smoke_particles() -> CPUParticles3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(0.8, 0.8, 0.82, 0.55)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if low:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.4
+	else:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
 	qm.material = m
@@ -1355,6 +1421,7 @@ func _show_desktop() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	Audio.set_music_mode("muffled")
 	Audio.sfx("crt_on")
+	apply_perf_settings()   # freeze the 3D world buffer while the desktop covers it
 	if not _sat_once:
 		_sat_once = true
 		desktop.open_app("mail")
@@ -1376,6 +1443,7 @@ func exit_crt() -> void:
 	player.stand_up(world.player_desk.interact_pos)
 	cam_override = false
 	state = "office"
+	apply_perf_settings()   # world on again; idle the desk monitor
 	zone = {}
 	_update_zone(true)
 
