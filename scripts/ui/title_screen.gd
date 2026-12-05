@@ -248,7 +248,7 @@ func _open_new_week() -> void:
 
 
 func _continue() -> void:
-	Game.main.start_level(clampi(int(Game.save.unlocked), 1, Game.LEVEL_COUNT_PLAYABLE))
+	Game.main.clock_in(clampi(int(Game.save.unlocked), 1, Game.LEVEL_COUNT_PLAYABLE))
 
 
 func _options() -> void:

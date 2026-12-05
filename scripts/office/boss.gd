@@ -87,13 +87,13 @@ func _ready() -> void:
 
 func view_range() -> float:
 	var r := float(cfg.get("view_range", 8.0))
-	if office.effects.has("headphones"):
+	if office.headphones_stealth():
 		r *= 0.55
 	return r
 
 
 func hear_mult() -> float:
-	return 0.5 if office.effects.has("headphones") else 1.0
+	return 0.5 if office.headphones_stealth() else 1.0
 
 
 func forward() -> Vector3:

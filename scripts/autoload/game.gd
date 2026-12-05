@@ -29,6 +29,7 @@ var settings := {
 }
 var save := _default_save()
 var meta := {"unlocked_heroes": []}   # survives New Week (unlocked developers)
+var clock_in_result := ""              # early | perfect | late (from the time clock; read by the office)
 var level_index := 1
 var args := {}           # parsed "--key=value" user args (after `--`)
 var main: Node = null    # scenes/main.tscn root

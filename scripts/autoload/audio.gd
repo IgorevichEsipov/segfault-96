@@ -20,12 +20,23 @@ var tension := 0.0
 var _tension_target := 0.0
 var _cutoff_target := 20000.0
 var _music_on := false
+# headphones: the developer's own walkman track, on its own bus (never muffled), over the office music
+var walkman_bus := 0
+var walkman_player: AudioStreamPlayer
+var walkman_level := 0.0
+var _walkman_target := 0.0
+const WALKMAN_DIR := "res://audio/walkman/"
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	music_bus = _make_bus("Music")
 	sfx_bus = _make_bus("SFX")
+	walkman_bus = _make_bus("Walkman")
+	walkman_player = AudioStreamPlayer.new()
+	walkman_player.bus = "Walkman"
+	walkman_player.volume_db = -80.0
+	add_child(walkman_player)
 	lowpass = AudioEffectLowPassFilter.new()
 	lowpass.cutoff_hz = 20000.0
 	lowpass.resonance = 0.5
@@ -83,6 +94,7 @@ func apply_volumes() -> void:
 	if not is_inside_tree():
 		return
 	AudioServer.set_bus_volume_db(music_bus, linear_to_db(maxf(0.0001, float(Game.settings.music_vol))))
+	AudioServer.set_bus_volume_db(walkman_bus, linear_to_db(maxf(0.0001, float(Game.settings.music_vol))))
 	AudioServer.set_bus_volume_db(sfx_bus, linear_to_db(maxf(0.0001, float(Game.settings.sfx_vol))))
 
 
@@ -128,9 +140,31 @@ func _process(delta: float) -> void:
 	lowpass.cutoff_hz = exp(lerpf(log(cur), log(_cutoff_target), clampf(delta * 4.0, 0.0, 1.0)))
 	if _music_on:
 		var base := -7.0 if mode == "muffled" else -4.0
-		normal_player.volume_db = base + linear_to_db(maxf(0.001, 1.0 - tension))
-		tense_player.volume_db = base + linear_to_db(maxf(0.001, tension))
+		var duck := 1.0 - 0.9 * walkman_level        # the office fades away under the headphones
+		normal_player.volume_db = base + linear_to_db(maxf(0.001, (1.0 - tension) * duck))
+		tense_player.volume_db = base + linear_to_db(maxf(0.001, tension * duck))
 		hum_player.volume_db = -28.0 if mode == "muffled" else -24.0
+	walkman_level = move_toward(walkman_level, _walkman_target, delta * 1.5)
+	if walkman_player.playing:
+		walkman_player.volume_db = -2.0 + linear_to_db(maxf(0.0001, walkman_level))
+		if walkman_level <= 0.0 and _walkman_target <= 0.0:
+			walkman_player.stop()
+
+
+## Headphones on: fade in a walkman track (audio/walkman/<track>.ogg), looping.
+func walkman_on(track: String) -> bool:
+	var s := _load(WALKMAN_DIR + track + ".ogg", true)
+	if s == null:
+		return false
+	if walkman_player.stream != s or not walkman_player.playing:
+		walkman_player.stream = s
+		walkman_player.play()
+	_walkman_target = 1.0
+	return true
+
+
+func walkman_off() -> void:
+	_walkman_target = 0.0
 
 
 ## Old-school clicky keyboard: a random key variant (or space/enter) with a little jitter.
