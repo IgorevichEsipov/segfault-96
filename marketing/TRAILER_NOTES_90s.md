@@ -54,3 +54,12 @@ G-funk bed still sneaks under the montage; captions stay GTA loading-screen whit
 ## Score brief
 
 Cinematic pad + slow pulse (minor), distant Rhodes ghost of the lounge motif, rising tension into title sting. Separate from in-office lounge loops. Title screen gets a seamless loop variant.
+
+## Folder layout
+
+| Path | Contents |
+|---|---|
+| `marketing/trailer/` | Finals: `SEGFAULT96_Steam_Trailer.mp4`, `end_card.png`, `VO_SYNC.md` |
+| `marketing/trailer/_work/` | ffmpeg clips, VO wav, concat lists (gitignored) |
+| `audio/music/` | Runtime OGGs (`title_theme.ogg`, lounge loops) |
+| `audio/music/_src/` | WAV intermediates from `make_trailer_theme.py` (gitignored) |

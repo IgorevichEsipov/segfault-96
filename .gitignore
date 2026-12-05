@@ -4,3 +4,24 @@ tools/test/out/
 export/
 __pycache__/
 build/
+
+# Local exports that might land outside build/
+*.pck
+
+# Regenerable audio WAV intermediates (runtime uses .ogg)
+audio/music/_src/
+audio/music/*.wav
+audio/music/*.wav.import
+
+# Trailer ffmpeg / VO work files (finals stay tracked in marketing/trailer/)
+marketing/trailer/_work/
+marketing/trailer/clip_*.mp4
+marketing/trailer/concat.txt
+marketing/trailer/join.txt
+marketing/trailer/body.mp4
+marketing/trailer/joined.mp4
+marketing/trailer/end.mp4
+marketing/trailer/narration.wav
+
+# Accidental dump folders
+screenshots/

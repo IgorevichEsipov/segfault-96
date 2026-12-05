@@ -64,7 +64,8 @@ var effects := {}               # effect -> seconds left
 var bonus_hints := 0
 var npc_hints := 0
 var npc_hint_given := {}
-var used_once := {}
+var used_once := {}            # day-local + seeded from week dialog_topics
+var _crt_walkman := false      # personal Walkman playing while coding (not the stealth pickup)
 var impossible_tasks: Array = []
 var catches := 0
 var dodges := 0
@@ -171,10 +172,19 @@ func _ready() -> void:
 	basement.setup(self)
 	basement.clue_found.connect(_on_basement_clue)
 	apply_perf_settings()
+	_seed_dialog_memory()
 	if Game.args.has("autotest") and Game.args.autotest != "none":
 		OfficeTests.run(self, Game.args.autotest)
 	elif level.has("intro"):
 		_intro()
+
+
+## Pull week-long topic keys into today's used_once so "once" choices stay spent across days.
+func _seed_dialog_memory() -> void:
+	var bag: Dictionary = Game.save.get("dialog_topics", {})
+	for npc in bag:
+		for topic in bag[npc]:
+			used_once[str(topic)] = true
 
 
 # ------------------------------------------------------------------ construction
@@ -333,6 +343,9 @@ func _build_interactables() -> void:
 		add_interactable(world.elevator.button, 1.2, "Press the elevator button", func(): _elevator_use(), "elevator")
 	if world.erp.has("interact_pos"):
 		add_interactable(world.erp.interact_pos, 1.2, "Use the ERP terminal", use_erp, "erp")
+		# Exploration route to the Nest Egg path: Gary's sticky note (password THURSDAY).
+		var note_pos: Vector3 = world.erp.interact_pos + Vector3(0.55, 0, 0.15)
+		add_interactable(note_pos, 1.0, "Peek at the sticky note", _read_erp_sticky, "erp_sticky")
 	# Stealth / physical route: search the supply closet for the B1 stencil.
 	for s in world.hide_spots:
 		if s.get("kind", "") == "closet":
@@ -1134,7 +1147,7 @@ func coffee_active() -> bool:
 
 
 # ------------------------------------------------------------------ ERP hack
-## High-hack heroes crack Gary's sticky note earlier; everyone else waits for Thursday.
+## High-hack heroes crack Gary's sticky note earlier; password / crack heroes can go sooner.
 func erp_day_needed() -> int:
 	var h := Hero.stat("hack")
 	if h >= 5:
@@ -1144,14 +1157,48 @@ func erp_day_needed() -> int:
 	return ERP_DAY
 
 
+## Vlad / Chang / Dameon can crack the login themselves (no sticky note required).
+func erp_can_crack() -> bool:
+	return Hero.id() in ["vlad", "chang", "dameon"]
+
+
+func erp_has_password() -> bool:
+	return bool(Game.save.get("erp_password", false))
+
+
+func erp_day_unlocked() -> bool:
+	if level_index >= erp_day_needed():
+		return true
+	if erp_has_password():
+		return true
+	if erp_can_crack():
+		return true
+	return false
+
+
 func erp_locked_reason() -> String:
-	if level_index < erp_day_needed():
-		return "MERIDIAN ERP/3\nLOGIN: ____   ACCESS DENIED.\n\nGary changes the password every Monday. By %s he gets lazy." % Game.day_name(erp_day_needed())
+	if not erp_day_unlocked():
+		return ("MERIDIAN ERP/3\nLOGIN: ____   ACCESS DENIED.\n\n" +
+			"Gary changes the password every Monday. Find it, ask for it, or wait until %s when he gets lazy.") % Game.day_name(erp_day_needed())
 	if Progress.career_level() < Hero.erp_career(ERP_CAREER):
 		return ("MERIDIAN ERP/3\nLOGIN: GARY ... OK. Then 4,000 lines of 1971 ledger code scroll past.\n\n" +
 			"You can't make heads or tails of it yet. (Needs Career Level %d, %s. You're level %d.)") % [
 				Hero.erp_career(ERP_CAREER), Progress.TITLES[Hero.erp_career(ERP_CAREER) - 1], Progress.career_level()]
 	return ""
+
+
+## Exploration: yellow sticky under the monitor bezel. Non-hack / non-social route to the password.
+func _read_erp_sticky() -> void:
+	if state != "office" or player.state != "walk":
+		return
+	Audio.sfx("rustle", -6.0)
+	if erp_has_password():
+		hud.toast("Sticky note under the bezel:\nPASSWORD: THURSDAY\n(You already knew.)", 3.5, Color(1, 0.95, 0.55))
+		return
+	Game.grant_erp_password()
+	Game.remember_topic("gary", "sticky_note")
+	used_once["sticky_note"] = true
+	hud.toast("Sticky note under the bezel:\nPASSWORD: THURSDAY\n(Main server / ERP. Don't tell Gary.)", 5.0, Color(1, 0.95, 0.55))
 
 
 func use_erp() -> void:
@@ -1162,6 +1209,13 @@ func use_erp() -> void:
 		Audio.sfx("vend_beep", -6.0, 0.7)
 		hud.toast(why, 5.0, Color(0.4, 1.0, 0.5))
 		return
+	# First early entry: flavor how you got in.
+	if level_index < erp_day_needed() and not used_once.has("erp_early_toast"):
+		used_once["erp_early_toast"] = true
+		if erp_has_password():
+			hud.toast("LOGIN: GARY   PASSWORD: THURSDAY\n(You knew the sticky note.)", 3.5, Color(0.45, 1.0, 0.55))
+		elif erp_can_crack():
+			hud.toast("LOGIN bypassed. You never needed the sticky note.", 3.5, Color(0.45, 1.0, 0.55))
 	state = "erp"
 	player.state = "hack"
 	var to_t: Vector3 = world.erp.node.global_position - player.global_position
@@ -1317,6 +1371,48 @@ func _expand(id: String, lines: Array) -> Array:
 	return out
 
 
+func _choice_available(id: String, c: Dictionary) -> bool:
+	var hid := Hero.id()
+	if c.has("once") and used_once.has(c.once):
+		return false
+	if c.has("only") and not (hid in c.only):
+		return false
+	if c.has("day") and int(c.day) != level_index:
+		return false
+	if c.has("min_day") and level_index < int(c.min_day):
+		return false
+	if c.has("max_day") and level_index > int(c.max_day):
+		return false
+	if c.has("need_topic") and not Game.has_topic(id, str(c.need_topic)):
+		return false
+	if c.has("need_any") and not Game.has_any_topic(id, c.need_any):
+		return false
+	# Cross-NPC: need_topic_from "gary:gary_pw"
+	if c.has("need_flag"):
+		var flag := str(c.need_flag)
+		if flag == "erp_password" and not erp_has_password():
+			return false
+		if flag.begins_with("topic:"):
+			var parts := flag.substr(6).split(":", true, 1)
+			if parts.size() < 2 or not Game.has_topic(parts[0], parts[1]):
+				return false
+	if c.has("forbid_topic") and Game.has_topic(id, str(c.forbid_topic)):
+		return false
+	if c.has("min_rep") and int(Game.save.reputation.get(id, 0)) < int(c.min_rep):
+		return false
+	return true
+
+
+func _remember_choice(id: String, choice: Dictionary) -> void:
+	var topic := str(choice.get("topic", choice.get("once", "")))
+	if topic != "":
+		used_once[topic] = true
+		Game.remember_topic(id, topic)
+	if choice.has("once"):
+		used_once[str(choice.once)] = true
+		Game.remember_topic(id, str(choice.once))
+
+
 func _run_node(id: String, key: String) -> void:
 	var tree: Dictionary = dialog_data.npcs[id].tree
 	if not tree.has(key):
@@ -1326,6 +1422,7 @@ func _run_node(id: String, key: String) -> void:
 		node = tree[node.alt]
 	elif node.has("once"):
 		used_once[node.once] = true
+		Game.remember_topic(id, str(node.once))
 	for l in _expand(id, node.get("lines", [])):
 		await say(id, l)
 		if state != "dialog":
@@ -1341,17 +1438,23 @@ func _run_node(id: String, key: String) -> void:
 		var opts := []
 		var hid := Hero.id()
 		for c in node.choices:
-			if c.has("once") and used_once.has(c.once):
+			if not _choice_available(id, c):
 				continue
-			if c.has("only") and not (hid in c.only):
-				continue      # a line only some developers would say
 			opts.append(c)
+		if opts.is_empty():
+			return
 		# each developer words the same choice their own way ("text_vlad", "text_brad", ...)
-		dialog_box.show_choices(opts.map(func(c): return Hero.text(str(c.get("text_" + hid, c.text)))))
+		# Follow-ups that need a prior topic get a quiet "(they mentioned this)" tag.
+		var labels: Array = []
+		for c in opts:
+			var label := Hero.text(str(c.get("text_" + hid, c.text)))
+			if c.has("need_topic") or c.has("need_any") or c.has("need_flag"):
+				label = label + "  (follow-up)"
+			labels.append(label)
+		dialog_box.show_choices(labels)
 		var idx: int = await dialog_box.choice_made
 		var choice: Dictionary = opts[idx]
-		if choice.has("once"):
-			used_once[choice.once] = true
+		_remember_choice(id, choice)
 		await _run_node(id, choice.next)
 
 
@@ -1385,6 +1488,15 @@ func _apply_fx(id: String, fx: Dictionary) -> void:
 		hud.popup("Snack! Stamina restored", Color(0.5, 1, 0.5))
 	if fx.has("basement") and basement:
 		basement.grant(str(fx.basement))
+	if fx.get("password", false):
+		if Game.grant_erp_password():
+			Audio.sfx("modem", -8.0)
+			hud.toast("PASSWORD LEARNED: THURSDAY\n(Main server / ERP login.)", 4.5, Color(0.5, 1.0, 0.55))
+		else:
+			hud.popup("You already know the password.", Color(0.7, 0.85, 0.7))
+	if fx.has("topic"):
+		Game.remember_topic(id, str(fx.topic))
+		used_once[str(fx.topic)] = true
 
 
 # ------------------------------------------------------------------ the CRT
@@ -1421,12 +1533,31 @@ func _show_desktop() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	Audio.set_music_mode("muffled")
 	Audio.sfx("crt_on")
+	_start_coding_walkman()
 	apply_perf_settings()   # freeze the 3D world buffer while the desktop covers it
 	if not _sat_once:
 		_sat_once = true
 		desktop.open_app("mail")
 		desktop.open_app("ide")
 	_refresh_ide()
+
+
+## Personal Walkman / Discman — music while coding without hunting a radio.
+func _start_coding_walkman() -> void:
+	var wm: Dictionary = Hero.info().get("walkman", {})
+	if wm.is_empty():
+		return
+	if effects.has("headphones"):
+		# Floor pickup already running the same track.
+		_crt_walkman = false
+		return
+	if Audio.walkman_on(str(wm.track)):
+		_crt_walkman = true
+		Achievements.collect("tracks_heard", str(wm.track), 5, "walkman_all")
+		if not used_once.has("coding_walkman_toast"):
+			used_once["coding_walkman_toast"] = true
+			hud.toast("WALKMAN  -  coding mix\n%s - \"%s\"\n%s" % [wm.artist, wm.title, wm.get("quip", "")],
+				4.0, Color(1, 0.85, 0.45))
 
 
 func exit_crt() -> void:
@@ -1439,6 +1570,9 @@ func exit_crt() -> void:
 	desk_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Audio.sfx("chair")
+	if _crt_walkman and not effects.has("headphones"):
+		Audio.walkman_off()
+	_crt_walkman = false
 	player.model.visible = true
 	player.stand_up(world.player_desk.interact_pos)
 	cam_override = false

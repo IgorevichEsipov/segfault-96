@@ -66,7 +66,44 @@ static func _default_save() -> Dictionary:
 		"xp": 0, "sp": 0, "cp": 0, "skills": {}, "lore": [],
 		"retirement": 0.0, "audit": 0.0, "hero": "dev", "difficulty": "developer",
 		"mode": "week", "perks": [], "streak": 0, "best_streak": 0, "run_seed": 1996, "week_catches": 0,
-		"basement_clues": [], "basement_open": false}
+		"basement_clues": [], "basement_open": false,
+		# Hidden Nest Egg path: know the main-server password (THURSDAY) to hit ERP before Gary gets lazy.
+		"erp_password": false,
+		# Per-NPC topic keys from dialogue choices (carry Mon→Fri within a week).
+		"dialog_topics": {}}
+
+
+## Week-long dialogue memory (per NPC topic keys).
+func has_topic(npc: String, topic: String) -> bool:
+	var bag: Dictionary = save.get("dialog_topics", {})
+	var arr: Array = bag.get(npc, [])
+	return topic in arr
+
+
+func has_any_topic(npc: String, topics: Array) -> bool:
+	for t in topics:
+		if has_topic(npc, str(t)):
+			return true
+	return false
+
+
+func remember_topic(npc: String, topic: String) -> void:
+	if topic == "":
+		return
+	var bag: Dictionary = save.get("dialog_topics", {})
+	var arr: Array = bag.get(npc, [])
+	if topic in arr:
+		return
+	arr.append(topic)
+	bag[npc] = arr
+	save.dialog_topics = bag
+
+
+func grant_erp_password() -> bool:
+	if bool(save.get("erp_password", false)):
+		return false
+	save.erp_password = true
+	return true
 
 
 static func _default_meta() -> Dictionary:
