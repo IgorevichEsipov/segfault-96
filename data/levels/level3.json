@@ -1,9 +1,9 @@
 {
   "id": 3,
+  "day": "Wednesday",
   "title": "Party Like It's 1900",
   "file": "PENSION.BAS",
   "time_limit": 330,
-  "clock_start_min": 960,
   "ticket": {
     "from": "Frank (Legacy Systems)",
     "subject": "the year 2000 thing",

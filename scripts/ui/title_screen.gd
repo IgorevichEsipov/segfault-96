@@ -140,7 +140,8 @@ func _show_desktop() -> void:
 	vb.add_theme_constant_override("separation", 3)
 	w.content.add_child(vb)
 	menu_buttons = []
-	for d in [["New Game", _new_game], ["Continue", _continue], ["Options...", _options], ["Quit", _quit]]:
+	var cont := "Continue (%s)" % Game.day_name(clampi(int(Game.save.unlocked), 1, Game.LEVEL_COUNT_PLAYABLE))
+	for d in [["New Week", _new_game], [cont, _continue], ["Options...", _options], ["Quit", _quit]]:
 		var b := Button.new()
 		b.text = d[0]
 		b.custom_minimum_size = Vector2(150, 22)
@@ -190,7 +191,7 @@ func _toggle_start() -> void:
 	banner.position = Vector2(3, 3)
 	banner.size = Vector2(20, 110)
 	start_menu.add_child(banner)
-	var items := [["computer", "New Game", _new_game], ["ide", "Continue", _continue],
+	var items := [["computer", "New Week", _new_game], ["ide", "Continue", _continue],
 		["info", "Options...", _options], ["warn", "Quit", _quit]]
 	for i in items.size():
 		var b := Button.new()
@@ -214,10 +215,10 @@ func _new_game() -> void:
 		var blocker := Control.new()
 		blocker.size = size
 		desktop_root.add_child(blocker)
-		var w := WinWindow.new("New Game", Rect2(170, 170, 300, 120), "warn")
+		var w := WinWindow.new("New Week", Rect2(170, 170, 300, 120), "warn")
 		w.set_closable(false)
 		blocker.add_child(w)
-		var l := WinTheme.label("Start over? This resets your level progress\nand your permanent book bonuses.")
+		var l := WinTheme.label("Start the week over? This resets your progress\nback to Monday (books, XP and skills too).")
 		l.position = Vector2(10, 8)
 		w.content.add_child(l)
 		for i in 2:

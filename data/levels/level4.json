@@ -1,9 +1,9 @@
 {
   "id": 4,
+  "day": "Thursday",
   "title": "Leaky Abstractions",
   "file": "REPORT.C",
   "time_limit": 315,
-  "clock_start_min": 960,
   "ticket": {
     "from": "Linda (Accounting)",
     "subject": "the sales report ate all the memory again",

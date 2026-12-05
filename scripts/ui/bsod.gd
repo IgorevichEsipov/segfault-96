@@ -52,7 +52,7 @@ func _draw() -> void:
 			lines.append(l)
 		lines.append("")
 	lines.append_array([
-		"*  Press any key to try this level again.",
+		"*  Press any key to start %s over again." % Game.day_name(Game.level_index),
 		"*  Press T to return to the title screen.",
 		"*  Press CTRL+ALT+DEL to cry. You will lose any unsaved dignity.",
 		"",

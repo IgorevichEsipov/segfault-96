@@ -4,9 +4,10 @@ A PS1-style (1996) comedy about an overworked developer in a 90s office. Walk th
 collecting power-ups and hints, dodge your boss Mr. Kowalski, then sit at your CRT and fix
 the bug in a fake 90s desktop before the 5:00 PM deadline.
 
-**5 playable levels** (off-by-one, null pointer, Y2K, memory leak, race condition) out of an
-8-level design (`data/levels/roadmap.json`), with steadily rising difficulty, a light RPG career
-progression, and a hidden side quest.
+**One work week, Monday to Friday, 9 to 5.** Each workday is one bug (Mon off-by-one, Tue null
+pointer, Wed Y2K, Thu memory leak, Fri race condition), with the boss getting harder as the week
+wears on, a light RPG career progression, and a hidden side quest. Next week (days 6-8) is
+designed in `data/levels/roadmap.json`.
 
 ## Requirements
 
@@ -41,9 +42,10 @@ At the CRT you use the mouse (or the left stick drives a virtual cursor; Cross c
 In BugTrack Studio: click a line to select it, click the gutter or F9 for a breakpoint, F5 run,
 F10 step, Enter/double-click to edit, F7 compile, then Submit.
 
-## How a level plays
+## How a workday plays
 
-1. A coworker calls with the bug ticket (also in your Inbox).
+1. 9:00 AM. A coworker calls with the bug ticket (also in your Inbox). The in-game clock runs
+   to the 5:00 PM deadline (a few real minutes; penalties move the clock forward).
 2. Roam the office: talk to Linda (boss intel), Gary (real hints), Priya (help that may backfire),
    Frank (war stories plus hints), and the vending machine. Grab power-ups.
 3. Sit at your desk and debug: run, step, watch variables, edit, and compile. Wrong fixes cost
@@ -60,9 +62,9 @@ F10 step, Enter/double-click to edit, F7 compile, then Submit.
    Performance Review (BSOD). Every catch still costs 20 s and adds an "Impossible Task" email.
 5. Submit for a graded report card (time, wrong builds, hacks, bonus bugs, strikes, dodges).
 
-**Difficulty ramp** (per-level `boss` block in `data/levels/levelN.json`): shorter deadlines,
+**Difficulty ramp** (per-day `boss` block in `data/levels/levelN.json`, N = 1 Monday .. 5 Friday): shorter deadlines,
 faster patrols with wider vision cones, more frequent elevator trips and interruptions, bigger
-patience costs and slower patience regeneration. Level 2 adds desk-phone check-ins, level 3
+patience costs and slower patience regeneration. From Tuesday he makes desk-phone check-ins, from Wednesday
 surprise meetings.
 
 **Career progression** (`scripts/progress.gd`): each fix earns XP (the fix, bonus bugs, no hacks,
@@ -72,7 +74,7 @@ Speed Reader, Pattern Recognition, Thick Skin, Quiet Sneakers and Tool Upgrades 
 
 **Something else.** Pay attention to the code. Sometimes it isn't quite what it was a second ago.
 (Spoilers: `data/mystery.json`. Fragments, a hidden skill branch bought with Cipher points, and a
-true ending on level 5.)
+true ending on Friday.)
 
 Power-ups: cigarette (patio only; Nicotine Focus gives clearer hints and faster debugging but
 costs Lungs and max stamina, and makes you cough), coffee (speed, then jitters), vending snack
@@ -143,13 +145,13 @@ powershell -File tools/test/run_test.ps1 m7
 Available tests: `m1` (walk, cameras, FPS), `m3` (CRT debugging), `m4` (stealth), `m5` (dialog,
 power-ups, HUD), `m6` (audio), `m7` (plays all 3 levels), `pause`, `anims` (animation contact
 sheets), `cast` (character line-up and face close-ups), and `m8` (career progression, the
-patience system and the hidden side quest). `m7` plays all five levels. Set `GODOT` to your Godot console executable first. Tests never touch your save file.
+patience system and the hidden side quest). `m7` plays the whole week. Set `GODOT` to your Godot console executable first. Tests never touch your save file.
 
 ## Save data
 
 Saved to `user://segfault96_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\SEGFAULT '96\`).
 It stores settings, key bindings, unlocked levels, book bonuses, best ratings, and NPC reputation.
-Progress is saved per level (on completion), not mid-level.
+Progress is saved at the end of each workday, not mid-day; Continue resumes on the next day.
 
 ## Exporting a Windows build
 
@@ -159,7 +161,7 @@ Install the Godot 4.7.2 export templates (Editor > Manage Export Templates), add
 ## Known issues / cut scope
 
 - The photocopier hide-and-seek bonus mini-game was cut to keep the core loop solid.
-- Levels 6-8 are design stubs only (`data/levels/roadmap.json`).
+- Next week (days 6-8) is design stubs only (`data/levels/roadmap.json`).
 - The boss uses a hand-authored waypoint graph (no navmesh). In rare cases he may skip a
   blocked waypoint.
 - The muffled music is a live low-pass filter rather than a separate render.

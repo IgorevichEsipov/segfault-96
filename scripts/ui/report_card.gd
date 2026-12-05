@@ -40,7 +40,7 @@ func _ready() -> void:
 	bg.size = size
 	add_child(bg)
 	Audio.sfx("success")
-	var w := WinWindow.new("Performance Review - Level %d: %s" % [stats.level, stats.title], Rect2(60, 30, 520, 410), "info")
+	var w := WinWindow.new("Daily Review - %s: %s" % [Game.day_name(int(stats.level)), stats.title], Rect2(60, 30, 520, 410), "info")
 	w.set_closable(false)
 	add_child(w)
 	var c := w.content
@@ -105,7 +105,8 @@ func _ready() -> void:
 	rl.size = Vector2(c.size.x - 20, 64)
 	c.add_child(rl)
 	var last: bool = int(stats.level) >= Game.LEVEL_COUNT_PLAYABLE
-	var btns := [["Next Level" if not last else "Finish", _next], ["Career...", _career], ["Retry", _retry], ["Title", _title]]
+	var next_label: String = ("On to " + Game.day_name(int(stats.level) + 1)) if not last else "Clock out"
+	var btns := [[next_label, _next], ["Career...", _career], ["Redo day", _retry], ["Title", _title]]
 	for i in btns.size():
 		var bb := Button.new()
 		bb.text = btns[i][0]

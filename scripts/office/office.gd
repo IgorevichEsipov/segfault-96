@@ -294,8 +294,8 @@ func impossible_pending() -> int:
 
 
 func clock_text() -> String:
-	var start: int = int(level.get("clock_start_min", 960))
-	var m := start + int((1.0 - time_left / time_total) * 60.0)
+	# the real-time deadline is mapped onto a 9:00 AM - 5:00 PM workday
+	var m := Game.WORKDAY_START_MIN + int((1.0 - time_left / time_total) * Game.WORKDAY_LENGTH_MIN)
 	var h := (m / 60) % 24
 	var ampm := "PM" if h >= 12 else "AM"
 	var h12 := h % 12
@@ -820,6 +820,8 @@ func say_lines(id: String, lines: Array, finish := true) -> void:
 
 func _intro() -> void:
 	await get_tree().create_timer(0.8).timeout
+	hud.day_card(Game.day_name(level_index).to_upper(), Game.DAY_LINES[clampi(level_index - 1, 0, 4)])
+	await get_tree().create_timer(2.6).timeout
 	var intro: Dictionary = dialog_data.intros.get(level.intro, {})
 	if intro.is_empty():
 		return
