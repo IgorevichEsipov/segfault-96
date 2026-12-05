@@ -172,7 +172,7 @@ func _draw() -> void:
 	if int(Game.save.sp) > 0:
 		bits.append("Skill pts!")
 	if bits.size() > 0:
-		var inv := "  ·  ".join(bits)
+		var inv := "   ".join(bits)
 		var iw := WinTheme.font("ui").get_string_size(inv, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16
 		_chrome(Rect2(8, 454, mini(iw, 400), 18))
 		_text(Vector2(14, 467), inv, Color8(0, 0, 0), 11, "ui")
@@ -180,8 +180,9 @@ func _draw() -> void:
 	# --- Boss detection
 	var b: Boss = office.boss
 	if b and b.detection > 0.01:
-		var w := 140.0
-		var cx := 320.0 - w / 2
+		# fits in the gap between the clock panel (ends ~x164) and the TODAY panel (starts x360)
+		var w := 136.0
+		var cx := 174.0 + 28.0
 		_chrome(Rect2(cx - 28, 8, w + 40, 24))
 		_eye(Vector2(cx - 12, 20), b.detection)
 		draw_rect(Rect2(cx, 14, w, 10), Color8(0, 0, 0))
@@ -195,7 +196,7 @@ func _draw() -> void:
 		_chrome(Rect2(320 - tw / 2 - 10, 400, tw + 20, 22))
 		_text(Vector2(320 - tw / 2, 415), t, Color8(0, 0, 80))
 	elif p.is_hidden():
-		var t2 := "Hidden — %s to leave" % Controls.prompt("interact")
+		var t2 := "Hidden. %s to leave" % Controls.prompt("interact")
 		_chrome(Rect2(230, 400, 180, 22))
 		_text(Vector2(242, 415), t2, Color8(0, 80, 0))
 

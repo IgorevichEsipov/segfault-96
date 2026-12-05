@@ -342,9 +342,9 @@ func objective() -> String:
 	if state == "crt":
 		if build_green:
 			return "Submit the fix"
-		return "Run · fix · Compile · Submit"
+		return "Run, fix, Compile, Submit"
 	if bugs_fixed >= bugs_total:
-		return "Day done — clock out before 5"
+		return "Day done. Clock out before 5"
 	if not _sat_once:
 		if npc_hints <= 0:
 			return "Ask a coworker, then sit (E)"
@@ -889,7 +889,7 @@ func _smoke() -> void:
 		await get_tree().create_timer(0.6).timeout
 	if player.state == "smoke":
 		player.state = "walk"
-	var msg := "Nicotine Focus (40 s) — clearer hints. %d left." % int(items.cigarettes)
+	var msg := "Nicotine Focus (40 s): clearer hints. %d left." % int(items.cigarettes)
 	if chain >= 3:
 		msg = "Coughing fit! Boss can hear you. Focus 40 s, %d left." % int(items.cigarettes)
 	elif player.lungs <= 30.0:
@@ -962,7 +962,7 @@ func sip_coffee() -> bool:
 	if cups >= 5:
 		hud.popup("Cup #%d. Maybe water next time.", Color(1, 0.55, 0.4))
 	elif cups >= 3:
-		hud.popup("COFFEE RUSH (20 s) — getting shaky", Color(0.9, 0.7, 0.4))
+		hud.popup("COFFEE RUSH (20 s): getting shaky", Color(0.9, 0.7, 0.4))
 	else:
 		hud.popup("COFFEE RUSH: faster debugging (20 s)", Color(0.9, 0.7, 0.4))
 	return true

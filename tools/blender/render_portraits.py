@@ -11,11 +11,29 @@ BG = {"earl": (0.3, 0.32, 0.3), "steve": (0.25, 0.3, 0.5), "dev": (0.2, 0.35, 0.
       "gary": (0.12, 0.3, 0.18), "priya": (0.55, 0.45, 0.15), "frank": (0.3, 0.3, 0.33)}
 HEAD_H = {"dev": 1.62, "boss": 1.65, "linda": 1.60, "gary": 1.67, "priya": 1.51, "frank": 1.59, "steve": 1.63, "earl": 1.61}
 OUT = os.path.join(K.ROOT, "assets", "portraits")
+CAM_DY = {"priya": -0.09}   # per-character camera height tweak (her bangs hide her eyes from above)
 
 
 def spec_name(key):
     return {"dev": "Dev", "boss": "Boss", "linda": "Linda", "gary": "Gary", "priya": "Priya", "frank": "Frank",
             "steve": "Steve", "earl": "Earl"}[key]
+
+
+def head_height(sc):
+    """Face height of the current model, measured from its rest-pose mesh: the top of the head
+    (hair or hat included) minus a little, so the camera frames the face, not the scalp."""
+    top = None
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in sc.objects:
+        if o.type != "MESH" or o.hide_render:
+            continue
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        for v in me.vertices:
+            z = (ev.matrix_world @ v.co).z
+            top = z if top is None else max(top, z)
+        ev.to_mesh_clear()
+    return None if top is None else top - 0.16
 
 
 def render(key):
@@ -79,10 +97,11 @@ def render(key):
     cam_data.lens = 85
     cam = bpy.data.objects.new("cam", cam_data)
     sc.collection.objects.link(cam)
-    h = HEAD_H[key]
+    h = head_height(sc) or HEAD_H[key]
     # Godot (x, y, z) -> Blender (x, -z, y); look at the face from slightly left and above
-    target = Vector((0, 0, h))
-    cam.location = Vector((0.35, -1.25, h + 0.12))
+    dy = CAM_DY.get(key, 0.0)
+    target = Vector((0, 0, h + dy * 0.4))
+    cam.location = Vector((0.35, -1.25, h + 0.12 + dy))
     d = target - cam.location
     cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
     sc.camera = cam
@@ -98,9 +117,11 @@ def render(key):
             px[i] = round(px[i] * 31.0) / 31.0   # 15-bit colour
     img.pixels = px
     img.save()
-    print("portrait", path)
+    print("portrait", path, "face height %.2f" % h)
 
 
 if __name__ == "__main__":
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     for k in ["dev", "boss", "linda", "gary", "priya", "frank", "steve", "earl"]:
-        render(k)
+        if not argv or k in argv:
+            render(k)
