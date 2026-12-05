@@ -110,7 +110,7 @@ func _perceive(delta: float) -> void:
 	var to_p := player.global_position - global_position
 	to_p.y = 0
 	var dist := to_p.length()
-	if p_state == "walk" or p_state == "smoke":
+	if p_state == "walk" or p_state == "smoke" or p_state == "hack":
 		var rng_v := view_range()
 		var in_cone := dist < rng_v and forward().angle_to(to_p.normalized()) < deg_to_rad(float(cfg.get("fov", 70)) * 0.5)
 		if dist < 1.3:
@@ -122,7 +122,7 @@ func _perceive(delta: float) -> void:
 			var rate := 0.55 + 1.6 * closeness
 			if player.is_running:
 				rate *= 1.4
-			if p_state == "smoke":
+			if p_state == "smoke" or p_state == "hack":
 				rate *= 1.3
 			detection += rate * delta * float(cfg.get("detect_mult", 1.0)) * Progress.detect_mult()
 			if detection > 0.4 and not _cued:

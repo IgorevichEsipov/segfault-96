@@ -42,14 +42,15 @@ func _ready() -> void:
 	apply_settings()
 	if args.has("autotest"):
 		# watchdog: automated runs always terminate
-		get_tree().create_timer(float(args.get("timeout", "150")), true).timeout.connect(func():
+		get_tree().create_timer(float(args.get("timeout", "320" if args.autotest == "m7" else "150")), true).timeout.connect(func():
 			print("[test] WATCHDOG TIMEOUT")
 			get_tree().quit(2))
 
 
 static func _default_save() -> Dictionary:
 	return {"unlocked": 1, "books": 0, "best": {}, "reputation": {},
-		"xp": 0, "sp": 0, "cp": 0, "skills": {}, "lore": []}
+		"xp": 0, "sp": 0, "cp": 0, "skills": {}, "lore": [],
+		"retirement": 0.0, "audit": 0.0}
 
 
 func has_save() -> bool:

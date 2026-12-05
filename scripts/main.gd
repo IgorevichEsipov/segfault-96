@@ -116,6 +116,9 @@ func show_demo_end() -> void:
 	txt += "\nYour week: "
 	for k in Game.save.best:
 		txt += "%s %s   " % [Game.day_short(int(k)), Game.save.best[k].rating]
+	var fund := float(Game.save.get("retirement", 0.0))
+	if fund > 0.0:
+		txt += "\n\nRETIREMENT FUND (ERP): $%s. %s" % [ErpTerminal.money(fund), retirement_verdict(fund)]
 	var m: Dictionary = Game.load_json("res://data/mystery.json")
 	if "f14" in Game.save.lore:
 		txt = str(m.finale) + "\n\n" + txt
@@ -134,6 +137,16 @@ func show_demo_end() -> void:
 	w.content.add_child(b)
 	set_screen(c)
 	b.grab_focus()
+
+
+static func retirement_verdict(fund: float) -> String:
+	if fund >= 50000.0:
+		return "RETIREMENT SECURED. You hand in your badge in 1997 and buy a houseboat named SEGFAULT. Every Christmas, a postcard arrives from the ARCHIVE. It is blank. It is postmarked 1971."
+	if fund >= 25000.0:
+		return "Early retirement in a Florida condo... in 2031. Still, the condo has a pool."
+	if fund >= 5000.0:
+		return "Enough for a used Buick and a lifetime supply of guilt."
+	return "Enough for a nice weekend in Atlantic City. You lose it by Sunday."
 
 
 func _unhandled_input(event: InputEvent) -> void:

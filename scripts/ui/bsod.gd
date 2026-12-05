@@ -24,6 +24,17 @@ const HEAD_DEADLINE := [
 	"TIMEOUT in module PRODUCTIVITY.VXD at 05:00 PM. No bug fix was received.",
 	"A fatal 5 O'CLOCK FAULT has occurred. The build was not delivered.",
 ]
+const HEAD_AUDIT := [
+	"A fatal AUDIT EXCEPTION occurred in LEDGER.SYS at %s. Rounding errors: yours.",
+	"INTERNAL_AUDIT.EXE found $0.0071 x 40,000 in DEV.EXE at %s. It adds up.",
+	"PAYROLL.DLL caused a General Protection Fault in your retirement plan at %s.",
+	"The ledger has performed an illegal operation: it balanced. Except for you.",
+]
+const AUDIT_NOTES := [
+	"Internal Audit thanks you for your contribution to the company retirement fund.\nIt is now the company's retirement fund.",
+	"All funds have been seized. The fractions of a cent go back to the ARCHIVE.\nThe ARCHIVE says thank you.",
+	"Gary would like it known that he has never met you,\nand that his password was never THURSDAY.",
+]
 const VERDICTS := [
 	"The current employee will be terminated.",
 	"The current employee has been moved to the Recycle Bin.",
@@ -75,11 +86,17 @@ func _pick(key: String, pool: Array):
 func _compose() -> void:
 	var day: String = Game.day_name(Game.level_index)
 	var when := "%d:%02d PM" % [randi_range(1, 4), randi_range(0, 59)]
-	var head: String = _pick("head_" + reason, HEAD_REVIEW if reason == "review" else HEAD_DEADLINE)
+	var pool: Array = HEAD_REVIEW if reason == "review" else (HEAD_AUDIT if reason == "audit" else HEAD_DEADLINE)
+	var head: String = _pick("head_" + reason, pool)
 	if head.contains("%s"):
 		head = head % when
 	lines = [head, _pick("verdict", VERDICTS), ""]
 	var note: String = detail if (detail != "" and randf() < 0.25) else _pick("hr", HR_NOTES)
+	if reason == "audit":
+		note = _pick("audit", AUDIT_NOTES)
+		var seized := float(Game.save.get("audit_seized", 0.0))
+		if seized > 0.0:
+			note += "\nFunds seized: $%s." % ErpTerminal.money(seized)
 	for l in note.split("\n"):
 		lines.append(l)
 	lines.append("")
@@ -88,7 +105,7 @@ func _compose() -> void:
 	lines.append(opts[1])
 	lines.append(opts[2])
 	lines.append("")
-	lines.append("Error code: %s (%s)" % [_pick("code", CODES), "PATIENCE_EXHAUSTED" if reason == "review" else "DEADLINE_MISSED"])
+	lines.append("Error code: %s (%s)" % [_pick("code", CODES), "PATIENCE_EXHAUSTED" if reason == "review" else ("EMBEZZLEMENT_DETECTED" if reason == "audit" else "DEADLINE_MISSED")])
 
 
 func _process(delta: float) -> void:

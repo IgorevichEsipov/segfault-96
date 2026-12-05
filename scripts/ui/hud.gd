@@ -117,10 +117,11 @@ func _draw() -> void:
 		_text(Vector2(14, y), info[0], info[1])
 		_text(Vector2(140, y), "%ds" % int(ceil(office.effects[k])), Color(1, 1, 1), 11, "ui")
 		y += 18
-	var inv := "DUCK x%d  FLOPPY x%d  BOOKS %d" % [int(office.items.duck), int(office.items.floppy), int(Game.save.books)]
-	_panel(Rect2(8, 454, 236, 18), 0.5)
+	var inv := "DUCK %d  FLOPPY %d  BOOKS %d  MUG %d/%d  CIGS %d" % [int(office.items.duck), int(office.items.floppy),
+		int(Game.save.books), int(office.items.coffee), office.MUG_MAX, int(office.items.cigarettes)]
+	_panel(Rect2(8, 454, 318, 18), 0.5)
 	_text(Vector2(14, 467), inv, Color(0.9, 0.9, 1.0), 11, "ui")
-	_text(Vector2(254, 467), "HINT LV %d" % office.hint_level(), Color(0.6, 0.85, 1.0), 11, "ui")
+	_text(Vector2(334, 467), "HINT LV %d" % office.hint_level(), Color(0.6, 0.85, 1.0), 11, "ui")
 	_panel(Rect2(472, 454, 160, 18), 0.5)
 	_text(Vector2(478, 467), "CAREER LV %d  XP %d%s" % [Progress.career_level(), int(Game.save.xp),
 		"  SP!" if int(Game.save.sp) > 0 else ""], Color(1, 0.9, 0.55), 11, "ui")

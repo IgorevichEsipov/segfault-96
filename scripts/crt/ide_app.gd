@@ -195,7 +195,7 @@ func _reset_run() -> void:
 
 func _step_interval() -> float:
 	var o := _o()
-	return (0.16 if (o and o.nicotine_active()) else 0.4) / Progress.speed_mult()
+	return (0.16 if (o and o.nicotine_active()) else 0.4) / Progress.speed_mult() * (0.7 if (o and o.coffee_active()) else 1.0)
 
 
 func _process(delta: float) -> void:
@@ -409,7 +409,7 @@ func _compile() -> void:
 	_set_status("Compiling %s..." % level.get("file", ""))
 	running = false
 	var o := _o()
-	var t := 3.0 * Progress.compile_mult() * (0.5 if (o and o.nicotine_active()) else 1.0)
+	var t := 3.0 * Progress.compile_mult() * (0.5 if (o and o.nicotine_active()) else 1.0) * (0.7 if (o and o.coffee_active()) else 1.0)
 	desktop.run_busy(t, "Compiling", _compile_done)
 
 

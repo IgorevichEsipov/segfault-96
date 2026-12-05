@@ -50,6 +50,7 @@
   "4": {
     "events": [
       {"at": 590, "type": "intercom", "text": "INTERCOM: 'Fire drill at 10:00. The countdown software is being... looked at.'"},
+      {"at": 605, "type": "email", "from": "Gary (IT)", "subject": "whoever keeps using the ERP box", "body": "To whoever keeps logging into the ERP terminal in the server closet:\n\nYes, the password is on a sticky note. Yes, it says THURSDAY. No, I will not change it.\n\nFYI the ledger rounds every payroll line to the cent and the leftover fractions go to an account called ARCHIVE. Has done since 1971. Millions in there. Nobody ever touches it.\n\nNot my problem. Do not make it my problem.\n\n- G."},
       {"at": 660, "type": "email", "from": "Human Resources", "subject": "RE: records request (DENIED)", "body": "Your request for personnel file #214 has been denied.\n\nThe file is sealed by order of K.\n\nHR would like to remind you that curiosity is not listed among the company values.\n\nHR"},
       {"at": 720, "type": "meeting", "until": 770, "text": "Mr. Kowalski is in a closed-door meeting until 12:50. With himself."},
       {"at": 690, "type": "flicker", "text": "The lights flicker twice. Earl stops mopping and looks straight up."},
@@ -58,7 +59,8 @@
     ],
     "barks": {
       "linda": ["Personnel file 214 is sealed 'by order of K.' K. Like it's a name. Like it's only one letter."],
-      "gary": ["Badge reader shows 215 people badged in today. There are seven of us."],
+      "gary": ["Badge reader shows 215 people badged in today. There are seven of us.",
+        "The ERP box in my closet still rounds payroll to the cent. Fractions go to ARCHIVE. Don't look at me like that."],
       "steve": ["Fire drill! Love a fire drill. It's like a sale, but everybody leaves."],
       "priya": ["During the drill I counted us outside. Then inside. Inside was more?"]
     }
@@ -76,7 +78,7 @@
     "barks": {
       "linda": ["It's Friday. Feels like a Friday I've had before."],
       "steve": ["Casual Friday! I wore my golf shirt. Kowalski wore the same suit. He always wears the same suit."],
-      "gary": ["Printer's got a job queued from a user that doesn't exist. Forty pages. It's on page thirty-nine."],
+      "gary": ["Audit checks the ERP ledger every Friday. Whatever you did in there, I didn't see it.", "Printer's got a job queued from a user that doesn't exist. Forty pages. It's on page thirty-nine."],
       "frank": ["Friday, kid. If you're going to do something about him, do it today."]
     }
   }

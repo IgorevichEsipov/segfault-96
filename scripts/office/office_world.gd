@@ -24,6 +24,7 @@ var npc_bodies := {}           # id -> {node: CharModel, pos, data}
 var player_desk := {}          # sit_pos, sit_face, crt, screen_mesh, screen_center, screen_normal
 var desk_phone: Node3D
 var elevator := {}             # node, door_l, door_r, door_body, car, front, button
+var erp := {}                  # node, interact_pos (server closet ERP console)
 var walls_2d: Array = []       # [[Vector2 a, Vector2 b]] for the minimap
 var rng := RandomNumberGenerator.new()
 
@@ -67,6 +68,36 @@ func build(screen_material: Material) -> void:
 		pickup_spots[k] = Vector3(v[0], v[1], v[2])
 	for n in layout.npcs:
 		_spawn_npc(n)
+	if layout.has("erp_terminal"):
+		_build_erp(layout.erp_terminal)
+
+
+## The ERP console: an old terminal on a side table, its screen a green-phosphor ledger.
+func _build_erp(d: Dictionary) -> void:
+	var root := Node3D.new()
+	root.name = "ERPTerminal"
+	root.transform = _xf(d.pos, d.rot)
+	add_child(root)
+	place("small_table", Vector3.ZERO, 0, root)
+	var img := Image.create(32, 24, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.02, 0.07, 0.03))
+	var r := RandomNumberGenerator.new()
+	r.seed = 214
+	for row in range(2, 22, 3):
+		var w := r.randi_range(8, 28)
+		for x in range(2, mini(2 + w, 30)):
+			if r.randf() < 0.8:
+				img.set_pixel(x, row, Color(0.25, 1.0, 0.4))
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var crt := PS1.model("crt_monitor", {"screen": mat})
+	crt.position = Vector3(0, 0.72, -0.05)
+	root.add_child(crt)
+	place("keyboard", Vector3(0, 0.72, 0.28), 0, root, false)
+	erp.node = root
+	erp.interact_pos = root.transform * Vector3(0, 0, 0.85)
 
 
 func _xf(pos: Array, rot: float) -> Transform3D:
@@ -137,7 +168,7 @@ func _desk_setup(parent: Node3D, xf: Transform3D, is_player: bool, screen_materi
 	place("pc_tower", Vector3(-0.66, 0.75, -0.08), 0, desk_root, false)
 	var phone := place("phone", Vector3(0.6, 0.75, -0.12), -15, desk_root, false)
 	place("office_chair", Vector3(0, 0, 0.6), 180, desk_root)
-	if rng.randf() < 0.6:
+	if is_player or rng.randf() < 0.6:
 		place("coffee_mug", Vector3(-0.35 + rng.randf() * 0.2, 0.75, 0.1), rng.randf() * 360, desk_root, false)
 	if is_player:
 		desk_phone = phone

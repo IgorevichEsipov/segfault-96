@@ -61,20 +61,24 @@ func _ready() -> void:
 		["Times caught by Mr. Kowalski", str(stats.catches)],
 		["Manager patience left", "%d%%" % int(stats.get("patience", 100))],
 		["Successful dodges", str(stats.dodges)],
-		["Cigarette breaks", "%d   (Lungs: %d%%)" % [int(stats.get("smokes", 0)), lungs]],
+		["Cigarettes / coffee", "%d smoked (longest chain %d), %d cups   Lungs %d%%" % [int(stats.get("smokes", 0)),
+			int(stats.get("max_chain", 0)), int(stats.get("cups", 0)), lungs]],
 	]
+	if float(stats.get("retirement", 0.0)) > 0.0 or float(stats.get("erp_today", 0.0)) > 0.0:
+		lines.append(["Retirement fund (ERP)", "$%s  (+$%s today, audit risk %d%%)" % [ErpTerminal.money(float(stats.retirement)),
+			ErpTerminal.money(float(stats.get("erp_today", 0.0))), int(stats.get("audit", 0))]])
 	var y := 50.0
 	var p := Panel.new()
 	p.add_theme_stylebox_override("panel", WinTheme.box("field", WinTheme.LIGHT, 0))
 	p.position = Vector2(10, y)
-	p.size = Vector2(c.size.x - 20, lines.size() * 16 + 10)
+	p.size = Vector2(c.size.x - 20, lines.size() * 15 + 10)
 	c.add_child(p)
 	for i in lines.size():
 		var a := WinTheme.label(lines[i][0])
-		a.position = Vector2(8, 5 + i * 16)
+		a.position = Vector2(8, 5 + i * 15)
 		p.add_child(a)
 		var b := WinTheme.label(lines[i][1], "ui_bold")
-		b.position = Vector2(230, 5 + i * 16)
+		b.position = Vector2(200, 5 + i * 15)
 		p.add_child(b)
 	y += p.size.y + 10
 	var rv := WinTheme.label("Manager's comments:", "ui_bold")
@@ -82,10 +86,14 @@ func _ready() -> void:
 	c.add_child(rv)
 	var pool: Array = REVIEWS[rating]
 	var txt: String = pool[randi() % pool.size()]
-	if int(stats.get("smokes", 0)) >= 2:
+	if int(stats.get("max_chain", 0)) >= 3:
+		txt += "\n\nHR note: Facilities asks you to stop chain-smoking under the patio smoke detector. The health plan covers patches."
+	elif int(stats.get("smokes", 0)) >= 2:
 		txt += "\n\nHR note: your 'focus breaks' on the patio are noted, as is the cough. The company health plan covers nicotine patches."
 	if lungs < 50:
 		txt += " Please see the nurse."
+	if int(stats.get("cups", 0)) >= 5:
+		txt += " Someone drank the whole pot. Again."
 	var xpd: Dictionary = stats.get("xp", {})
 	var parts := []
 	for k in xpd:

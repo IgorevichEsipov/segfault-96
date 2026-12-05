@@ -36,6 +36,7 @@ UI, 320x240 3D, integer-scaled).
 | Interact / talk / hide / sit | E, Space, Enter | Cross |
 | Stand up from the CRT / back | Q | Circle |
 | Pager map | Tab (hold) | Triangle |
+| Sip coffee (at your desk) | C | R1 |
 | Pause | Esc, P | Start |
 
 At the CRT you use the mouse (or the left stick drives a virtual cursor; Cross clicks).
@@ -83,7 +84,23 @@ Speed Reader, Pattern Recognition, Thick Skin, Quiet Sneakers and Tool Upgrades 
 (Spoilers: `data/mystery.json`. Fragments, a hidden skill branch bought with Cipher points, and a
 true ending on Friday.)
 
-Power-ups: cigarette (patio only; Nicotine Focus gives clearer hints and faster debugging but
+**Vices.** The break room machine pours you a coffee and fills your desk mug (3 cups). At the CRT,
+press C (R1) or the taskbar's Sip button: faster runs, steps and compiles for 20 s, then the jitters
+(your cursor shakes; five cups in a day and they last longer). The patio pack holds five cigarettes,
+and you can only light up at the patio ashtray. Each one in a back-to-back chain stacks Nicotine Focus
+(up to 75 s) but costs more Lungs (-20, -26, -32...). From the third in a row you get a coughing fit
+the whole floor can hear. Low Lungs mean less stamina and coughing whenever you run.
+
+**The ERP hack** (Thursday onward, Career Level 5 "Lead Developer"). The MERIDIAN ERP/3 terminal in
+the server closet runs the 1971 payroll ledger. Run "micro-transaction" batches into a retirement
+account: SKIM fractions of a cent, ROUND vendor invoices, or SIPHON the dormant ARCHIVE account (once
+a day). Each batch raises audit risk, and repeat batches on the same day are noticed faster (Tool
+Upgrades make your scripts tidier). SCRUB the audit log with a floppy disk to lower it. You stand at
+the console in plain view of Mr. Kowalski. Today's transfers only clear when you submit the day's
+last ticket. At 100% audit risk you're fired and the whole fund is seized. The fund appears on the
+report card and on Friday's end screen, which tells you how your retirement turned out.
+
+Power-ups: cigarettes (patio only; Nicotine Focus gives clearer hints and faster debugging but
 costs Lungs and max stamina, and makes you cough), coffee (speed, then jitters), vending snack
 (stamina), floppy (undo a penalty or unlock a hint), book stack (+1 hint level, permanent),
 rubber duck (highlights the suspicious lines), headphones (boss notices you less), and pager
@@ -160,13 +177,16 @@ powershell -File tools/test/run_test.ps1 m7
 
 Available tests: `m1` (walk, cameras, FPS), `m3` (CRT debugging), `m4` (stealth), `m5` (dialog,
 power-ups, HUD), `m6` (audio), `m7` (plays all 3 levels), `pause`, `anims` (animation contact
-sheets), `cast` (character line-up and face close-ups), and `m8` (career progression, the
-patience system and the hidden side quest). `m7` plays the whole week. Set `GODOT` to your Godot console executable first. Tests never touch your save file.
+sheets), `cast` (character line-up and face close-ups), `m8` (career progression, the
+patience system and the hidden side quest), `days` (tickets, daily drama, meetings, Earl),
+`vices` (desk coffee, chain smoking, the ERP hack, report card and ending) and `audit` (fired at
+100% audit risk). `m7` plays the whole week. Set `GODOT` to your Godot console executable first. Tests never touch your save file.
 
 ## Save data
 
 Saved to `user://segfault96_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\SEGFAULT '96\`).
-It stores settings, key bindings, unlocked levels, book bonuses, best ratings, and NPC reputation.
+It stores settings, key bindings, unlocked levels, book bonuses, best ratings, NPC reputation,
+career XP and skills, side-quest fragments, and the ERP retirement fund and audit risk.
 Progress is saved at the end of each workday, not mid-day; Continue resumes on the next day.
 
 ## Exporting a Windows build
