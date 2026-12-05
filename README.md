@@ -172,6 +172,30 @@ patience system and the hidden side quest), `days` (tickets, daily drama, meetin
 `vices` (desk coffee, chain smoking, the ERP hack, report card and ending) and `audit` (fired at
 100% audit risk). `m7` plays the whole week. Set `GODOT` to your Godot console executable first. Tests never touch your save file.
 
+## Steam store art
+
+`marketing/steam/` holds the full Steam capsule set, rendered by the game itself (same PS1 shader,
+vertex snapping and 15-bit dither) from the real office scene: Dev at his CRT, Mr. Kowalski ranting
+behind him, and the pixel-font logo.
+
+| File | Size | Steam slot |
+|---|---|---|
+| `header_capsule.png` | 920x430 | Header capsule |
+| `small_capsule.png` | 462x174 | Small capsule |
+| `main_capsule.png` | 1232x706 | Main capsule |
+| `vertical_capsule.png` | 748x896 | Vertical capsule |
+| `library_capsule.png` | 600x900 | Library capsule |
+| `library_hero.png` | 3840x1240 | Library hero (no text, per Steam rules) |
+| `library_logo.png` | 1280x720 | Library logo (transparent) |
+
+Regenerate them (camera framing, logo placement and sizes live in `scripts/tools/cover_art.gd`):
+
+```bash
+godot --path . -- --start=cover
+```
+
+Add `--only=main_capsule` to render a single one. The CRT shows `marketing/steam/src/crt_screen.png`.
+
 ## Save data
 
 Saved to `user://segfault96_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\SEGFAULT '96\`).
