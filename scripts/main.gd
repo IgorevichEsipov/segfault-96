@@ -109,13 +109,13 @@ func show_demo_end() -> void:
 	w.set_closable(false)
 	c.add_child(w)
 	var road: Dictionary = Game.load_json("res://data/levels/roadmap.json")
-	var txt := "Thanks for playing the SEGFAULT '96 vertical slice!\n\nYou survived three deadlines, one Mr. Kowalski, and the year 2000 (early).\n\nComing in the full version:\n"
+	var txt := "FRIDAY, 5:00 PM.\n\nYou survived the week: five deadlines, one Mr. Kowalski, and the year 2000 (early).\nThe weekend starts now. Do not check your pager.\n\nThanks for playing SEGFAULT '96!\n\nNext week (coming in the full version):\n"
 	for l in road.levels:
 		if not l.playable:
-			txt += "  Level %d - %s: %s\n" % [l.id, l.title, l.bug]
-	txt += "\nBest ratings so far: "
+			txt += "  %s - %s: %s\n" % [Game.DAYS[(int(l.id) - 1) % 5], l.title, l.bug]
+	txt += "\nYour week: "
 	for k in Game.save.best:
-		txt += "L%s %s   " % [k, Game.save.best[k].rating]
+		txt += "%s %s   " % [Game.day_short(int(k)), Game.save.best[k].rating]
 	var m: Dictionary = Game.load_json("res://data/mystery.json")
 	if "f14" in Game.save.lore:
 		txt = str(m.finale) + "\n\n" + txt

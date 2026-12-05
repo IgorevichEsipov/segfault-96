@@ -1,9 +1,9 @@
 {
   "id": 2,
+  "day": "Tuesday",
   "title": "The Phantom Fax",
   "file": "FAXSEND.C",
   "time_limit": 330,
-  "clock_start_min": 960,
   "ticket": {
     "from": "Gary (IT)",
     "subject": "RE: RE: FW: fax daemon segfaults at 06:00",

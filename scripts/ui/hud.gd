@@ -9,6 +9,16 @@ var toast_text := ""
 var toast_t := 0.0
 var toast_col := Color.WHITE
 var _blink := 0.0
+var card_t := 0.0
+var card_title := ""
+var card_sub := ""
+
+
+## Full-screen "MONDAY  9:00 AM" card at the start of each workday.
+func day_card(title: String, sub: String, secs := 3.2) -> void:
+	card_title = title
+	card_sub = sub
+	card_t = secs
 
 const EFFECT_INFO := {
 	"nicotine": ["NICOTINE FOCUS", Color(0.95, 0.85, 0.5)],
@@ -42,6 +52,8 @@ func _process(delta: float) -> void:
 	popups = popups.filter(func(p): return p.t > 0.0)
 	if toast_t > 0.0:
 		toast_t -= delta
+	if card_t > 0.0:
+		card_t -= delta
 	queue_redraw()
 
 
@@ -78,7 +90,7 @@ func _draw() -> void:
 	var p: Player = office.player
 	# deadline
 	_panel(Rect2(8, 8, 172, 62))
-	_text(Vector2(16, 22), "DEADLINE 5:00 PM", Color(0.8, 0.85, 1.0))
+	_text(Vector2(16, 22), "%s  DEADLINE 5:00 PM" % Game.day_short(office.level_index), Color(0.8, 0.85, 1.0))
 	var tl: float = office.time_left
 	var tcol := Color(1, 1, 1) if tl > 60 else (Color(1, 0.35, 0.3) if int(_blink * 3) % 2 == 0 else Color(1, 0.8, 0.3))
 	_text(Vector2(16, 46), "%d:%02d" % [int(tl) / 60, int(tl) % 60], tcol, 22)
@@ -189,6 +201,22 @@ func _draw_common() -> void:
 		_panel(r, 0.8)
 		for i in lines.size():
 			_text(Vector2(r.position.x + 12, r.position.y + 17 + i * 13), lines[i], toast_col)
+	_draw_card()
+
+
+func _draw_card() -> void:
+	if card_t <= 0.0:
+		return
+	var a := clampf(card_t / 0.6, 0.0, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, a))
+	var f := WinTheme.font("ui_bold")
+	var w := f.get_string_size(card_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+	draw_string(f, Vector2(320 - w / 2, 210), card_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 0.9, 0.45, a))
+	var c := "9:00 AM"
+	var cw := f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	draw_string(f, Vector2(320 - cw / 2, 248), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.8, 0.85, 1.0, a))
+	var sw := WinTheme.font("ui").get_string_size(card_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	draw_string(WinTheme.font("ui"), Vector2(320 - sw / 2, 282), card_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 0.75, 0.8, a))
 
 
 func _eye(c: Vector2, amount: float) -> void:

@@ -1,5 +1,5 @@
 {
-  "_comment": "Full 8-level design. Levels 1-5 are playable; 6-8 are design stubs.",
+  "_comment": "The work week: Monday-Friday (ids 1-5) are playable, 9:00 AM to the 5:00 PM deadline. Ids 6-8 are next week (design stubs).",
   "levels": [
     {"id": 1, "title": "Off By One", "bug": "Off-by-one error in a loop", "playable": true},
     {"id": 2, "title": "The Phantom Fax", "bug": "Uninitialized variable / null pointer crash", "playable": true},

@@ -2,7 +2,25 @@ extends Node
 ## Global game state: settings, save data, level progression, command-line test hooks.
 
 const SAVE_PATH := "user://segfault96_save.json"
-const LEVEL_COUNT_PLAYABLE := 5
+const LEVEL_COUNT_PLAYABLE := 5   # one work week: Monday (1) .. Friday (5)
+const DAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+const DAY_LINES := [
+	"Week 1 at Meridian Business Systems. Somebody has a case of the Mondays.",
+	"Tuesday. Like Monday, but with less of an excuse.",
+	"Hump day. The fax machine has been humming to itself.",
+	"Thursday. Almost there. The elevator has been very busy.",
+	"Casual Friday. Mr. Kowalski is not dressed casually.",
+]
+const WORKDAY_START_MIN := 540     # 9:00 AM
+const WORKDAY_LENGTH_MIN := 480    # ... until the 5:00 PM deadline
+
+
+static func day_name(i: int) -> String:
+	return DAYS[clampi(i - 1, 0, DAYS.size() - 1)]
+
+
+static func day_short(i: int) -> String:
+	return day_name(i).left(3).to_upper()
 
 var settings := {
 	"music_vol": 0.75, "sfx_vol": 0.9, "scanlines": true, "dither": true,

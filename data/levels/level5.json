@@ -1,9 +1,9 @@
 {
   "id": 5,
+  "day": "Friday",
   "title": "PC LOAD LETTER",
   "file": "SPOOLER.C",
   "time_limit": 300,
-  "clock_start_min": 960,
   "ticket": {
     "from": "Frank (Legacy Systems)",
     "subject": "the printer",

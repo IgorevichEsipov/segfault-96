@@ -23,7 +23,7 @@ func _ready() -> void:
 	vb.size = Vector2(150, 150)
 	vb.add_theme_constant_override("separation", 6)
 	win.content.add_child(vb)
-	for d in [["Resume", resume], ["Options...", _options], ["Restart level", _restart], ["Quit to title", _quit]]:
+	for d in [["Resume", resume], ["Options...", _options], ["Restart the day", _restart], ["Quit to title", _quit]]:
 		var b := Button.new()
 		b.text = d[0]
 		b.custom_minimum_size = Vector2(150, 24)
