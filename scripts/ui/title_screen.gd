@@ -274,6 +274,5 @@ class TitleLogo extends Control:
 		var wob := sin(t * 2.0) * 2.0
 		draw_string(f, Vector2(34 + 3, 64 + 3 + wob), "SEGFAULT '96", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color8(120, 0, 0))
 		draw_string(f, Vector2(34, 64 + wob), "SEGFAULT '96", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color8(255, 220, 60))
-		draw_string(f, Vector2(70, 92), "A WORKPLACE SURVIVAL-HORROR COMEDY", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(120, 255, 180))
 		if int(t * 2) % 2 == 0:
 			draw_string(WinTheme.font("mono"), Vector2(150, 112), "C:\\WORK> _", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color8(180, 180, 180))
