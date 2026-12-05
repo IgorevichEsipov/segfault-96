@@ -16,6 +16,7 @@ FPS = 24
 
 # Bodies, faces and the cast live in human_body.py (v2: rounded, smoothly skinned, textured faces).
 from human_body import body, CAST  # noqa: E402
+import human_body as HB  # noqa: E402
 
 
 # --------------------------------------------------------------------------- rig + anim
@@ -182,6 +183,7 @@ def build_one(key):
     mb, sk = body(spec, key)
     tris = K.check_budget(mb, "character", spec["name"])
     mesh_obj = mb.build(palette_snap=True, merge=True)
+    HB.finish_texture(mesh_obj, key)   # Cycles AO bake onto the painted atlas
     arm = make_armature(sk, spec["name"])
     mesh_obj.parent = arm
     mod = mesh_obj.modifiers.new("Armature", "ARMATURE")

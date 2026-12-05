@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c16xrl1f1k1o5"
-path="res://.godot/imported/face_dev.png-28359a5efe7700b2c9a1ce59482ff865.ctex"
+uid="uid://c026xdfngadca"
+path="res://.godot/imported/body_priya.png-5da93e2734c9c22ede26f0dc03c34dc8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/face_dev.png"
-dest_files=["res://.godot/imported/face_dev.png-28359a5efe7700b2c9a1ce59482ff865.ctex"]
+source_file="res://assets/textures/body_priya.png"
+dest_files=["res://.godot/imported/body_priya.png-5da93e2734c9c22ede26f0dc03c34dc8.ctex"]
 
 [params]
 

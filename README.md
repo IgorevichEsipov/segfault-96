@@ -115,10 +115,12 @@ blender -b -P tools/font/make_font.py
 
 `build_all.py` runs textures, office architecture (from `data/office_layout.json`, with baked
 vertex lighting), props, and rigged characters, then prints a triangle-budget report
-(characters up to 1,500 (currently 916-1,068), props under 200). Characters come from
-`tools/blender/human_body.py`: one continuous, smoothly skinned mesh per person (lofted torso,
-tapered limbs with weight-blended joints, shaped head, hair shell) plus a painted 64x64 face
-texture (`assets/textures/face_*.png`), the way PS1-era games did faces. `palette.py` holds the master 15-bit palette; run it on its
+(characters up to 1,500, currently 552-664; props under 200). Characters come from
+`tools/blender/human_body.py`: chunky, faceted bodies (8-sided torso, 6-sided limbs, angular
+head; 550-670 tris) smooth-skinned to the shared rig, wrapped in one 128x128 painted texture
+atlas per character (`assets/textures/body_*.png`: cloth folds, plaid, denim, leather, skin,
+painted face). Blender then bakes ambient occlusion from the real mesh into the atlas with Cycles,
+which gives the pre-shaded look of PS1-era character art. `palette.py` holds the master 15-bit palette; run it on its
 own to re-apply the palette to every prop and character GLB. After regenerating, open the project
 in Godot once (or run `godot --headless --path . --import`) to reimport.
 
