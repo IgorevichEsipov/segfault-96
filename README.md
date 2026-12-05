@@ -196,6 +196,8 @@ godot --path . -- --start=cover
 
 Add `--only=main_capsule` to render a single one. The CRT shows `marketing/steam/src/crt_screen.png`.
 
+`marketing/screenshots/` has 11 gameplay screenshots at 1280x960 (2x the native 640x480, nearest-neighbour), from the automated play-tests. The `gallery` test stages the sneaking and hiding shots.
+
 ## Save data
 
 Saved to `user://segfault96_save.json` (on Windows: `%APPDATA%\Godot\app_userdata\SEGFAULT '96\`).

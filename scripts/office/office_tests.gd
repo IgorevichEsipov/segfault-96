@@ -56,6 +56,8 @@ static func run(o: Office, test_name: String) -> void:
 		"audit":
 			await _audit(o)
 			return
+		"gallery":
+			await _gallery(o)
 		_:
 			push_warning("unknown autotest " + test_name)
 	print("[test] done ", test_name)
@@ -952,3 +954,42 @@ static func _audit(o: Office) -> void:
 	await Game.screenshot("audit_bsod")
 	print("[test] done audit")
 	Game.get_tree().quit()
+
+## Staged marketing shots (store page / socials): a fixed camera so both Dev and the boss are framed.
+static func _gallery(o: Office) -> void:
+	var b := o.boss
+	b.elevator_timer = 999.0
+	b.immunity = 0.0
+	# 1) spotted in the aisle: suspicion meter climbing
+	await teleport(o, Vector3(0.2, 0, 2.2), Vector3(-0.6, 0, 1))
+	b.visible = true
+	b.global_position = Vector3(4.2, 0, 1.6)
+	b.model.face_instant(Vector3(-1, 0, 0.12))
+	b.model.play("Walk")
+	b.state = "pause"
+	b.detection = 0.55
+	o.cam_override = true
+	o.cam.global_position = Vector3(-2.6, 2.4, 5.2)
+	o.cam.look_at(Vector3(2.0, 1.0, 1.8), Vector3.UP)
+	await wait(o, 0.25)
+	b.detection = 0.55
+	await Game.screenshot("gallery_stealth")
+	# 2) hiding under an empty desk while he walks right past
+	b.detection = 0.0
+	b.immunity = 999.0
+	var spot: Dictionary = {}
+	for s in o.world.hide_spots:
+		if s.id == "desk_c1":
+			spot = s
+	o.cam_override = false
+	await teleport(o, spot.pos + Vector3(0, 0, 0.6))
+	o._try_hide(spot)
+	await wait(o, 0.6)
+	b.global_position = spot.pos + Vector3(1.6, 0, 1.1)
+	b.model.face_instant(Vector3(-1, 0, 0))
+	b.model.play("Walk")
+	o.cam_override = true
+	o.cam.global_position = spot.pos + Vector3(1.9, 1.05, 2.9)
+	o.cam.look_at(spot.pos + Vector3(0.1, 0.45, 0), Vector3.UP)
+	await wait(o, 0.3)
+	await Game.screenshot("gallery_hide")

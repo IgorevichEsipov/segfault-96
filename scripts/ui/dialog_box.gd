@@ -140,7 +140,7 @@ func _draw() -> void:
 	_frame(box)
 	draw_rect(Rect2(box.position + Vector2(3, 3), Vector2(box.size.x - 6, 18)), WinTheme.NAVY)
 	var f := WinTheme.font("ui_bold")
-	var tag := speaker + ("  —  " + title if title != "" else "")
+	var tag := speaker + ("  -  " + title if title != "" else "")
 	draw_string(f, Vector2(28, 354), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 	var tx := 32.0
 	if portrait:
