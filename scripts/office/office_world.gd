@@ -7,6 +7,7 @@ const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_BOSS := 4
 const LAYER_NPC := 8
+const LAYER_DOOR := 16   # elevator doors: block the player, never the boss
 
 # props that never get collision (small, wall-mounted or sitting on other props)
 const NO_COLLIDE := ["poster", "whiteboard", "coffee_machine", "fax", "keyboard", "phone", "paper_stack",
@@ -153,7 +154,7 @@ func _setup_elevator(n: Node3D) -> void:
 	elevator.door_l = n.find_child("DoorL", true, false)
 	elevator.door_r = n.find_child("DoorR", true, false)
 	var body := StaticBody3D.new()
-	body.collision_layer = LAYER_WORLD
+	body.collision_layer = LAYER_DOOR
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.0, 2.2, 0.15)

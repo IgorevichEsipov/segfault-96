@@ -88,7 +88,7 @@ func _ready() -> void:
 	rng.randomize()
 	level = Game.load_level_data(level_index)
 	dialog_data = Game.load_json("res://data/dialog.json")
-	time_total = float(level.get("time_limit", 360))
+	time_total = float(level.get("time_limit", 900)) * Game.WORKDAY_SPEED[clampi(int(Game.settings.get("workday", 1)), 0, 2)]
 	time_left = time_total
 	bugs_total = level.get("bugs", []).size()
 	tricks = level.get("boss", {}).get("tricks", [])
@@ -1015,7 +1015,7 @@ func level_submit(stats: Dictionary) -> void:
 	stats.patience = patience
 	# XP: the fix itself, cleanliness, speed and keeping the boss happy
 	var xp := {"Bug fixed": 100 * level_index, "Bonus bugs": 40 * int(stats.bonus),
-		"No hacks": 30 if int(stats.hacks) == 0 else 0, "Time to spare": int(time_left / 5.0),
+		"No hacks": 30 if int(stats.hacks) == 0 else 0, "Time to spare": int(60.0 * time_left / time_total),
 		"Manager patience": int(patience / 4.0)}
 	var total := 0
 	for k in xp:

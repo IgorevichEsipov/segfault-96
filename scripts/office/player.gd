@@ -31,7 +31,7 @@ signal coughed
 
 func _ready() -> void:
 	collision_layer = OfficeWorld.LAYER_PLAYER
-	collision_mask = OfficeWorld.LAYER_WORLD | OfficeWorld.LAYER_NPC
+	collision_mask = OfficeWorld.LAYER_WORLD | OfficeWorld.LAYER_NPC | OfficeWorld.LAYER_DOOR
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.27
@@ -204,7 +204,7 @@ func unhide() -> void:
 
 func _set_collide(on: bool) -> void:
 	collision_layer = OfficeWorld.LAYER_PLAYER if on else 0
-	collision_mask = (OfficeWorld.LAYER_WORLD | OfficeWorld.LAYER_NPC) if on else 0
+	collision_mask = (OfficeWorld.LAYER_WORLD | OfficeWorld.LAYER_NPC | OfficeWorld.LAYER_DOOR) if on else 0
 
 
 func is_hidden() -> bool:
