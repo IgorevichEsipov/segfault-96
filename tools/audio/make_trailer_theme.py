@@ -8,7 +8,8 @@ import numpy as np
 
 SR = 32000
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-OUT = os.path.join(ROOT, "audio", "music")
+OUT = os.path.join(ROOT, "audio", "music")          # runtime .ogg
+SRC = os.path.join(OUT, "_src")                     # WAV intermediates (gitignored)
 rng = np.random.default_rng(199608)
 
 
@@ -162,26 +163,28 @@ def render_title_loop(bars=8, bpm=72.0):
     return (buf / peak * 0.8).astype(np.float32)
 
 
-def write_ogg(path, audio):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    # Prefer Blender's aud if present; else wav + note
+def write_ogg(ogg_path, audio):
+    """Write WAV under audio/music/_src/, then ffmpeg → sibling .ogg for the game."""
+    import wave, subprocess
+    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(SRC, exist_ok=True)
+    name = os.path.splitext(os.path.basename(ogg_path))[0]
+    wav_path = os.path.join(SRC, name + ".wav")
+    pcm = (np.clip(audio, -1, 1) * 32767.0).astype(np.int16)
+    with wave.open(wav_path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
     try:
-        import aud
-        dev = aud.Device()
-        # write via aud Factory — build from buffer
-        # aud expects float32 interleaved; use sound from numpy via raw
-        # Fallback path: write wav then shell tip
-        raise ImportError("use wav path")
-    except Exception:
-        import wave, struct
-        wav_path = path.replace(".ogg", ".wav")
-        pcm = (np.clip(audio, -1, 1) * 32767.0).astype(np.int16)
-        with wave.open(wav_path, "wb") as w:
-            w.setnchannels(2)
-            w.setsampwidth(2)
-            w.setframerate(SR)
-            w.writeframes(pcm.tobytes())
-        print("[trailer-theme] wrote", wav_path, "(convert with ffmpeg to ogg)")
+        subprocess.check_call([
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", wav_path, "-c:a", "libvorbis", "-q:a", "5", ogg_path,
+        ])
+        print("[trailer-theme] wrote", ogg_path)
+        return ogg_path
+    except Exception as e:
+        print("[trailer-theme] wrote", wav_path, "- ffmpeg failed (%s); convert manually" % e)
         return wav_path
 
 

@@ -79,13 +79,17 @@ func _build_icons() -> void:
 	icon_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(icon_root)
 	var defs := [["ide", "BugTrack\nStudio", "ide"], ["mail", "Inbox", "mail"], ["star", "CAREER\n.EXE", "career"],
-		["bug", "Bug\nSweeper", "sweeper"], ["bin", "Trash", "trash"], ["computer", "My Box", "mybox"]]
+		["bug", "Bug\nSweeper", "sweeper"], ["pinball", "SPACE\nPINBALL", "pinball"],
+		["paint", "PanePaint\n95", "paint"], ["bin", "Trash", "trash"], ["computer", "My Box", "mybox"]]
 	if Game.save.lore.size() > 0:
 		defs.append(["page", "NOTES\n.TXT", "notes"])
+	# Two columns so the desk still fits on a 640 CRT.
 	for i in defs.size():
 		var d: Array = defs[i]
 		var ic := Control.new()
-		ic.position = Vector2(10, 10 + i * 62)
+		var col := 0 if i < 5 else 1
+		var row := i if i < 5 else i - 5
+		ic.position = Vector2(10 + col * 72, 10 + row * 62)
 		ic.size = Vector2(64, 56)
 		ic.mouse_filter = Control.MOUSE_FILTER_STOP
 		var tr := TextureRect.new()
@@ -173,6 +177,7 @@ func _toggle_start() -> void:
 	start_menu = Panel.new()
 	start_menu.add_theme_stylebox_override("panel", WinTheme.box("window"))
 	var items := [["ide", "BugTrack Studio", "ide"], ["mail", "Inbox", "mail"], ["bug", "Bug Sweeper", "sweeper"],
+		["pinball", "SPACE PINBALL '96", "pinball"], ["paint", "PanePaint 95", "paint"],
 		["computer", "Screen Saver", "screensaver"], ["", "", ""], ["info", "Help", "help"],
 		["star", "Achievements", "awards"], ["warn", "Stand Up...", "standup"]]
 	var hgt := 8 + items.size() * 26
@@ -258,11 +263,24 @@ func open_app(id: String) -> WinWindow:
 			m.size = w.content.size
 			w.content.add_child(m)
 		"sweeper":
-			w = WinWindow.new("Bug Sweeper", Rect2(200, 80, 200, 252), "bug")
+			# Content needs room for 9x20 cells + chrome (face / bug counter).
+			w = WinWindow.new("Bug Sweeper", Rect2(190, 70, 220, 270), "bug")
 			var s := BugSweeper.new()
 			s.desktop = self
 			s.size = w.content.size
 			w.content.add_child(s)
+		"pinball":
+			w = WinWindow.new("SPACE PINBALL '96", Rect2(168, 2, 304, 448), "pinball")
+			var pb := PinballApp.new()
+			pb.desktop = self
+			pb.size = w.content.size
+			w.content.add_child(pb)
+		"paint":
+			w = WinWindow.new("PanePaint 95 - untitled", Rect2(120, 24, 360, 340), "paint")
+			var pa := PaintApp.new()
+			pa.desktop = self
+			pa.size = w.content.size
+			w.content.add_child(pa)
 		"career":
 			w = WinWindow.new("CAREER.EXE - Meridian Career Development Portal", Rect2(120, 30, 420, 380), "star")
 			var ca := CareerApp.new()

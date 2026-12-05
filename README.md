@@ -298,7 +298,7 @@ Add `--only=main_capsule` to render a single one. The CRT shows `marketing/steam
 
 `marketing/screenshots/` has 13 gameplay screenshots at 1280x960 (nearest-neighbour from native captures), plus letterboxed 1920x1080 copies in `marketing/screenshots/steam_1080/`. The `gallery` autotest stages stealth, hide, desk, break room, basement panel and dialog shots.
 
-`marketing/trailer/SEGFAULT96_Steam_Trailer.mp4` is a ~27 s atmospheric teaser (1080p): in-engine mood footage, original trailer theme + deadpan VO, no systems spoilers. Research notes and VO script: `marketing/TRAILER_NOTES_90s.md`. Title screen plays `audio/music/title_theme.ogg`. Rebuild store pack with:
+`marketing/trailer/SEGFAULT96_Steam_Trailer.mp4` is a ~27 s atmospheric teaser (1080p): in-engine mood footage, original trailer theme + deadpan VO, no systems spoilers. Work clips/VO live in `marketing/trailer/_work/` (gitignored). Research notes and VO script: `marketing/TRAILER_NOTES_90s.md`. Title screen plays `audio/music/title_theme.ogg`. Rebuild store pack with:
 
 ```bash
 powershell -File tools/marketing/publish_steam_pack.ps1

@@ -1,5 +1,5 @@
 {
-  "_comment": "Dialog trees. A node has 'lines' (spoken in order) and optional 'choices'. Choice fx: rep (int), hint (true = +1 hint level, once per NPC per level), intel (seconds of boss radar), item (floppy|duck), penalty (secs), snack, gamble (random good/bad), once (key: choice disappears after use).",
+  "_comment": "Dialog trees. Node: lines, choices, fx, once/alt. Choice filters: once, only (heroes), day/min_day/max_day, need_topic, need_any, need_flag (erp_password|topic:npc:key), forbid_topic, min_rep. Choice topic/once persist across the week in save.dialog_topics. fx: rep, hint, intel, item, penalty, snack, gamble, basement, password (grants ERP login THURSDAY), topic.",
   "boss": {
     "name": "Mr. Kowalski",
     "arrivals": [
@@ -76,12 +76,18 @@
       "tree": {
         "start": {"lines": ["@level"], "choices": [
           {"text": "Any gossip on the boss?", "text_chang": "Where is Mr. Kowalski. Precisely.", "text_vlad": "Where is he. I need ten minutes without him.", "text_brad": "Linda! Looking sharp. What's the big guy up to?", "text_dameon": "Where's that mustache-wearing bastard hiding today?", "next": "intel"},
+          {"text": "Weird emails lately?", "text_brad": "Linda, you seeing weird mail on the floor?", "text_chang": "Any anomalous mail traffic this week?", "next": "weird_mail", "max_day": 2, "once": "linda_weird"},
+          {"text": "Have you heard anything about the basement?", "text_brad": "Off the record - anything under this floor?", "next": "basement_ask", "min_day": 2, "need_topic": "linda_weird", "once": "linda_basement_ask"},
           {"text": "What's cost center ARCHIVE?", "text_brad": "Linda, what's this ARCHIVE line that never gets a name?", "next": "basement", "once": "linda_basement"},
+          {"text": "Gary's sticky note still says the same day?", "text_brad": "Between us - Gary still using the same password?", "next": "linda_pw_hint", "min_day": 2, "only": ["brad", "dev", "terry"], "once": "linda_pw_hint", "min_rep": 0},
           {"text": "Your ledger has a rounding error in column F.", "next": "chang_ledger", "only": ["chang"], "once": "linda_ledger"},
           {"text": "Nice calculator.", "text_dameon": "Sweet calculator. That thing kicks ass.", "text_chang": "That is a TI-36. Good choice.", "next": "calc", "once": "linda_calc"},
           {"text": "Gotta go.", "next": "bye"}
         ]},
         "intel": {"lines": ["He's doing 'management by walking around'. Every couple of minutes he rides the elevator back to his office, then comes out yelling a new deadline.", "Listen for the DING. And stay out of his line of sight. Cubicle walls are your friends. They're my only friends."], "fx": {"intel": 25}},
+        "weird_mail": {"lines": ["HR forwarded something to the wrong inbox Monday. Separation paperwork. End of week.", "I didn't see a name. I put it in the shredder pile. Then I took it back out. Then I put it back. Then I went to lunch."], "fx": {"rep": 1, "topic": "linda_weird"}},
+        "basement_ask": {"lines": ["People who ask about the basement stop asking. Or stop showing up.", "ARCHIVE has no people and never closes. If you're curious, be quiet about it."], "fx": {"basement": "b_linda", "rep": 1}},
+        "linda_pw_hint": {"lines": ["I'm not IT. But Gary writes passwords on sticky notes. Under the monitor. In caps.", "If you tell him I said that, I'll deny it. And then I'll remember."], "fx": {"rep": -1}},
         "basement": {"lines": ["Accounting has a cost center called ARCHIVE. No people. No invoices. Just a line that says 'retention'.", "I asked what we retain. They said 'don't ask'. Then they asked why I asked. Then they asked again."], "fx": {"basement": "b_linda", "rep": 1}},
         "calc": {"lines": ["...Thank you. Finally someone in this building with taste.", "Here. This floppy has my 'backup' on it. It's a backup of nothing. Use it for yours."], "fx": {"rep": 1, "item": "floppy"}},
         "bye": {"lines": ["Bye. Close the... there's no door. Never mind."]},
@@ -112,16 +118,22 @@
           {"text": "Just tell me what's wrong, nerd.", "text_chang": "Just give me the core dump.", "text_dameon": "Spit it out, nerd. I don't have all fucking day.", "next": "rude"},
           {"text": "Dump the elevator firmware for me.", "text_chang": "I need the elevator controller ROM dump.", "text_vlad": "Elevator firmware. Now.", "next": "basement", "only": ["chang", "vlad", "dameon"], "once": "gary_basement"},
           {"text": "Give me the server room password.", "next": "pw", "only": ["vlad", "dameon"], "once": "gary_pw"},
+          {"text": "I'll crack the ERP login myself. Confirm: day-of-week scheme?", "next": "crack", "only": ["chang", "vlad", "dameon"], "once": "gary_crack", "min_day": 1},
           {"text": "Gary! Softball Saturday? We need a catcher.", "next": "softball", "only": ["brad"], "once": "gary_softball"},
+          {"text": "Between friends - what's the ERP password this week?", "text_brad": "Gary, buddy, what's the magic word on the main box?", "next": "brad_pw", "only": ["brad"], "min_day": 2, "need_topic": "gary_softball", "once": "gary_brad_pw"},
           {"text": "Your subnet mask is wrong on the fourth floor.", "next": "mask", "only": ["chang"], "once": "gary_mask"},
+          {"text": "About that server closet traffic...", "next": "closet_talk", "min_day": 3, "need_topic": "gary_basement", "once": "gary_closet_follow"},
           {"text": "What's that blinking light?", "next": "light"}
         ]},
         "hint": {"lines": ["@hint"], "fx": {"hint": true, "rep": 1}},
         "rude": {"lines": ["Sure. Your problem is a layer 8 issue.", "Layer 8 is the user. Ticket closed. Have a nice day."], "fx": {"rep": -1}},
         "light": {"lines": ["That's the activity LED on the main file server.", "When it stops blinking, we all go home. Forever."]},
         "basement": {"lines": ["Firmware dump from the elevator controller. Fifth stop labelled B.", "Commented out: DO NOT ENABLE. Author: F. Date: 1983.", "I leave that dump on a floppy when people ask nicely. Or when they scare me."], "fx": {"basement": "b_gary", "item": "floppy", "rep": 1}},
-        "pw": {"lines": ["...It's THURSDAY. It's always THURSDAY.", "Please don't tell anyone I told you. Take a floppy. Take it and go."], "fx": {"item": "floppy", "rep": -1}},
+        "pw": {"lines": ["...It's THURSDAY. It's always THURSDAY.", "Please don't tell anyone I told you. Take a floppy. Take it and go."], "fx": {"item": "floppy", "rep": -1, "password": true}},
+        "crack": {"lines": ["You're going to brute-force a day-of-week password.", "...Yeah. It's THURSDAY. Always has been. Don't make me watch.", "Take the floppy. Pretend you earned it."], "fx": {"password": true, "item": "floppy", "rep": 1}},
+        "brad_pw": {"lines": ["...You actually asked me to softballs.", "Fine. Password's THURSDAY. Same as last week. Same as next week. I am a simple man.", "If Audit asks, you guessed."], "fx": {"password": true, "rep": 1}},
         "softball": {"lines": ["...You want ME? On the TEAM?", "I mean. Sure. Yes. Okay. Here, the real fix, no charge. @hint"], "fx": {"hint": true, "rep": 2}},
+        "closet_talk": {"lines": ["Packets from a closet with nothing plugged in. Elevator stop B. You already have the dump.", "I'm not going down there. You're the one with the year on the brain."], "fx": {"rep": 1}},
         "mask": {"lines": ["...", "It IS wrong. Nobody ever notices. Okay. You're alright. @hint"], "fx": {"hint": true, "rep": 1}}
       },
       "hints": {
@@ -147,6 +159,8 @@
         "start": {"lines": ["Hi!!! Can I help?? I can help! I took a class!"], "choices": [
           {"text": "Sure, help me find the bug!", "text_chang": "...Okay. Please do not touch anything.", "text_dameon": "Sure, kid. Try not to break shit.", "next": "gamble"},
           {"text": "Seen the boss anywhere?", "next": "boss"},
+          {"text": "Overhear anything weird?", "text_brad": "Priya, catch any hallway gossip?", "next": "overhear", "min_day": 2, "max_day": 4, "once": "priya_overhear"},
+          {"text": "About that sticky note you mentioned...", "next": "priya_pw", "min_day": 3, "need_topic": "priya_overhear", "once": "priya_pw"},
           {"text": "I'm good, thanks Priya.", "text_brad": "You're crushing it, Priya. Future CTO right here.", "next": "nice"},
           {"text": "Kid, never let anyone call you an intern. You're a dev. Act like it.", "next": "mentor", "only": ["dameon"], "once": "priya_mentor"}
         ]},
@@ -154,6 +168,8 @@
         "gamble_good": {"lines": ["I found this in the copier! It's a floppy! Is it yours? It's yours now!"], "fx": {"item": "floppy", "rep": 1}},
         "gamble_bad": {"lines": ["I helped by defragmenting your hard drive! It said 'do not turn off' so I unplugged it to be safe!", "...Is that bad? That sounds bad. SORRY!"], "fx": {"penalty": 15}},
         "boss": {"lines": ["He went toward the break room! Or the bathroom! Or he's right behind you!", "...He's not behind you. Yet."], "fx": {"intel": 10}},
+        "overhear": {"lines": ["Gary yelled at a sticky note! He said 'It's ALWAYS that day!' and then he taped it under a monitor!", "I don't know which day! I only know sticky notes! Sorry!!"], "fx": {"rep": 1}},
+        "priya_pw": {"lines": ["Oh! I peeked. It said THURSDAY. In caps. With three underlines.", "Please don't tell Gary I peeked. Or that I told you I peeked. Or that I exist."], "fx": {"password": true, "rep": 1}},
         "nice": {"lines": ["Okay!! You're doing great! I believe in you!", "...Sorry, was that weird? That was weird."], "fx": {"rep": 1}},
         "mentor": {"lines": ["...Nobody's ever said that to me.", "Okay. OKAY. I found this disk in the copier. It's yours. I'm going to go ship something!"], "fx": {"item": "floppy", "rep": 2}}
       }
@@ -175,6 +191,8 @@
           {"text": "Skip the story. Here's the stack trace.", "next": "trace", "only": ["chang"], "once": "frank_trace"},
           {"text": "Frank. Who really has root on the mainframe?", "next": "root", "only": ["vlad"], "once": "frank_root"},
           {"text": "Tell me about the floor that isn't on the directory.", "text_chang": "The B-stop. You wrote it. Talk.", "text_vlad": "Level B. Override. Year.", "next": "basement", "only": ["chang", "vlad", "dameon"], "once": "frank_basement"},
+          {"text": "You mentioned Level B. What's the year?", "next": "basement_year", "min_day": 3, "need_topic": "frank_basement", "once": "frank_year"},
+          {"text": "What day does Gary still use for passwords?", "next": "frank_pw", "min_day": 2, "max_day": 4, "once": "frank_pw"},
           {"text": "Can I borrow a book?", "next": "book"},
           {"text": "Want to come out to the patio?", "next": "patio"}
         ]},
@@ -188,6 +206,8 @@
         "trace": {"lines": ["...Huh. A kid who reads stack traces.", "Fine. No story. @hint"], "fx": {"hint": true, "rep": 1}},
         "root": {"lines": ["...You've got the look. I had it once.", "Root's me, kid. Always was. Here's where he's walking, since you asked so nicely."], "fx": {"rep": 1, "intel": 20}},
         "basement": {"lines": ["I built a floor for people who couldn't leave.", "Override's the year I finished him. You know the number. You've been staring at it all week.", "Don't thank me. And don't stay down there."], "fx": {"basement": "b_frank", "rep": 1}},
+        "basement_year": {"lines": ["Nineteen seventy-one. Don't make me say it twice.", "And don't thank me. Go press a button or go home."], "fx": {"rep": 1}},
+        "frank_pw": {"lines": ["Gary's password? It's a day of the week. Has been since '89.", "I won't say which. Peek under his monitor if you must. Sticky notes outlive civilizations."], "fx": {"rep": 1}},
         "patio": {"lines": ["I quit in '89. Best thing I ever did. Second best was my COBOL certification.", "That patio's got a cough you can hear from here. Don't start, kid. I mean it."]}
       },
       "hints": {

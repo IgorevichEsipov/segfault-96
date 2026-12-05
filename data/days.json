@@ -19,6 +19,7 @@
   },
   "2": {
     "events": [
+      {"at": 555, "type": "email", "from": "Gary (IT)", "subject": "RE: sticky notes (STOP)", "body": "Reminder: do not write passwords on sticky notes.\n\nEspecially not under the ERP monitor.\nEspecially not the day-of-week passwords.\n\nI am not saying which day.\n\n- Gary\n\nP.S. If you already peeked, forget what you saw."},
       {"at": 575, "type": "fax", "subject": "FAX RECEIVED (03:00 AM, no sender)", "body": "MERIDIAN BUSINESS SYSTEMS\nPERFORMANCE REVIEW - DRAFT 1\n\nEmployee: DEV\nDate: next week\nOutcome: RETAINED\n\nThis page was not sent by anyone. Please disregard."},
       {"at": 660, "type": "meeting", "until": 705, "text": "Mr. Kowalski is in a budget review until 11:45. (The budget is reviewing him.)"},
       {"at": 735, "type": "bark", "npc": "gary", "text": "Packets coming FROM the server closet. Nothing in there is plugged in."},
