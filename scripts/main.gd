@@ -37,6 +37,8 @@ func _ready() -> void:
 			game_over("review", "After careful consideration, management has decided to transition your role\ninto an exciting opportunity elsewhere.")
 		"demo_end":
 			show_demo_end()
+		"cover":
+			set_screen(CoverArt.new())   # store art renderer (marketing/steam)
 		_:
 			show_title()
 	if Game.args.has("shot"):
