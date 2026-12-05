@@ -27,7 +27,8 @@ SYNERGY whiteboard, plant, water cooler, filing cabinet, mug, paper stack and tr
 the "PS1 90s Office" pack supplied by the project owner. It was generated procedurally by its
 `make_ps1_office.py`, which is vendored with its FBX exports and textures in
 `tools/blender/ps1_office_pack/`. `tools/blender/import_ps1_pack.py` rigs, animates and converts it
-for the game.
+for the game. Dev, Priya and Frank are new designs built with the pack's builders and atlas
+conventions, adapted in `tools/blender/build_pack_cast.py`.
 
 ## Tools
 

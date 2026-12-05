@@ -120,16 +120,14 @@ waist rings), bakes the full animation set, and exports them as Mr. Kowalski (Bo
 (Secretary), Gary (IT Guy) and Steve from Sales (Office Worker, a new NPC at the break-room water
 cooler). It also splits the pack's office scene into props: wall clocks, window blinds, the TEAMWORK
 poster, the Q3 SYNERGY whiteboard, a plant, a water cooler, a filing cabinet, a #1 mug, paper and a
-trash can. Dev, Priya and Frank are built by `build_characters.py`.
+trash can. Dev, Priya and Frank are built in the same pack style by `tools/blender/build_pack_cast.py`
+(the pack's prism and box builders and atlas layout, adapted, with their own painted textures). They
+go through the same rigging step, so the whole cast matches. `build_characters.py` holds the shared
+skeleton and animation set.
 
 `build_all.py` runs textures, office architecture (from `data/office_layout.json`, with baked
 vertex lighting), props, and rigged characters, then prints a triangle-budget report
-(characters up to 1,500, currently 552-664; props under 200). Characters come from
-`tools/blender/human_body.py`: chunky, faceted bodies (8-sided torso, 6-sided limbs, angular
-head; 550-670 tris) smooth-skinned to the shared rig, wrapped in one 128x128 painted texture
-atlas per character (`assets/textures/body_*.png`: cloth folds, plaid, denim, leather, skin,
-painted face). Blender then bakes ambient occlusion from the real mesh into the atlas with Cycles,
-which gives the pre-shaded look of PS1-era character art. `palette.py` holds the master 15-bit palette; run it on its
+(characters up to 1,500, currently 443-547; props under 200). The older smooth-skinned character builder (`tools/blender/human_body.py`) is kept for reference. `palette.py` holds the master 15-bit palette; run it on its
 own to re-apply the palette to every prop and character GLB. After regenerating, open the project
 in Godot once (or run `godot --headless --path . --import`) to reimport.
 
