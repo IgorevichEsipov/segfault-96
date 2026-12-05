@@ -119,6 +119,9 @@ tools/blender     asset scripts                 tools/audio      music/SFX synth
 tools/font        pixel font generator          tools/test       automated play-tests
 ```
 
+`tools/` has a `.gdignore`, so Godot never imports the build scripts, the vendored PS1 office pack, or
+the test screenshots (they stay out of the editor and out of exported builds).
+
 ## Regenerating assets
 
 ```bash
@@ -146,12 +149,12 @@ cooler). It also splits the pack's office scene into props: wall clocks, window 
 poster, the Q3 SYNERGY whiteboard, a plant, a water cooler, a filing cabinet, a #1 mug, paper and a
 trash can. Dev, Priya and Frank are built in the same pack style by `tools/blender/build_pack_cast.py`
 (the pack's prism and box builders and atlas layout, adapted, with their own painted textures). They
-go through the same rigging step, so the whole cast matches. `build_characters.py` holds the shared
+go through the same rigging step, so the whole cast matches. `character_rig.py` holds the shared
 skeleton and animation set.
 
 `build_all.py` runs textures, office architecture (from `data/office_layout.json`, with baked
 vertex lighting), props, and rigged characters, then prints a triangle-budget report
-(characters up to 1,500, currently 443-547; props under 200). The older smooth-skinned character builder (`tools/blender/human_body.py`) is kept for reference. `palette.py` holds the master 15-bit palette; run it on its
+(characters up to 1,500, currently 443-547; props under 200). `palette.py` holds the master 15-bit palette; run it on its
 own to re-apply the palette to every prop and character GLB. After regenerating, open the project
 in Godot once (or run `godot --headless --path . --import`) to reimport.
 

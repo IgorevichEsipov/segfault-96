@@ -1,6 +1,6 @@
 """Renders pre-rendered dialog portraits (96x96) of each character's head from the GLBs.
 Workbench engine, flat vertex-colour lighting, then 15-bit quantised.
-Run:  blender -b -P tools/blender/render_portraits.py   (after build_characters.py)"""
+Run:  blender -b -P tools/blender/render_portraits.py   (after import_ps1_pack.py and build_pack_cast.py)"""
 import os, sys, math
 import bpy
 from mathutils import Vector

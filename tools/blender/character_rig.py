@@ -1,9 +1,8 @@
-"""Builds the six rigged characters (Dev, Boss, Linda, Gary, Priya, Frank).
+"""Shared character rig: the 11-bone skeleton and the full animation set every character uses
+(Idle, Walk, Run, Talk, Sit, Type, Click, Think, Smoke, Crouch, Rant).
 
-Bodies come from human_body.py (lofted, smoothly skinned, painted faces). All characters
-share one 11-bone skeleton and one animation set:
-    Idle, Walk, Run, Talk, Sit, Type, Smoke, Crouch, Rant
-Run:  blender -b -P tools/blender/build_characters.py [-- dev boss]
+Used by import_ps1_pack.py (pack characters) and build_pack_cast.py (Dev, Priya, Frank, Earl)
+through import_ps1_pack.rig_and_export. Not a build step on its own.
 """
 import os, sys, math
 import bpy
@@ -12,15 +11,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ps1kit as K  # noqa: E402
 
 FPS = 24
-
-
-# Bodies, faces and the cast live in human_body.py (v2: rounded, smoothly skinned, textured faces).
-from human_body import body, CAST  # noqa: E402
-import human_body as HB  # noqa: E402
-
-# these cast members use the PS1 office pack models (tools/blender/import_ps1_pack.py)
-PACK_CHARACTERS = {"boss", "linda", "gary", "dev", "priya", "frank"}   # all built pack-style now
-
 
 # --------------------------------------------------------------------------- rig + anim
 def make_armature(sk, name):
@@ -197,30 +187,3 @@ def bake_actions(arm_obj, h):
     for pb in arm_obj.pose.bones:
         pb.rotation_euler = (0, 0, 0)
         pb.location = (0, 0, 0)
-
-
-def build_one(key):
-    spec = CAST[key]
-    K.reset()
-    mb, sk = body(spec, key)
-    tris = K.check_budget(mb, "character", spec["name"])
-    mesh_obj = mb.build(palette_snap=True, merge=True)
-    HB.finish_texture(mesh_obj, key)   # Cycles AO bake onto the painted atlas
-    arm = make_armature(sk, spec["name"])
-    mesh_obj.parent = arm
-    mod = mesh_obj.modifiers.new("Armature", "ARMATURE")
-    mod.object = arm
-    bake_actions(arm, spec.get("h", 1.0))
-    K.export_glb("char_" + key + ".glb", animations=True)
-    return tris
-
-
-if __name__ == "__main__":
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for key in CAST:
-        if argv and key not in argv:
-            continue
-        if key in PACK_CHARACTERS and not argv:
-            continue   # rigged from the PS1 office pack by import_ps1_pack.py
-        build_one(key)
-    K.print_report()

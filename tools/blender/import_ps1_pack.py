@@ -12,18 +12,18 @@ Props: the pack's office scene is split into reusable prop GLBs (pack_*.glb): wa
 TEAMWORK poster, Q3 SYNERGY whiteboard, plant, #1 mug, paper stack, trash can, water cooler, filing
 cabinet. Wall props are rotated to face +Z (Godot) with the origin on their back face.
 
-Textures are copied to assets/textures/pack_*.png; materials are renamed tex_pack_* so the game's PS1
-material system picks them up.
+Materials are renamed tex_pack_* so the game's PS1 material system picks them up, and only the textures
+those exported materials actually use are copied to assets/textures/pack_*.png.
 Run:  blender -b -P tools/blender/import_ps1_pack.py
 """
-import os, sys, glob, shutil, math
+import os, sys, shutil, math
 import bpy
 from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ps1kit as K  # noqa: E402
-import build_characters as BC  # noqa: E402  (make_armature, bake_actions)
+import character_rig as BC  # noqa: E402  (make_armature, bake_actions)
 
 PACK = os.path.join(HERE, "ps1_office_pack")
 CHARS = {   # game id: (fbx, object prefix, pack texture)
@@ -46,10 +46,14 @@ PROPS = {   # prop name: (object name prefixes, rotation about Z so the front fa
 }
 
 
+USED_TEXTURES = set()   # pack texture names referenced by exported materials
+
+
 def copy_textures():
-    for p in glob.glob(os.path.join(PACK, "textures", "tex_*.png")):
-        name = os.path.basename(p)[4:]
-        shutil.copyfile(p, os.path.join(K.TEXTURES, "pack_" + name))
+    for name in sorted(USED_TEXTURES):
+        p = os.path.join(PACK, "textures", "tex_%s.png" % name)
+        if os.path.exists(p):
+            shutil.copyfile(p, os.path.join(K.TEXTURES, "pack_%s.png" % name))
 
 
 def rename_materials(objs):
@@ -63,6 +67,7 @@ def rename_materials(objs):
                 base = base[len("PS1_"):]
                 base = base.replace("_emit", "")
             if base.startswith("tex_") and not base.startswith("tex_pack_"):
+                USED_TEXTURES.add(base[4:])
                 new = "tex_pack_" + base[4:]
                 slot.material = K.get_material(new)
 
@@ -257,10 +262,10 @@ def build_props():
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    copy_textures()
     for key in CHARS:
         if not argv or key in argv:
             rig_character(key)
     if not argv or "props" in argv:
         build_props()
+    copy_textures()
     K.print_report()

@@ -58,7 +58,9 @@ func has_save() -> bool:
 
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	# automated tests always start from defaults: your own progress (skills, XP, settings) must
+	# never change what a test sees
+	if args.has("autotest") or not FileAccess.file_exists(SAVE_PATH):
 		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	var data = JSON.parse_string(f.get_as_text())

@@ -127,20 +127,22 @@ func _build_taskbar() -> void:
 	taskbar.add_child(start_btn)
 	task_box = HBoxContainer.new()
 	task_box.position = Vector2(70, 3)
-	task_box.size = Vector2(290, 22)
+	task_box.size = Vector2(292, 22)
+	task_box.clip_contents = true
 	task_box.add_theme_constant_override("separation", 3)
 	taskbar.add_child(task_box)
 	var su := Button.new()   # always-visible way back to the office
 	su.text = "Stand Up (%s)" % Controls.key_name("cancel")
-	su.position = Vector2(W - 210, 3)
-	su.size = Vector2(86, 22)
+	su.position = Vector2(W - 212, 3)
+	su.size = Vector2(88, 22)
+	su.clip_text = true
 	su.focus_mode = Control.FOCUS_NONE
 	su.pressed.connect(func(): _close_start(); stand_up_requested.emit())
 	taskbar.add_child(su)
 	sip_btn = Button.new()   # the mug on your desk
 	sip_btn.icon = WinTheme.icon("coffee")
-	sip_btn.position = Vector2(W - 272, 3)
-	sip_btn.size = Vector2(58, 22)
+	sip_btn.position = Vector2(W - 270, 3)
+	sip_btn.size = Vector2(54, 22)
 	sip_btn.focus_mode = Control.FOCUS_NONE
 	sip_btn.tooltip_text = "Sip coffee (%s)" % Controls.key_name("sip")
 	sip_btn.pressed.connect(func(): _close_start(); _sip())
@@ -310,8 +312,12 @@ func _refresh_tasks() -> void:
 		if not is_instance_valid(w):
 			continue
 		var b := Button.new()
-		b.text = w.title_label.text.left(18)
-		b.custom_minimum_size = Vector2(130, 22)
+		b.text = w.title_label.text
+		b.custom_minimum_size = Vector2(0, 22)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.tooltip_text = w.title_label.text
 		b.clip_text = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
