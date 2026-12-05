@@ -302,7 +302,7 @@ static func _m5(o: Office) -> void:
 	await teleport(o, Vector3(-11.2, 0, -1.5), Vector3(-1, 0, 0))
 	var f0: int = o.items.floppy
 	o.talk("linda")
-	await advance_dialog(o, 1)
+	await advance_dialog(o, 2)  # "Nice calculator" (index shifts when basement option is present)
 	check(o.items.floppy == f0 + 1, "Linda gives a floppy")
 	# vending machine snack
 	o.player.stamina = 10.0
@@ -914,7 +914,7 @@ static func _vices(o: Office) -> void:
 	check(o.erp_pending == after_siphon and o.erp_term.batch.is_empty(), "ARCHIVE locked until tomorrow")
 	o.items.floppy = 1
 	var a0 := o.audit
-	o.erp_term.run(3)
+	o.erp_term.run(4)  # SCRUB (PROBE is index 3)
 	await wait(o, 5.6)
 	check(o.audit < a0 and int(o.items.floppy) == 0, "SCRUB the log with a floppy (%.0f -> %.0f%%)" % [a0, o.audit])
 	o.erp_audit(50.0 - o.audit)

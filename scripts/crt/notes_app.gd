@@ -26,4 +26,18 @@ func _ready() -> void:
 		else:
 			txt += "[color=#a0a0a0]- [ #### corrupted #### ][/color]\n\n"
 	txt = txt.replace("(i don't", "%d/%d recovered  (i don't" % [found, order.size()])
+	var b: Dictionary = Game.load_json("res://data/basement.json")
+	var bclues: Array = Game.save.get("basement_clues", [])
+	if bclues.size() > 0 or bool(Game.save.get("basement_open", false)):
+		txt += "\n---- LEVEL B / BASEMENT ----\n\n"
+		if bool(Game.save.get("basement_open", false)):
+			txt += "[color=#008000]ACCESS LOGGED. You rode to B. Do not forget.[/color]\n\n"
+		for id in b.get("clues", {}).keys():
+			if id in bclues:
+				var c: Dictionary = b.clues[id]
+				txt += "[b]%s[/b]\n%s\n\n" % [c.title, c.text]
+			else:
+				txt += "[color=#a0a0a0]- [ clue missing ][/color]\n\n"
+		txt += "Clues %d / need %d. Elevator panel wants a year.\n" % [
+			bclues.size(), int(b.get("access", {}).get("need_clues", 4))]
 	rt.append_text(txt)

@@ -122,8 +122,10 @@ func _pick(i: int) -> void:
 
 
 func _choice_rect(i: int) -> Rect2:
+	# Sit the choices just above the dialog chrome so they never collide with the TODAY panel.
 	var top := 318.0 - choices.size() * 20 - 8
-	return Rect2(300, top + i * 20, 320, 18)
+	top = maxf(top, 200.0)
+	return Rect2(280, top + i * 20, 340, 18)
 
 
 func _choice_at(p: Vector2) -> int:

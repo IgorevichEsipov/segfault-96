@@ -19,6 +19,7 @@ const ACTIONS := [
 	["skim", "SKIM", "fractions of a cent off every payroll line", [250, 450], 4.0, 3.0],
 	["round", "ROUND", "vendor invoices down to the nearest dollar", [1200, 2400], 10.0, 3.5],
 	["siphon", "SIPHON", "the dormant ARCHIVE account (once a day)", [6000, 11000], 24.0, 4.5],
+	["probe", "PROBE", "ARCHIVE host path (basement route; once)", [0, 0], 6.0, 4.0],
 	["scrub", "SCRUB", "the audit log (uses 1 floppy disk)", [0, 0], -18.0, 5.0],
 ]
 
@@ -74,6 +75,10 @@ func can_run(i: int) -> String:
 	var id: String = ACTIONS[i][0]
 	if id == "siphon" and int(office.erp_uses.get("siphon", 0)) > 0:
 		return "ARCHIVE LOCKED UNTIL TOMORROW"
+	if id == "probe" and int(office.erp_uses.get("probe", 0)) > 0:
+		return "PROBE ALREADY RAN"
+	if id == "probe" and Hero.stat("hack") < 3 and Progress.rank("tools") < 1:
+		return "ACCESS LEVEL TOO LOW (need hack skill or Tool Upgrades)"
 	if id == "scrub" and int(office.items.floppy) <= 0:
 		return "NO FLOPPY DISK"
 	if id == "scrub" and float(office.audit) <= 0.0:
@@ -118,6 +123,11 @@ func _batch_lines(id: String) -> Array:
 				"ARCHIVE PAYEES: 214   STATUS: RETAINED",
 				"PAYEE 215: DEV   STATUS: PENDING",
 				"AUTHORIZED BY: K."]
+		"probe":
+			out = ["NSLOOKUP ARCHIVE.HOST ...",
+				"HOST = /basement/retention",
+				"GATE = 1971",
+				"STATUS = humming (214 sockets open)"]
 		"scrub":
 			out = ["MOUNT A:  ... OK", "OVERWRITE AUDIT.LOG  ... 37%", "OVERWRITE AUDIT.LOG  ... 81%", "AUDIT.LOG: 0 BYTES"]
 	return out
@@ -132,6 +142,14 @@ func _finish() -> void:
 		office.erp_audit(risk)
 		_log("AUDIT LOG SCRUBBED. RISK %+d%%" % int(risk), GREEN)
 		Audio.sfx("disk")
+		return
+	if id == "probe":
+		office.erp_uses[id] = int(office.erp_uses.get(id, 0)) + 1
+		office.erp_audit(risk)
+		_log("PROBE OK. PATH WRITTEN TO NOTES.TXT", AMBER)
+		Audio.sfx("glitch", -8.0, 0.85)
+		if office.basement:
+			office.basement.from_probe()
 		return
 	var range_v: Array = a[3]
 	var amt := rng.randf_range(float(range_v[0]), float(range_v[1])) * Hero.hack_payout_mult()

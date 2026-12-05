@@ -155,6 +155,11 @@ Speed Reader, Pattern Recognition, Thick Skin, Quiet Sneakers and Tool Upgrades 
 (Spoilers: `data/mystery.json`. Fragments, a hidden skill branch bought with Cipher points, and a
 true ending on Friday.)
 
+**The basement.** Everyone mentions Level B. The elevator only goes to 4. Gather clues from Earl,
+Linda, Gary, Frank, the supply closet, security mail, and an ERP PROBE. Different developers open
+different doors (social, stealth, hack, analysis). From Thursday, with enough clues, the elevator
+service panel accepts a year. (Spoilers: `data/basement.json`.)
+
 **Vices (optional).** Coffee at the desk (C / R1) is a clean speed boost for the first couple of
 cups; overdo it (3+) and you get the jitters. Cigarettes are patio-only: flat lungs cost, 40 s of
 Nicotine Focus. Chain three and you'll cough loud enough for the boss. Lungs recover between smokes.

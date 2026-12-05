@@ -114,24 +114,33 @@ func _draw() -> void:
 	_text(Vector2(14, 54), left, Color8(64, 64, 64) if not urgent else tcol, 11, "ui")
 
 	# --- Objective + bugs (top-right). Objective wraps instead of clipping mid-word.
+	var talking: bool = office.state == "dialog"
 	var obj: String = office.objective() if office.has_method("objective") else ""
 	var lines := _wrap(obj, 250.0)
-	var extra := 14.0 if lines.size() > 1 else 0.0
-	var panel_h := (48.0 if office.tier == "Calm" else 64.0) + extra
-	var head := "TODAY   %d/%d bugs" % [office.bugs_fixed, office.bugs_total]
-	if Run.streak() >= 2:
-		head += "   STREAK x%d" % Run.streak()
+	var streak_on: bool = (not talking) and Run.streak() >= 2
+	var body_lines := (1 if talking else lines.size()) + (1 if streak_on else 0)
+	var panel_h := 22.0 + body_lines * 14.0 + (18.0 if office.tier != "Calm" else 4.0)
+	panel_h = maxf(panel_h, 48.0)
+	# Keep the title short so it never clips out of the navy bar.
+	var head := "TODAY  %d/%d" % [office.bugs_fixed, office.bugs_total]
 	_chrome(Rect2(360, 8, 272, panel_h), head, 268)
 	var oy := 32.0
-	for line in lines:
-		_text(Vector2(366, oy), line, Color8(0, 100, 0) if office.build_green else Color8(0, 0, 80), 11, "ui")
-		oy += 14.0
+	if not talking:
+		for line in lines:
+			_text(Vector2(366, oy), line, Color8(0, 100, 0) if office.build_green else Color8(0, 0, 80), 11, "ui")
+			oy += 14.0
+		if streak_on:
+			_text(Vector2(366, oy), "Streak x%d" % Run.streak(), Color8(140, 80, 0), 11, "ui")
+			oy += 14.0
+	else:
+		_text(Vector2(366, 34), "Talking...", Color8(64, 64, 64), 11, "ui")
+		oy = 48.0
 	if office.tier != "Calm":
-		_patience(Vector2(366, oy + 12.0))
+		_patience(Vector2(366, oy + 4.0))
 
-	# --- Stamina only when it matters
-	var show_stam: bool = p.stamina < 95.0 or p.is_running or p.exhausted
-	var show_lungs: bool = p.lungs < 70.0 or bool(office.nicotine_active())
+	# --- Stamina only when it matters (skip during talk so the dialog owns the floor)
+	var show_stam: bool = not talking and (p.stamina < 95.0 or p.is_running or p.exhausted)
+	var show_lungs: bool = not talking and (p.lungs < 70.0 or bool(office.nicotine_active()))
 	if show_stam or show_lungs:
 		var h := 22.0 + (14.0 if show_stam else 0.0) + (14.0 if show_lungs else 0.0)
 		_chrome(Rect2(8, 62, 168, h))
@@ -144,48 +153,62 @@ func _draw() -> void:
 		if show_lungs:
 			_bar(Vector2(14, y), 100, p.lungs / 100.0, Color8(180, 60, 80), "LUNGS")
 
-	# --- Active buffs as small chips
-	var chips: Array = []
-	for k in office.effects:
-		if EFFECT_INFO.has(k):
-			chips.append(k)
-	if chips.size() > 0:
-		var x := 8.0
-		var y := 430.0
-		for k in chips:
-			var info: Array = EFFECT_INFO[k]
-			var label: String = str(info[0]) if k == "withdrawal" else "%s %ds" % [info[0], int(ceil(office.effects[k]))]
-			if k == "event" and office.get("day_events"):
-				label = "%s %ds" % [office.day_events.current_name().to_upper(), int(ceil(office.effects[k]))]
-			var tw := WinTheme.font("ui").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
-			draw_rect(Rect2(x, y, tw, 16), FACE)
-			draw_rect(Rect2(x, y, tw, 16), Color8(0, 0, 0), false)
-			draw_rect(Rect2(x + 1, y + 1, 3, 14), info[1])
-			_text(Vector2(x + 7, y + 12), label, Color8(0, 0, 0), 11, "ui")
-			x += tw + 4
-			if x > 300:
-				x = 8
-				y -= 18
+	if not talking:
+		# --- Active buffs as small chips
+		var chips: Array = []
+		for k in office.effects:
+			if EFFECT_INFO.has(k):
+				chips.append(k)
+		if chips.size() > 0:
+			var x := 8.0
+			var y := 430.0
+			for k in chips:
+				var info: Array = EFFECT_INFO[k]
+				var label: String = str(info[0]) if k == "withdrawal" else "%s %ds" % [info[0], int(ceil(office.effects[k]))]
+				if k == "event" and office.get("day_events"):
+					label = "%s %ds" % [office.day_events.current_name().to_upper(), int(ceil(office.effects[k]))]
+				var tw := WinTheme.font("ui").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10
+				draw_rect(Rect2(x, y, tw, 16), FACE)
+				draw_rect(Rect2(x, y, tw, 16), Color8(0, 0, 0), false)
+				draw_rect(Rect2(x + 1, y + 1, 3, 14), info[1])
+				_text(Vector2(x + 7, y + 12), label, Color8(0, 0, 0), 11, "ui")
+				x += tw + 4
+				if x > 300:
+					x = 8
+					y -= 18
 
-	# --- Inventory: only what you have
-	var bits: Array = []
-	if int(office.items.duck) > 0:
-		bits.append("Duck %d" % int(office.items.duck))
-	if int(office.items.floppy) > 0:
-		bits.append("Floppy %d" % int(office.items.floppy))
-	if int(Game.save.books) > 0:
-		bits.append("Books %d" % int(Game.save.books))
-	if int(office.items.coffee) > 0:
-		bits.append("Mug %d" % int(office.items.coffee))
-	if int(office.items.cigarettes) > 0:
-		bits.append("Cigs %d" % int(office.items.cigarettes))
-	if int(Game.save.sp) > 0:
-		bits.append("Skill pts!")
-	if bits.size() > 0:
-		var inv := "   ".join(bits)
-		var iw := WinTheme.font("ui").get_string_size(inv, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16
-		_chrome(Rect2(8, 454, mini(iw, 400), 18))
-		_text(Vector2(14, 467), inv, Color8(0, 0, 0), 11, "ui")
+		# --- Inventory: only what you have
+		var bits: Array = []
+		if int(office.items.duck) > 0:
+			bits.append("Duck %d" % int(office.items.duck))
+		if int(office.items.floppy) > 0:
+			bits.append("Floppy %d" % int(office.items.floppy))
+		if int(Game.save.books) > 0:
+			bits.append("Books %d" % int(Game.save.books))
+		if int(office.items.coffee) > 0:
+			bits.append("Mug %d" % int(office.items.coffee))
+		if int(office.items.cigarettes) > 0:
+			bits.append("Cigs %d" % int(office.items.cigarettes))
+		if int(Game.save.sp) > 0:
+			bits.append("Skill pts!")
+		if bits.size() > 0:
+			var inv := "   ".join(bits)
+			var iw := WinTheme.font("ui").get_string_size(inv, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16
+			_chrome(Rect2(8, 454, mini(iw, 400), 18))
+			_text(Vector2(14, 467), inv, Color8(0, 0, 0), 11, "ui")
+
+		# --- Interact prompt
+		if not office.focus_interact.is_empty():
+			var t := "%s  %s" % [Controls.prompt("interact"), office.focus_interact.label]
+			var tw2 := WinTheme.font("ui_bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			_chrome(Rect2(320 - tw2 / 2 - 10, 400, tw2 + 20, 22))
+			_text(Vector2(320 - tw2 / 2, 415), t, Color8(0, 0, 80))
+		elif p.is_hidden():
+			var t2 := "Hidden. %s to leave" % Controls.prompt("interact")
+			_chrome(Rect2(230, 400, 180, 22))
+			_text(Vector2(242, 415), t2, Color8(0, 80, 0))
+
+		_dev_panel(Vector2(472, 408))
 
 	# --- Boss detection
 	var b: Boss = office.boss
@@ -199,21 +222,8 @@ func _draw() -> void:
 		var dc := Color(1, 0.9, 0.3).lerp(Color(1, 0.2, 0.15), clampf(b.detection, 0, 1))
 		draw_rect(Rect2(cx + 1, 15, (w - 2) * clampf(b.detection, 0, 1), 8), dc)
 
-	# --- Interact prompt
-	if not office.focus_interact.is_empty():
-		var t := "%s  %s" % [Controls.prompt("interact"), office.focus_interact.label]
-		var tw := WinTheme.font("ui_bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		_chrome(Rect2(320 - tw / 2 - 10, 400, tw + 20, 22))
-		_text(Vector2(320 - tw / 2, 415), t, Color8(0, 0, 80))
-	elif p.is_hidden():
-		var t2 := "Hidden. %s to leave" % Controls.prompt("interact")
-		_chrome(Rect2(230, 400, 180, 22))
-		_text(Vector2(242, 415), t2, Color8(0, 80, 0))
-
-	_dev_panel(Vector2(472, 412))
-
 	# --- Minimap
-	if office.effects.has("pager") or office.effects.has("intel") or Input.is_action_pressed("map"):
+	if not talking and (office.effects.has("pager") or office.effects.has("intel") or Input.is_action_pressed("map")):
 		_minimap(Rect2(472, 72, 160, 124), office.effects.has("pager") or office.effects.has("intel"))
 	_draw_common()
 
@@ -239,10 +249,11 @@ func _dev_panel(p: Vector2) -> void:
 	var kit: HeroKit = office.kit if office.get("kit") else null
 	if kit == null:
 		return
-	_chrome(Rect2(p, Vector2(160, 42)), Hero.hero_name().to_upper(), 156)
+	var has_vice: bool = not kit.vice.is_empty()
+	_chrome(Rect2(p, Vector2(160, 54 if has_vice else 36)), Hero.hero_name().to_upper(), 156)
 	var ab := "%s %s x%d" % [Controls.prompt("ability"), kit.ability_name(), kit.charges]
-	_text(p + Vector2(6, 26), ab, Color8(0, 0, 80) if kit.charges > 0 else Color8(128, 128, 128), 11, "ui")
-	if kit.vice.is_empty():
+	_text(p + Vector2(6, 28), ab, Color8(0, 0, 80) if kit.charges > 0 else Color8(128, 128, 128), 11, "ui")
+	if not has_vice:
 		return
 	var col := Color8(0, 140, 40)
 	if kit.in_withdrawal():
@@ -250,11 +261,11 @@ func _dev_panel(p: Vector2) -> void:
 	elif kit.craving >= 75.0:
 		col = Color8(200, 120, 0)
 	var vn := str(kit.vice.name).to_upper()
-	_text(p + Vector2(6, 39), vn.left(10), Color8(0, 0, 0), 11, "ui")
-	var r := Rect2(p + Vector2(74, 31), Vector2(80, 8))
+	_text(p + Vector2(6, 46), vn.left(8), Color8(0, 0, 0), 11, "ui")
+	var r := Rect2(p + Vector2(62, 38), Vector2(90, 8))
 	draw_rect(r, Color8(0, 0, 0))
 	var frac := 0.0 if kit.satisfied() else kit.craving / 100.0
-	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(78 * frac, 6)), col)
+	draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(88 * frac, 6)), col)
 
 
 func _draw_crt_overlay() -> void:
@@ -271,22 +282,38 @@ func _draw_crt_overlay() -> void:
 	# at the PC the panel only shows when it matters (it would cover the ticket text otherwise)
 	var kit: HeroKit = office.kit if office.get("kit") else null
 	if office.state == "crt" and kit and (kit.craving >= 75.0 or kit.in_withdrawal() or office.effects.has("focus")):
-		_dev_panel(Vector2(472, 370))
+		_dev_panel(Vector2(472, 360))
 	_draw_common()
 
 
+func _modal_open() -> bool:
+	# Floating HUD popups must not cover dialog choices or CRT message boxes.
+	if office == null:
+		return false
+	if office.state == "dialog":
+		return true
+	if office.state == "crt" and office.desktop:
+		if office.desktop.has_method("has_modal") and office.desktop.has_modal():
+			return true
+		if office.desktop.has_method("is_busy") and office.desktop.is_busy():
+			return true
+	return false
+
+
 func _draw_common() -> void:
-	var y := 240.0
-	for p in popups:
-		var a := clampf(p.t, 0.0, 1.0)
-		var t: String = p.text
-		var tw := WinTheme.font("ui_bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		var r := Rect2(320 - tw / 2 - 10, y - (2.0 - p.t) * 16 - 14, tw + 20, 22)
-		draw_rect(r, Color(FACE.r, FACE.g, FACE.b, a))
-		draw_rect(r, Color(0, 0, 0, a), false)
-		_text(Vector2(320 - tw / 2, y - (2.0 - p.t) * 16), t, Color(p.col.r, p.col.g, p.col.b, a), 18)
-		y += 24
-	if toast_t > 0.0:
+	# Park center popups while a modal owns the screen (they still expire on the timer).
+	if not _modal_open():
+		var y := 240.0
+		for p in popups:
+			var a := clampf(p.t, 0.0, 1.0)
+			var t: String = p.text
+			var tw := WinTheme.font("ui_bold").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			var r := Rect2(320 - tw / 2 - 10, y - (2.0 - p.t) * 16 - 14, tw + 20, 22)
+			draw_rect(r, Color(FACE.r, FACE.g, FACE.b, a))
+			draw_rect(r, Color(0, 0, 0, a), false)
+			_text(Vector2(320 - tw / 2, y - (2.0 - p.t) * 16), t, Color(p.col.r, p.col.g, p.col.b, a), 18)
+			y += 24
+	if toast_t > 0.0 and not _modal_open():
 		var f := WinTheme.font("ui")
 		var lines := toast_text.split("\n")
 		var w := 0.0
