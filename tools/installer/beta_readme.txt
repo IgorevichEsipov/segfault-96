@@ -4,12 +4,12 @@ SEGFAULT '96 - BETA BUILD
 Thanks for testing! This is a beta: expect bugs, and please tell us about them.
 
 HOW TO PLAY
-  Start > New Week, pick a developer and a difficulty, and survive Monday to Friday, 9 to 5.
+  Start > Start New Game, pick a developer and a difficulty, and survive Monday to Friday, 9 to 5.
   Walk the office for hints, sit at your desk (E / Cross) and fix the bug in BugTrack,
   and don't let Mr. Kowalski catch you away from your desk.
 
 MODES
-  New Week (Mon-Fri), Quick Shift (one bug, ~5 minutes), Daily Standup (same puzzle for everyone
+  Start New Game (Mon-Fri), Quick Shift (one bug, ~5 minutes), Daily Standup (same puzzle for everyone
   today) and Overtime (endless, after Friday). Pick a morning perk every day of the week.
 
 ON YOUR WORK PC (when you should be working)

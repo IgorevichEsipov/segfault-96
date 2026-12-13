@@ -17,10 +17,10 @@ INSTALL
   10.13 or newer on Intel).
 
 HOW TO PLAY
-  Start > New Week, pick a developer and a difficulty, and survive Monday to Friday, 9 to 5.
+  Start > Start New Game, pick a developer and a difficulty, and survive Monday to Friday, 9 to 5.
   Walk the office for hints, sit at your desk (E) and fix the bug in BugTrack,
   and don't let Mr. Kowalski catch you away from your desk.
-  Modes: New Week, Quick Shift, Daily Standup, Overtime.
+  Modes: Start New Game, Quick Shift, Daily Standup, Overtime.
   On your work PC: Corporate Ladder Pinball, STACK OVERFLOW, Bug Sweeper, PanePaint 95.
 
 CONTROLS (remappable in Options > Controls; gamepads work too)

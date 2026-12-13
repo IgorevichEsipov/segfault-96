@@ -25,7 +25,7 @@ func _ready() -> void:
 	dim.color = Color(0, 0, 0, 0.35)
 	dim.size = size
 	add_child(dim)
-	var titles := {"week": "New Week - Who's clocking in?", "quick": "Quick Shift - one bug, five minutes",
+	var titles := {"week": "Start New Game - Who's clocking in?", "quick": "Quick Shift - one bug, five minutes",
 		"daily": "Daily Standup - today's puzzle, same for everyone"}
 	var w := WinWindow.new(str(titles.get(mode, titles.week)), Rect2(14, 12, 612, 456), "computer")
 	w.set_closable(false)

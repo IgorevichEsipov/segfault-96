@@ -230,7 +230,7 @@ func show_demo_end(ending_kind := "") -> void:
 	for k in Game.save.best:
 		txt += "%s %s   " % [Game.day_short(int(k)), Game.save.best[k].rating]
 	if just_unlocked != "":
-		txt = "NEW DEVELOPER UNLOCKED: %s\n(Pick him next time you start a New Week.)\n\n" % Hero.info(just_unlocked).name + txt
+		txt = "NEW DEVELOPER UNLOCKED: %s\n(Pick him next time you start a new game.)\n\n" % Hero.info(just_unlocked).name + txt
 		just_unlocked = ""
 	var fund := float(Game.save.get("retirement", 0.0))
 	if fund > 0.0 and ek in ["nest_egg", "best"]:

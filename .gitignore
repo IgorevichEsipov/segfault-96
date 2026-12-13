@@ -3,7 +3,7 @@ tools/test/out/
 *.blend1
 export/
 __pycache__/
-build/
+/build/
 
 # Local exports that might land outside build/
 *.pck
@@ -33,3 +33,9 @@ assets/portraits/*-*_Laptop.png.import
 
 # Shipping folders assembled by tools/build/build_windows.ps1
 release/
+
+# Code-signing secrets (see docs/SIGNING.md) - never commit these
+tools/build/signing.local.ps1
+*.pfx
+*.p12
+*.p8
