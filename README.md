@@ -63,7 +63,7 @@ F10 step, Enter/double-click to edit, F7 compile, then Submit.
 
 ## Developers and difficulty
 
-**New Week** opens a character select. Each developer has four stats (1-5) that change how the
+**Start New Game** opens a character select. Each developer has four stats (1-5) that change how the
 week plays, their own way of talking back when Mr. Kowalski catches them, their own wording at
 coworker conversations, and some options only they get (`data/characters.json`, `scripts/hero.gd`).
 
@@ -106,7 +106,7 @@ elevator crawls up to the 4th floor... *DING*. (Esc skips it.)
 
 **Dameon** unlocks permanently once you finish a week with three or more days rated A or better.
 
-**Difficulty** (chosen at New Week): Intern (longer days, sleepier boss, more patience), Developer
+**Difficulty** (chosen at Start New Game): Intern (longer days, sleepier boss, more patience), Developer
 (as intended), Crunch Time, and Death March (shorter days, sharper eyes, a short fuse, and he jogs).
 
 Quick start for testing: `godot --path . -- --hero=vlad --difficulty=crunch`. To run the per-character
@@ -134,7 +134,7 @@ blender -b --factory-startup -P tools/blender/build_pinball_table.py
 
 ## Modes, perks and replayability
 
-- **Modes** (title screen): **New Week** (Monday to Friday, three tickets a day), **Quick Shift** (one
+- **Modes** (title screen): **Start New Game** (Monday to Friday, three tickets a day), **Quick Shift** (one
   generated bug, about 5 minutes), **Daily Standup** (today's puzzle, seeded by the date, so everyone
   gets the same one) and **Overtime** (after Friday: endless generated days, and the boss only gets
   faster).
@@ -360,10 +360,11 @@ Progress is saved at the end of each workday, not mid-day; Continue resumes on t
 1. Download `SEGFAULT96-<version>-Setup.exe` (from the GitHub **Releases** page, or wherever the
    build was shared with you).
 2. Run it. If Windows shows **"Windows protected your PC"**, click **More info** and then **Run anyway**.
-   The beta isn't code-signed yet, so SmartScreen doesn't recognise it.
+   This happens while the build isn't code-signed (see [docs/SIGNING.md](docs/SIGNING.md)), so
+   SmartScreen doesn't recognise it.
 3. Click through the installer. No admin rights are needed: it installs to
    `%LOCALAPPDATA%\Programs\SEGFAULT 96`, adds a Start-menu entry, and can add a desktop shortcut.
-4. Launch **SEGFAULT '96**, choose **New Week**, pick a developer and a difficulty, and clock in.
+4. Launch **SEGFAULT '96**, choose **Start New Game**, pick a developer and a difficulty, and clock in.
 
 Requirements: 64-bit Windows 10 or 11, and a graphics card with OpenGL 3.3 (anything from the last
 ten years). Keyboard and mouse, or a gamepad.
@@ -406,10 +407,10 @@ the credits and SHA-256 checksums.
 powershell -File tools/build/build_windows.ps1
 ```
 
-**macOS** (built from Windows): `release/SEGFAULT96-<version>-macOS/` holds a universal, ad-hoc signed
+**macOS** (built from Windows): `release/SEGFAULT96-<version>-macOS/` holds a universal
 `SEGFAULT '96.app` (zipped), the Mac readme, the credits and checksums. This needs the Godot 4.7.2
-macOS export template. Apple notarization and a `.dmg` need a Mac and a paid Apple Developer ID, so
-Mac testers get the right-click > Open step above.
+macOS export template. By default the app is ad-hoc signed, so Mac testers need the right-click > Open
+step above. With an Apple Developer ID configured, it is signed and notarized instead (see below).
 
 ```bash
 powershell -File tools/build/build_macos.ps1
@@ -417,6 +418,20 @@ powershell -File tools/build/build_macos.ps1
 
 Both builds take their version from `config/version` in `project.godot`. `build/` and `release/` are
 git-ignored, so attach the files to a GitHub Release instead.
+
+### Code signing (no more "unknown app" warnings)
+
+Windows SmartScreen and macOS Gatekeeper warn about apps that aren't **code-signed**. Signing needs
+certificates tied to the developer's identity: Microsoft Artifact Signing or a CA certificate for
+Windows, and an Apple Developer ID ($99/year) for macOS. **[docs/SIGNING.md](docs/SIGNING.md)**
+explains how to get each one. Put the settings in `tools/build/signing.local.ps1` (git-ignored; start
+from `tools/build/signing.example.ps1`). After that, both build scripts sign automatically:
+
+- **Windows:** the game exe, `Setup.exe` and the uninstaller (SHA-256, timestamped).
+- **macOS:** Developer ID signing with hardened runtime, plus Apple notarization through rcodesign,
+  all from Windows.
+
+Without these settings the builds still work, and each script prints a warning that signing is off.
 
 ## Building the Windows installer
 

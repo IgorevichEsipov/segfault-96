@@ -29,6 +29,12 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 InfoBeforeFile=beta_readme.txt
+; build_windows.ps1 defines SIGN (and the "segsign" tool) when code signing is configured, so
+; Setup.exe and the uninstaller inside it are Authenticode-signed too.
+#ifdef SIGN
+SignTool=segsign
+SignedUninstaller=yes
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"
